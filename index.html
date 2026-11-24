@@ -26,15 +26,18 @@
     <h1 class="wordmark">Gletscherli</h1>
     <p class="lede">Wie weit sich die Schweizer Gletscher zurückgezogen haben, Jahr für Jahr gemessen.</p>
   </div>
-  <button class="btn" id="bTheme" type="button" aria-pressed="false">Hell</button>
+  <div class="top-actions">
+    <button class="btn" id="bAdmin" type="button" hidden>Admin</button>
+    <button class="btn" id="bTheme" type="button" aria-pressed="false">Hell</button>
+  </div>
 </header>
 
 <!-- 01 Overview -->
 <div class="corner" data-when="map">
   <ul class="legend">
-    <li><span class="swatch"></span><span><span id="nWith">–</span> Gletscher mit Längenmessung, wählbar</span></li>
-    <li><span class="swatch faint"></span><span>ohne Längenmessung</span></li>
-    <li><span class="tri"></span><span>Dreieckhöhe: Fläche des Gletschers</span></li>
+    <li><span class="tri glacier"></span><span><span id="nWith">–</span> Gletscher mit Längenmessung, wählbar</span></li>
+    <li><span class="tri"></span><span>Gletscher ohne Längenmessung</span></li>
+    <li><span class="tri-size"></span><span>Höhe des Dreiecks: Fläche des Gletschers</span></li>
   </ul>
 </div>
 
@@ -48,10 +51,15 @@
 </section>
 
 <!-- Clicking another glacier while one is open: compare, or show it alone -->
-<div class="popup panel" id="popup" role="dialog" aria-modal="false" aria-labelledby="pTitle" hidden>
+<div class="scrim" id="scrim" hidden></div>
+<div class="popup panel" id="popup" role="dialog" aria-modal="true" aria-labelledby="pTitle" aria-describedby="pText" hidden>
   <h3 id="pTitle">–</h3>
+  <p id="pText"></p>
   <div class="actions" id="pActions"></div>
 </div>
+
+<!-- Admin panel (?admin or Shift+A), filled by js/admin.js -->
+<aside class="admin panel" id="admin" aria-label="Admin" hidden></aside>
 
 <p class="credit">Daten: GLAMOS (glamos.ch), Gletscherliste, Längen- und Volumenänderung 2025</p>
 

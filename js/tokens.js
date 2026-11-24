@@ -1,11 +1,14 @@
-// Colour tokens for the 3D scene, read from css/tokens.css, plus the theme switch.
-// Materials register their colour with bind(); when the theme changes, every
+// Colour tokens for the 3D scene, read from css/tokens.css, plus the theme
+// switch and the admin panel's colour overrides (per theme, saved per browser).
+// Materials register their colour with bind(); whenever tokens change, every
 // bound colour is updated in place, so nothing has to be rebuilt.
-const NAMES = ['bg', 'plate', 'grid', 'outline', 'mount', 'ink-mute', 'primary', 'accent'];
-const camel = s => s.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+export const SCENE_TOKENS = ['bg', 'plate', 'grid', 'outline', 'mount', 'glacier', 'ink-mute', 'primary', 'accent'];
+// Tokens the admin panel offers (scene + page)
+export const EDITABLE = ['primary', 'accent', 'glacier', 'mount', 'bg', 'plate', 'grid', 'outline', 'surface', 'line', 'ink', 'ink-mute'];
 
+const camel = s => s.replace(/-(\w)/g, (_, c) => c.toUpperCase());
 export const C = {};
-NAMES.forEach(n => { C[camel(n)] = new THREE.Color(); });
+SCENE_TOKENS.forEach(n => { C[camel(n)] = new THREE.Color(); });
 
 const bound = [];   // [THREE.Color, tokenKey]
 export function bind(color, key) { bound.push([color, key]); color.copy(C[key]); return color; }
@@ -14,31 +17,59 @@ export function unbind(colors) {
   for (let i = bound.length - 1; i >= 0; i--) if (set.has(bound[i][0])) bound.splice(i, 1);
 }
 
+const root = document.documentElement;
+const listeners = [];
+export function onTheme(fn) { listeners.push(fn); }   // called on theme switch and colour edits
 function read() {
-  const css = getComputedStyle(document.documentElement);
-  NAMES.forEach(n => C[camel(n)].set(css.getPropertyValue('--c-' + n).trim()));
+  const css = getComputedStyle(root);
+  SCENE_TOKENS.forEach(n => C[camel(n)].set(css.getPropertyValue('--c-' + n).trim()));
   bound.forEach(([color, key]) => color.copy(C[key]));
+  listeners.forEach(fn => fn(theme()));
 }
-read();
+
+// ---------- Storage (fails quietly when blocked) ----------
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+export { store };
+
+// ---------- Colour overrides from the admin panel ----------
+const OVR = 'gletscherli-colors';
+let overrides = store.get(OVR) || { dark: {}, light: {} };
+function applyOverrides() {
+  EDITABLE.forEach(n => root.style.removeProperty('--c-' + n));
+  Object.entries(overrides[theme()] || {}).forEach(([n, v]) => root.style.setProperty('--c-' + n, v));
+}
+export function tokenValue(name) { return getComputedStyle(root).getPropertyValue('--c-' + name).trim(); }
+export function setColor(name, value) {
+  (overrides[theme()] ||= {})[name] = value;
+  store.set(OVR, overrides);
+  root.style.setProperty('--c-' + name, value);
+  read();
+}
+export function resetColors() {
+  overrides = { dark: {}, light: {} };
+  store.del(OVR);
+  applyOverrides(); read();
+}
+export function colorOverrides() { return overrides; }
 
 // ---------- Theme ----------
 const KEY = 'gletscherli-theme';
-const listeners = [];
-export function onTheme(fn) { listeners.push(fn); }
-export function theme() { return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'; }
+export function theme() { return root.dataset.theme === 'light' ? 'light' : 'dark'; }
 export function setTheme(t) {
-  document.documentElement.dataset.theme = t;
-  try { localStorage.setItem(KEY, t); } catch (e) { /* storage blocked: theme still applies */ }
-  read();
-  listeners.forEach(fn => fn(t));
+  root.dataset.theme = t;
+  try { localStorage.setItem(KEY, t); } catch (e) {}
+  applyOverrides(); read();
 }
-// initial theme: saved choice, else the system setting
+// initial theme: saved choice, else the system setting (index.html sets it before paint too)
 (() => {
   let saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {}
-  const t = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-  document.documentElement.dataset.theme = t;
-  read();
+  root.dataset.theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  applyOverrides(); read();
 })();
 
 export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;

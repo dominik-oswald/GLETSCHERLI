@@ -1,6 +1,6 @@
-// HTML layer over the canvas: the custom circular cursor, the pins left on the
-// selected glaciers, the tooltip and projected labels. Everything moves with
-// transform only.
+// HTML layer over the canvas: the custom circular cursor (always exactly at the
+// pointer), the pins left on the selected glaciers, the tooltip and projected
+// labels. Everything moves with transform only.
 
 const $ = id => document.getElementById(id);
 const v = new THREE.Vector3(), right = new THREE.Vector3(), ground = new THREE.Vector3();
@@ -44,7 +44,7 @@ export function createOverlay(stage, camera) {
         l.el.classList.toggle('on', !!s);
         if (!s) return;
         const dx = l.align === 'right' ? -l.el.offsetWidth : l.align === 'center' ? -l.el.offsetWidth / 2 : 0;
-        place(l.el, s.x + dx, s.y - l.el.offsetHeight / 2);
+        place(l.el, s.x + dx, s.y - l.el.offsetHeight / 2 + (l.dy || 0));
       });
     },
   };

@@ -1,4 +1,6 @@
 // Central settings. Change values here, not inside the modules.
+// MAP, MOUNT and GRAPH can also be changed live in the admin panel (js/admin.js);
+// its "Werte kopieren" button prints them in this format.
 
 // All data comes from the GLAMOS files in data/GLAMOS (read as they are).
 export const FILES = {
@@ -15,11 +17,18 @@ export const LV95_EXTENT = { e0: 2485410, e1: 2833858, n0: 1075269, n1: 1295934 
 
 // World units (three.js). The map lies on the ground plane (x = east, -z = north).
 export const MAP_WIDTH = 10;
-export const GRID_KM = 5;          // spacing of the background dot grid
-export const DOT_R = 0.04;         // glacier dot radius
 
-// Mountain triangles: one per glacier, height from its area (km²)
-export const MOUNT = { base: 0.16, hMin: 0.08, hMax: 0.3, areaMax: 80 };
+export const MAP = {
+  gridKm: 5,          // spacing of the background dot grid (km)
+  gridDot: 0.12,      // grid dot radius, as a share of the spacing
+  showDots: false,    // extra dot at the foot of each glacier triangle
+  dotR: 0.04,         // that dot's radius
+};
+
+// Glacier triangles: one per glacier, height from its area (km²)
+// standScale: size once the map is tilted into the baseplate (share of the map size),
+// so standing triangles don't crowd the graph
+export const MOUNT = { base: 0.26, hMin: 0.14, hMax: 0.46, areaMax: 80, standScale: 0.5 };
 
 // Graphs
 export const GRAPH = {
@@ -42,4 +51,4 @@ export const DETAIL_POLAR = 72 * Math.PI / 180;   // 0 = straight down, 90° = e
 export const TIMING = { tilt: 1400, grow: 1800, depth: 700, close: 1100, shrink: 450 };
 
 // Pointer
-export const HOVER_PX = 14;   // how close (px) the pointer must be to a dot
+export const HOVER_PX = 18;   // how close (px) the pointer must be to a glacier
