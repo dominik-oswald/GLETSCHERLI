@@ -16,7 +16,7 @@ export function createCamera(renderer, plate) {
   controls.rotateSpeed = 0.6;
 
   const tanHalf = () => Math.tan(FOV * Math.PI / 360);
-  const rig = { target: new THREE.Vector3(), polar: TOP, azimuth: 0, radius: 30, shift: 0 };
+  const rig = { target: new THREE.Vector3(), polar: TOP, azimuth: 0, radius: 30, sx: 0, sy: 0 };
   const size = { w: 1, h: 1 };
 
   function apply(r = rig) {
@@ -26,8 +26,9 @@ export function createCamera(renderer, plate) {
       r.target.y + r.radius * Math.cos(r.polar),
       r.target.z + r.radius * s * Math.cos(r.azimuth));
     camera.lookAt(r.target);
-    // shift (px): move the picture up, to centre it in the space above a bottom panel
-    if (r.shift > 0.5) camera.setViewOffset(size.w, size.h, 0, r.shift, size.w, size.h);
+    // sx, sy (px): move the picture right / up, to centre it in the space beside
+    // or above the detail panel
+    if (Math.abs(r.sx) > 0.5 || Math.abs(r.sy) > 0.5) camera.setViewOffset(size.w, size.h, -r.sx, r.sy, size.w, size.h);
     else camera.clearViewOffset();
   }
 
@@ -35,20 +36,34 @@ export function createCamera(renderer, plate) {
   function mapView() {
     const t = tanHalf();
     const radius = Math.max((plate.d / 2) / (t * 0.78), (plate.w / 2) / (t * camera.aspect * 0.92));
-    return { target: new THREE.Vector3(0, 0, 0), polar: TOP, azimuth: 0, radius, shift: 0 };
+    return { target: new THREE.Vector3(0, 0, 0), polar: TOP, azimuth: 0, radius, sx: 0, sy: 0 };
   }
-  // reservedPx: height of a panel covering the bottom of the screen (narrow layouts)
-  function detailView(g, reservedPx = 0) {
-    const t = tanHalf(), free = Math.max(0.4, (size.h - reservedPx) / size.h);
-    const radius = Math.max((GRAPH.height * 0.66) / (t * free), (GRAPH.radius * 1.7) / (t * camera.aspect));
-    return { target: new THREE.Vector3(g.x, GRAPH.height * 0.48, g.z), polar: DETAIL_POLAR, azimuth: 0, radius, shift: reservedPx / 2 };
+  // One glacier: from the south (azimuth 0). Two: from the side that shows them
+  // next to each other (perpendicular to the line between them, from the south).
+  // reserve: { left, bottom } px taken by the detail panel
+  function detailView(list, reserve = { left: 0, bottom: 0 }) {
+    const t = tanHalf();
+    const free = Math.max(0.4, (size.h - reserve.bottom) / size.h);
+    const freeW = Math.max(0.4, (size.w - reserve.left) / size.w);
+    const [a, b] = list;
+    let azimuth = 0, span = 0, cx = a.x, cz = a.z;
+    if (b) {
+      const dx = b.x - a.x, dz = b.z - a.z;
+      span = Math.hypot(dx, dz);
+      azimuth = Math.atan2(dx, dz) + Math.PI / 2;
+      if (Math.cos(azimuth) < 0) azimuth -= Math.PI;   // stay on the south side
+      cx = (a.x + b.x) / 2; cz = (a.z + b.z) / 2;
+    }
+    const halfW = span / 2 + GRAPH.width * 1.7;
+    const radius = Math.max((GRAPH.height * 0.66) / (t * free), halfW / (t * camera.aspect * freeW));
+    return { target: new THREE.Vector3(cx, GRAPH.height * 0.48, cz), polar: DETAIL_POLAR, azimuth, radius, sx: reserve.left / 2, sy: reserve.bottom / 2 };
   }
 
   // Current rig read back from the camera (after the user orbited).
   function current() {
     const off = new THREE.Vector3().subVectors(camera.position, controls.target);
     const sph = new THREE.Spherical().setFromVector3(off);
-    return { target: controls.target.clone(), polar: sph.phi, azimuth: sph.theta, radius: sph.radius, shift: rig.shift };
+    return { target: controls.target.clone(), polar: sph.phi, azimuth: sph.theta, radius: sph.radius, sx: rig.sx, sy: rig.sy };
   }
 
   // Interpolated rig between a and b at t (0..1)
@@ -60,12 +75,13 @@ export function createCamera(renderer, plate) {
       polar: a.polar + (b.polar - a.polar) * t,
       azimuth: a.azimuth + da * t,
       radius: a.radius + (b.radius - a.radius) * t,
-      shift: a.shift + (b.shift - a.shift) * t,
+      sx: a.sx + (b.sx - a.sx) * t,
+      sy: a.sy + (b.sy - a.sy) * t,
     };
   }
 
   function set(r) {
-    Object.assign(rig, { target: r.target.clone(), polar: r.polar, azimuth: r.azimuth, radius: r.radius, shift: r.shift });
+    Object.assign(rig, { target: r.target.clone(), polar: r.polar, azimuth: r.azimuth, radius: r.radius, sx: r.sx, sy: r.sy });
     apply();
     controls.target.copy(rig.target);
   }

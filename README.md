@@ -4,9 +4,9 @@ Prototype specification: Swiss Glaciers
 
 ## General
 
-- **Project:** GLETSCHERLI, an interactive visualization of the glaciers in the Swiss Alps. A static dot map of Switzerland shows every glacier; selecting one tilts the map back into a baseplate and the glacier's length record grows upward out of it, ring by ring.
-- **Technology:** Web prototype using **d3.js** (plain HTML, CSS and JavaScript, no build tools). d3 loads the data; **three.js r128** renders the map and the 3D graph. Libraries come from a CDN, so no install is needed.
-- **Data:** All data files are in the `data/` folder. Use only this data; do not invent values. Sources and processing: `data/README.md`.
+- **Project:** GLETSCHERLI, an interactive visualization of the glaciers in the Swiss Alps. A static dot map of Switzerland shows the GLAMOS glaciers; selecting one tilts the map back into a baseplate and the glacier's record grows upward out of it, plate by plate: width = length, depth (revealed by rotating) = ice volume lost. Two glaciers can be compared side by side.
+- **Technology:** Web prototype using **d3.js** (plain HTML, CSS and JavaScript, no build tools). d3 loads the data; **three.js r128** renders the map and the 3D graphs. Libraries come from a CDN, so no install is needed.
+- **Data:** Only the GLAMOS files in `data/GLAMOS/`, read as they are. Do not invent values. How they are used: `data/README.md`.
 
 ## Running the prototype
 
@@ -17,43 +17,42 @@ python -m http.server 8000
 ```
 
 Then open http://localhost:8000. In VS Code, the "Live Server" extension works too (right-click `index.html` → *Open with Live Server*).
-A glacier can be opened directly by its id in the URL, e.g. http://localhost:8000/#B36-26 (Grosser Aletschgletscher).
+The URL holds the selection: http://localhost:8000/#B36-26 opens Grosser Aletschgletscher, http://localhost:8000/#B36-26+B43-03 compares it with the Rhonegletscher.
 
 ## Design rules (from the brief)
 
-- Dot map: each glacier is a dot; mountains are small triangles (one per glacier, height from its highest point), they may overlap.
+- Dot map: each glacier is a dot on a solid mountain triangle (height from the glacier's area); triangles may overlap. A fine dot grid gives the plate texture.
 - Map shape: `assets/map_switzerland.svg`.
 - Clean, precise geometry; no hand-drawn look.
-- Colours: light blue primary (AA contrast on the background), red accent only for selection, highlight and active state, otherwise neutrals. All colours are tokens in `css/tokens.css`; the 3D scene reads them from there.
-- Minimal chrome: the map and the graph are the focus.
+- Colours: light blue primary (AA contrast on the background), red accent only for selection, highlight and active state, otherwise neutrals. Dark and white mode (button top right, remembered per browser). All colours are tokens in `css/tokens.css`; the 3D scene reads them from there. In white mode the primary is a deeper blue (`#1971c2`), the lightest blue that still meets AA on white.
+- Minimal chrome: the map and the graphs are the focus.
 
 ## Code structure
 
 ```
-index.html            markup: header, legend (map), detail panel, cursor, pin, tooltip
+index.html            markup: header + theme button, legend (map), detail panel, popup, cursor, pins, tooltip
 assets/
   map_switzerland.svg the outline of Switzerland the map is drawn from
 css/
-  tokens.css          colours, font, sizes, durations (single source of truth)
+  tokens.css          colours (dark + white mode), font, sizes, durations
   style.css           all styles
-data/                 data files (see data/README.md)
+data/
+  GLAMOS/             the GLAMOS files (see data/README.md)
 js/
-  main.js             app flow: map -> opening -> detail -> closing; pointer, keyboard, URL
+  main.js             app flow: goTo([...glaciers]) for map, one glacier, or two; popup; pointer, keyboard, URL, theme
   config.js           settings: files, map projection, sizes, graph, camera, timing
-  tokens.js           reads the colour tokens for three.js
-  data.js             loads CSVs + SVG outline, projects LV95 onto the map, builds the rings
-  map.js              plate, outline, mountain triangles (stand up as the map tilts), dots
-  graph.js            the selected glacier's graph: axis, rings, profile, growth, depth, ring hover
-  camera.js           camera rig: top view <-> tilted view, orbit controls
-  overlay.js          HTML layer: custom cursor, pin, tooltip, labels
-tools/
-  prepare_data.py     rebuilds data/glaciers.csv and data/length_change.csv from data/raw/
+  tokens.js           colour tokens for three.js, theme switch
+  data.js             reads the GLAMOS CSVs + SVG outline, builds length and volume series and the plates
+  map.js              plate, dot grid, outline, solid mountain triangles (stand up as the map tilts), dots
+  graph.js            one glacier's graph: axis, plates (width = length, depth = volume), growth, hover
+  camera.js           camera rig: top view <-> tilted view <-> compare view, orbit controls
+  overlay.js          HTML layer: custom cursor, pins, tooltip, labels
 archive/
   onion-test/         the first 3D "onion" test prototype, kept for reference (runs on its own)
 screens/              paper-prototype spec, one folder per screen
 ```
 
-Typical changes: colours or font → `css/tokens.css`; sizes, timing, camera angle → `js/config.js`; new GLAMOS release → put the files in `data/raw/`, adjust the names in `tools/prepare_data.py`, run `python tools/prepare_data.py`.
+Typical changes: colours or font → `css/tokens.css`; sizes, timing, camera angle → `js/config.js`; new GLAMOS release → replace the file in `data/GLAMOS/`.
 
 ## How this specification is organized
 

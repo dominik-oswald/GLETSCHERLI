@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gletscherli</title>
+<script>
+// Theme before first paint (saved choice, else the system setting). js/tokens.js owns it after load.
+(function () { var t = null; try { t = localStorage.getItem('gletscherli-theme'); } catch (e) {}
+  document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
@@ -11,41 +16,49 @@
 </head>
 <body data-view="loading">
 
-<!-- 3D stage: map (screen 01) and the selected glacier's graph (screen 02).
+<!-- 3D stage: map (screen 01) and the selected glaciers' graphs (screen 02).
      Keyboard: arrow keys move between glaciers, Enter opens, Escape goes back. -->
 <div id="stage" tabindex="0" role="application"
      aria-label="Karte der Schweizer Gletscher. Pfeiltasten wählen einen Gletscher, Enter öffnet ihn, Escape führt zurück."></div>
 
 <header class="top">
-  <h1 class="wordmark">Gletscherli</h1>
-  <p class="lede">Wie weit sich die Schweizer Gletscher zurückgezogen haben, Jahr für Jahr gemessen.</p>
+  <div>
+    <h1 class="wordmark">Gletscherli</h1>
+    <p class="lede">Wie weit sich die Schweizer Gletscher zurückgezogen haben, Jahr für Jahr gemessen.</p>
+  </div>
+  <button class="btn" id="bTheme" type="button" aria-pressed="false">Hell</button>
 </header>
 
 <!-- 01 Overview -->
 <div class="corner" data-when="map">
   <ul class="legend">
     <li><span class="swatch"></span><span><span id="nWith">–</span> Gletscher mit Längenmessung, wählbar</span></li>
-    <li><span class="swatch faint"></span><span>übrige Gletscher</span></li>
-    <li><span>Dreiecke: höchster Punkt jedes Gletschers</span></li>
+    <li><span class="swatch faint"></span><span>ohne Längenmessung</span></li>
+    <li><span class="tri"></span><span>Dreieckhöhe: Fläche des Gletschers</span></li>
   </ul>
 </div>
 
-<!-- 02 Glacier selected -->
+<!-- 02 Glacier selected (one glacier, or two compared) -->
 <section class="corner panel" data-when="detail" aria-live="polite">
-  <h2 id="dName">–</h2>
-  <dl class="facts">
-    <dt>Messreihe</dt><dd id="dSpan">–</dd>
-    <dt>Längenänderung</dt><dd id="dChange">–</dd>
-  </dl>
-  <p>Höhe ist die Zeit. Jeder Ring zeigt, wie viel länger die Zunge war als beim kürzesten gemessenen Stand. Ziehen zum Drehen.</p>
+  <div class="cols" id="dCols"></div>
+  <p id="dScale" hidden>Beide im gleichen Massstab.</p>
+  <p class="long">Höhe ist die Zeit. Breite: wie viel länger die Zunge war als beim kürzesten Stand. Drehen zeigt die Tiefe: wie viel Eis seit diesem Jahr verloren ging.</p>
+  <p class="short">Höhe = Zeit, Breite = Länge, Tiefe (drehen) = Eisvolumen.</p>
   <button class="btn" id="bBack" type="button">Zur Karte <kbd>Esc</kbd></button>
 </section>
 
-<p class="credit">Daten: GLAMOS, Längenänderung 2025 und Inventar 2016, CC BY 4.0</p>
+<!-- Clicking another glacier while one is open: compare, or show it alone -->
+<div class="popup panel" id="popup" role="dialog" aria-modal="false" aria-labelledby="pTitle" hidden>
+  <h3 id="pTitle">–</h3>
+  <div class="actions" id="pActions"></div>
+</div>
+
+<p class="credit">Daten: GLAMOS (glamos.ch), Gletscherliste, Längen- und Volumenänderung 2025</p>
 
 <div class="tip" id="tip" role="status"></div>
 <div class="cursor" id="cursor"></div>
 <div class="pin" id="pin"></div>
+<div class="pin" id="pin2"></div>
 <div class="status" id="status">Daten werden geladen …</div>
 <noscript><div class="status">Gletscherli braucht JavaScript, um die Karte zu zeichnen.</div></noscript>
 

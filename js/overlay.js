@@ -1,12 +1,13 @@
-// HTML layer over the canvas: the custom circular cursor, the pin left on the
-// selected glacier, the tooltip and projected labels. Everything moves with
+// HTML layer over the canvas: the custom circular cursor, the pins left on the
+// selected glaciers, the tooltip and projected labels. Everything moves with
 // transform only.
 
 const $ = id => document.getElementById(id);
-const v = new THREE.Vector3(), right = new THREE.Vector3(), pos = new THREE.Vector3();
+const v = new THREE.Vector3(), right = new THREE.Vector3(), ground = new THREE.Vector3();
 
 export function createOverlay(stage, camera) {
-  const cursor = $('cursor'), pin = $('pin'), tip = $('tip');
+  const cursor = $('cursor'), tip = $('tip');
+  const pins = [$('pin'), $('pin2')];
   const place = (el, x, y) => { el.style.transform = `translate(${x}px, ${y}px)`; };
 
   // World point -> screen px (null when behind the camera)
@@ -20,27 +21,30 @@ export function createOverlay(stage, camera) {
     project,
     cursorAt(x, y, hot) { place(cursor, x, y); cursor.classList.add('on'); cursor.classList.toggle('hot', !!hot); },
     cursorOff() { cursor.classList.remove('on'); },
-    pinAt(p) {
-      const s = p && project(p);
-      pin.classList.toggle('on', !!s);
-      if (s) place(pin, s.x, s.y);
+    // one pin per selected glacier, on its ground point
+    pinsAt(list) {
+      pins.forEach((pin, i) => {
+        const g = list[i], s = g && project(ground.set(g.x, 0, g.z));
+        pin.classList.toggle('on', !!s);
+        if (s) place(pin, s.x, s.y);
+      });
     },
     tipAt(html, x, y) {
       if (tip.innerHTML !== html) tip.innerHTML = html;
-      // keep the tooltip on screen
-      const w = tip.offsetWidth, h = tip.offsetHeight;
-      const tx = Math.min(x + 18, stage.clientWidth - w - 8), ty = Math.min(y + 18, stage.clientHeight - h - 8);
-      place(tip, tx, ty); tip.classList.add('on');
+      const w = tip.offsetWidth, h = tip.offsetHeight;   // keep it on screen
+      place(tip, Math.min(x + 18, stage.clientWidth - w - 8), Math.min(y + 18, stage.clientHeight - h - 8));
+      tip.classList.add('on');
     },
     tipOff() { tip.classList.remove('on'); },
-    // Labels sit at base + camera-right * side * off
-    labels(list) {
+    // graph labels; the graph decides where each one sits (or hides it)
+    labels(graph) {
       right.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
-      list.forEach(l => {
-        pos.copy(l.base).addScaledVector(right, l.side * l.off);
-        const s = l.shown !== false && project(pos);
-        l.el.style.visibility = s ? 'visible' : 'hidden';
-        if (s) place(l.el, s.x - (l.el.classList.contains('value') ? l.el.offsetWidth : 0), s.y - l.el.offsetHeight / 2);
+      graph.labels.forEach(l => {
+        const p = graph.labelPos(l, right), s = p && project(p);
+        l.el.classList.toggle('on', !!s);
+        if (!s) return;
+        const dx = l.align === 'right' ? -l.el.offsetWidth : l.align === 'center' ? -l.el.offsetWidth / 2 : 0;
+        place(l.el, s.x + dx, s.y - l.el.offsetHeight / 2);
       });
     },
   };

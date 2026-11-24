@@ -14,25 +14,38 @@ body{margin:0;background:var(--c-bg);color:var(--c-ink);font:400 var(--fs-body)/
 @media (pointer:fine){ #stage, #stage *{cursor:none} }
 
 /* ---------- Chrome ---------- */
-.top{position:fixed;top:0;left:0;right:0;padding:20px max(3vw,16px);pointer-events:none}
-.top>*{max-width:30rem}
+.top{position:fixed;top:0;left:0;right:0;padding:20px max(3vw,16px);pointer-events:none;display:flex;justify-content:space-between;align-items:flex-start;gap:var(--gap)}
+.top>div{max-width:30rem}
+.top .btn{pointer-events:auto;flex:none}
 .wordmark{margin:0;font-size:var(--fs-title);font-weight:600;line-height:1.1;overflow-wrap:break-word}
 .lede{margin:6px 0 0;color:var(--c-ink-mute);font-size:var(--fs-label)}
 
 .corner{position:fixed;left:max(3vw,16px);bottom:20px;max-width:min(22rem,calc(100% - 32px))}
 .credit{position:fixed;right:max(3vw,16px);bottom:20px;margin:0;color:var(--c-ink-mute);font-size:var(--fs-label);text-align:right}
+.panel .short{display:none}
 @media (max-width:640px){
   .corner{bottom:64px}
   .credit{left:max(3vw,16px);right:max(3vw,16px);bottom:16px;text-align:left}
+  /* detail on small screens: keep the panel short so the graphs have room */
+  .panel{padding:12px;gap:8px}
+  .panel .long{display:none}
+  .panel .short{display:block}
+  .cols{gap:8px}
+  .panel .cols h2{font-size:var(--fs-body)}
+  body[data-view="detail"] .lede{display:none}
 }
 
 .legend{margin:0;padding:0;list-style:none;display:grid;gap:6px;color:var(--c-ink-mute);font-size:var(--fs-label)}
 .legend li{display:flex;align-items:center;gap:10px}
 .swatch{width:10px;height:10px;border-radius:50%;background:var(--c-primary);flex:none}
-.swatch.faint{opacity:.35}
+.swatch.faint{opacity:.4}
+.tri{width:10px;height:10px;flex:none;background:var(--c-mount);clip-path:polygon(50% 0,100% 100%,0 100%)}
 
 .panel{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--radius);padding:16px;display:grid;gap:12px}
-.panel h2{margin:0;font-size:var(--fs-title);font-weight:600;line-height:1.15;overflow-wrap:break-word}
+.panel h2,.panel h3{margin:0;font-size:var(--fs-title);font-weight:600;line-height:1.15;overflow-wrap:break-word}
+.corner.panel{max-width:min(34rem,calc(100% - 32px))}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));gap:12px 24px}
+.cols>div{display:grid;gap:8px;align-content:start}
 .facts{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:var(--fs-label)}
 .facts dt{color:var(--c-ink-mute)}
 .facts dd{margin:0}
@@ -63,8 +76,19 @@ body:not([data-view="detail"]) [data-when="detail"]{opacity:0;transform:translat
 .tip b{font-weight:600;display:block}
 .tip span{color:var(--c-ink-mute)}
 
-.lbl{position:fixed;left:0;top:0;font-size:var(--fs-label);color:var(--c-ink-mute);pointer-events:none;white-space:nowrap;will-change:transform}
+.lbl{position:fixed;left:0;top:0;font-size:var(--fs-label);color:var(--c-ink-mute);pointer-events:none;white-space:nowrap;will-change:transform;opacity:0}
+.lbl.on{opacity:1}
 .lbl.value{color:var(--c-primary)}
+.lbl.name{color:var(--c-ink);font-weight:600}
+
+/* ---------- Popup: compare or show alone ---------- */
+.popup{position:fixed;left:0;top:0;z-index:5;width:min(19rem,calc(100% - 32px));box-shadow:var(--shadow)}
+.popup[hidden]{display:none}
+.popup h3{font-size:var(--fs-body)}
+.actions{display:grid;gap:8px}
+.actions .btn{justify-self:stretch;text-align:left;line-height:1.2;padding:10px 14px}
+.actions .btn.primary{border-color:var(--c-primary)}
+.actions .btn.quiet{border-color:transparent;color:var(--c-ink-mute)}
 
 /* ---------- Loading / error ---------- */
 .status{position:fixed;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--c-ink-mute)}

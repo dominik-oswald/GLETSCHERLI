@@ -1,9 +1,11 @@
 // Central settings. Change values here, not inside the modules.
 
+// All data comes from the GLAMOS files in data/GLAMOS (read as they are).
 export const FILES = {
-  glaciers: 'data/glaciers.csv',          // built by tools/prepare_data.py
-  length: 'data/length_change.csv',       // built by tools/prepare_data.py
-  map: 'assets/map_switzerland.svg',      // stylised outline of Switzerland
+  list: 'data/GLAMOS/glacier_list.csv',      // glaciers, LV95 position, area, available data
+  length: 'data/GLAMOS/lengthchange.csv',    // yearly length change at the tongue
+  volume: 'data/GLAMOS/volumechange.csv',    // geodetic volume change between surveys
+  map: 'assets/map_switzerland.svg',         // stylised outline of Switzerland
 };
 
 // The outline in the SVG is stylised, not georeferenced. Its bounding box is
@@ -13,23 +15,23 @@ export const LV95_EXTENT = { e0: 2485410, e1: 2833858, n0: 1075269, n1: 1295934 
 
 // World units (three.js). The map lies on the ground plane (x = east, -z = north).
 export const MAP_WIDTH = 10;
+export const GRID_KM = 5;          // spacing of the background dot grid
+export const DOT_R = 0.04;         // glacier dot radius
 
-// Glacier dots: radius = DOT_MIN + sqrt(area km²) * DOT_K
-export const DOT_MIN = 0.022;
-export const DOT_K = 0.008;
+// Mountain triangles: one per glacier, height from its area (km²)
+export const MOUNT = { base: 0.16, hMin: 0.08, hMax: 0.3, areaMax: 80 };
 
-// Mountain triangles: one per glacier, height from its highest point (masl_max)
-export const MOUNT = { base: 0.11, hMin: 0.05, hMax: 0.2, mMin: 2400, mMax: 4600 };
-
-// Graph of the selected glacier
+// Graphs
 export const GRAPH = {
   height: 3.2,        // world height of the time axis
-  radius: 1.1,        // radius of the largest ring
-  tube: 0.007,        // ring line thickness
+  width: 1.1,         // half width of the widest plate (length)
+  depth: 1.6,         // depth of the deepest plate (volume), reaching back
+  edge: 0.007,        // plate edge thickness
   yearFrom: 1845,     // shared time axis, so heights compare across glaciers
   yearTo: 2025,
-  ringStep: 5,        // a ring every 5 years (plus first and last measurement)
+  step: 5,            // a plate every 5 years (plus first and last measurement)
   tickYears: [1850, 1900, 1950, 2000],
+  joinDays: 400,      // length surveys this close count as continuous
 };
 
 // Camera
@@ -37,7 +39,7 @@ export const FOV = 30;
 export const DETAIL_POLAR = 72 * Math.PI / 180;   // 0 = straight down, 90° = eye level
 
 // Timing (ms). Set to 0 automatically with prefers-reduced-motion.
-export const TIMING = { tilt: 1400, grow: 1800, depth: 700, close: 1100 };
+export const TIMING = { tilt: 1400, grow: 1800, depth: 700, close: 1100, shrink: 450 };
 
 // Pointer
 export const HOVER_PX = 14;   // how close (px) the pointer must be to a dot

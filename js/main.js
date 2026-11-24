@@ -1,27 +1,25 @@
 // Entry point and app flow.
-//   map      01_overview: static top view, glaciers can be hovered and selected
-//   opening  the map tilts back into a baseplate, camera moves to the glacier
-//   detail   02_glacier_selected: the graph grows from the pin; dragging adds depth
-//   closing  back to the map
-import { TIMING, HOVER_PX, DOT_MIN, DOT_K } from './config.js';
-import { C, reducedMotion } from './tokens.js';
+//   map     01_overview: static top view, glaciers can be hovered and selected
+//   detail  02_glacier_selected: one glacier, or two compared, grow from the
+//           tilted map; dragging adds depth (volume); clicking another glacier
+//           opens a popup: compare, or show it alone
+//   moving  any transition between the two (input is ignored meanwhile)
+import { TIMING, HOVER_PX, GRAPH } from './config.js';
+import { C, reducedMotion, onTheme, setTheme, theme } from './tokens.js';
 import { loadData } from './data.js';
 import { createMap } from './map.js';
-import { createGraph } from './graph.js';
+import { createGraph, fmtM, fmtVol } from './graph.js';
 import { createCamera } from './camera.js';
 import { createOverlay } from './overlay.js';
 
 const $ = id => document.getElementById(id);
-const nf = new Intl.NumberFormat('de-CH', { maximumFractionDigits: 0 });
 const stage = $('stage'), status = $('status');
 
 // ---------- Tweens (driven by the render loop) ----------
 const tweens = new Set();
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 function tween(ms, step, done) {
-  const tw = { start: performance.now(), ms: reducedMotion ? 0 : ms, step, done };
-  tweens.add(tw);
-  return tw;
+  tweens.add({ start: performance.now(), ms: reducedMotion ? 0 : ms, step, done });
 }
 function runTweens(now) {
   tweens.forEach(tw => {
@@ -31,14 +29,27 @@ function runTweens(now) {
   });
 }
 
+// ---------- Theme button ----------
+const bTheme = $('bTheme');
+function syncThemeButton() {
+  const light = theme() === 'light';
+  bTheme.textContent = light ? 'Dunkel' : 'Hell';
+  bTheme.setAttribute('aria-pressed', light);
+  bTheme.setAttribute('aria-label', light ? 'Dunklen Modus einschalten' : 'Hellen Modus einschalten');
+}
+bTheme.addEventListener('click', () => setTheme(theme() === 'light' ? 'dark' : 'light'));
+onTheme(syncThemeButton);
+syncThemeButton();
+
 async function start() {
   const model = await loadData();
   status.hidden = true;
-  $('nWith').textContent = model.withLength.length;
+  $('nWith').textContent = model.selectable.length;
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setClearColor(C.bg);
+  onTheme(() => renderer.setClearColor(C.bg));
   stage.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
 
@@ -47,167 +58,231 @@ async function start() {
   const map = createMap(scene, model);
   const overlay = createOverlay(stage, camera);
 
-  const app = { view: 'map', tilt: 0, selected: null, graph: null, depth: 0, hover: null, ring: null, next: null };
-  const setView = v => { app.view = v; document.body.dataset.view = v === 'opening' || v === 'detail' ? 'detail' : 'map'; };
+  const app = { view: 'map', tilt: 0, shown: [], graphs: [], depth: 0, hover: null, plate: null };
+  const setView = v => { app.view = v; };
+  const setPanels = on => { document.body.dataset.view = on ? 'detail' : 'map'; };
 
   // ---------- Layout ----------
-  // On narrow screens the detail panel spans the bottom; the camera frames the
-  // graph in the space above it.
-  const panel = document.querySelector('.panel');
-  const reservedBottom = () => (panel.offsetWidth > stage.clientWidth * 0.6 ? panel.offsetHeight + 28 : 0);
-
+  // The camera frames the graphs in the space the detail panel leaves free:
+  // beside it on wide screens, above it on narrow ones (where it spans the bottom).
+  const panel = document.querySelector('.corner.panel');
+  const reserve = () => (panel.offsetWidth > stage.clientWidth * 0.6
+    ? { left: 0, bottom: panel.offsetHeight + 28 }
+    : { left: panel.offsetWidth + 32, bottom: 0 });
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     renderer.setSize(w, h, false); rig.resize(w, h);
     if (app.view === 'map') rig.set(rig.mapView());
     if (app.view === 'detail') {   // keep the user's angle, refit distance and shift
-      const to = rig.detailView(app.selected, reservedBottom());
-      rig.set({ ...rig.current(), radius: to.radius, shift: to.shift });
+      const to = rig.detailView(app.shown, reserve());
+      rig.set({ ...rig.current(), radius: to.radius, sx: to.sx, sy: to.sy });
       rig.enableOrbit(true);
     }
   }
   new ResizeObserver(resize).observe(stage);
   resize();
-  setView('map');
+  setView('map'); setPanels(false);
 
-  // ---------- Open / close ----------
-  function fillPanel(g) {
-    $('dName').textContent = g.name;
-    $('dSpan').textContent = `${g.firstYear} bis ${g.lastYear}`;
-    $('dChange').textContent = `${g.change < 0 ? '−' : '+'}${nf.format(Math.abs(g.change))} m`;
+  // ---------- Panel ----------
+  function fillPanel(list) {
+    $('dCols').replaceChildren(...list.map(g => {
+      const col = document.createElement('div');
+      const vol = g.volume ? `${g.vChange < 0 ? '−' : '+'}${fmtVol(Math.abs(g.vChange))} (${g.vFirst} bis ${g.vLast})` : 'nicht gemessen';
+      col.innerHTML = `<h2></h2><dl class="facts">
+        <dt>Längenmessung</dt><dd>${g.firstYear} bis ${g.lastYear}</dd>
+        <dt>Längenänderung</dt><dd>${g.change < 0 ? '−' : '+'}${fmtM(Math.abs(g.change))}</dd>
+        <dt>Volumenänderung</dt><dd>${vol}</dd></dl>`;
+      col.querySelector('h2').textContent = g.name;
+      return col;
+    }));
+    $('dScale').hidden = list.length < 2;
   }
 
-  function open(g) {
-    if (app.view !== 'map') { app.next = g; close(); return; }
-    setView('opening');
-    app.selected = g; app.hover = null; overlay.tipOff();
-    map.select(g); fillPanel(g);
-    history.replaceState(null, '', '#' + encodeURIComponent(g.id));
-    app.graph = createGraph(scene, g);
-    app.graph.grow(0); app.depth = 0; app.graph.depth(0);
-    const from = rig.mapView(), to = rig.detailView(g, reservedBottom());
-    tween(TIMING.tilt, e => { rig.set(rig.mix(from, to, e)); app.tilt = e; }, () => {
+  // ---------- Graphs ----------
+  function buildGraphs(list, view) {
+    const kR = GRAPH.width / Math.max(...list.map(g => g.range));
+    const maxV = Math.max(...list.map(g => g.vRange || 0));
+    const kV = maxV > 0 ? GRAPH.depth / maxV : 0;
+    // year ticks only once, beside the graph on the right
+    const rightX = Math.cos(view.azimuth), rightZ = -Math.sin(view.azimuth);
+    const score = g => g.x * rightX + g.z * rightZ;
+    const tickOn = list.reduce((a, b) => (score(b) > score(a) ? b : a));
+    return list.map(g => createGraph(scene, g, { az: view.azimuth, kR, kV, ticks: g === tickOn }));
+  }
+  function dropGraphs(graphs) {
+    if (!graphs.length) return;
+    graphs.forEach(gr => gr.labels.forEach(l => l.el.classList.remove('on')));
+    tween(TIMING.shrink, e => graphs.forEach(gr => gr.grow(1 - e)), () => graphs.forEach(gr => gr.dispose()));
+  }
+
+  // Go to a set of glaciers ([] = the map). Handles every transition.
+  function goTo(list) {
+    if (app.view === 'moving') return;
+    closePopup();
+    const from = app.view === 'map' ? rig.mapView() : rig.current();
+    const fromTilt = app.tilt;
+    setView('moving');
+    rig.enableOrbit(false);
+    app.graphs.forEach(gr => gr.highlight(null)); app.plate = null; app.hover = null; overlay.tipOff();
+    dropGraphs(app.graphs); app.graphs = [];
+    app.shown = list; map.select(list);
+    history.replaceState(null, '', list.length ? '#' + list.map(g => encodeURIComponent(g.id)).join('+') : location.pathname + location.search);
+
+    if (!list.length) {   // back to the map
+      setPanels(false);
+      const to = rig.mapView();
+      tween(TIMING.close, e => { rig.set(rig.mix(from, to, e)); app.tilt = fromTilt * (1 - e); }, () => setView('map'));
+      return;
+    }
+    fillPanel(list); setPanels(true);
+    const to = rig.detailView(list, reserve());
+    tween(fromTilt < 1 ? TIMING.tilt : TIMING.close, e => { rig.set(rig.mix(from, to, e)); app.tilt = fromTilt + (1 - fromTilt) * e; }, () => {
       setView('detail');
       rig.enableOrbit(true);
-      tween(TIMING.grow, (e, t) => app.graph?.grow(1 - Math.pow(1 - t, 3)));
+      app.depth = 0;
+      app.graphs = buildGraphs(list, to);
+      app.graphs.forEach(gr => { gr.grow(0); gr.depth(0); });
+      const graphs = app.graphs;
+      tween(TIMING.grow, (e, t) => graphs.forEach(gr => gr.grow(1 - Math.pow(1 - t, 3))));
     });
   }
 
-  function close() {
-    if (app.view !== 'detail') return;
-    setView('closing');
-    rig.enableOrbit(false);
-    app.graph.highlight(null); overlay.tipOff();
-    const graph = app.graph;
-    tween(TIMING.close * 0.35, e => graph.grow(1 - e));
-    const from = rig.current(), to = rig.mapView();
-    tween(TIMING.close, e => { rig.set(rig.mix(from, to, e)); app.tilt = 1 - e; }, () => {
-      graph.dispose(); app.graph = null; app.selected = null;
-      map.select(null);
-      history.replaceState(null, '', location.pathname + location.search);
-      setView('map');
-      if (app.next) { const n = app.next; app.next = null; open(n); }
-    });
-  }
-
-  // First drag in the detail view: the third axis (depth) appears.
+  // First drag in the detail view: the third axis (depth = volume) appears.
   // ('start' fires on any press, so wait until the camera actually moves.)
   let dragging = false;
-  controls.addEventListener('start', () => { dragging = true; });
+  controls.addEventListener('start', () => { dragging = true; closePopup(); });
   controls.addEventListener('end', () => { dragging = false; });
   controls.addEventListener('change', () => {
     if (!dragging || app.view !== 'detail' || app.depth > 0) return;
     app.depth = 0.0001;
-    tween(TIMING.depth, e => { app.depth = e; app.graph?.depth(e); });
+    const graphs = app.graphs;
+    tween(TIMING.depth, e => { app.depth = e; graphs.forEach(gr => gr.depth(e)); });
   });
 
+  // ---------- Popup: compare or show alone ----------
+  const popup = $('popup');
+  function openPopup(g, x, y) {
+    $('pTitle').textContent = g.name;
+    const actions = [];
+    app.shown.forEach(s => actions.push([`Mit ${s.name} vergleichen`, 'primary', () => goTo([s, g])]));
+    actions.push([`Nur ${g.name} ansehen`, '', () => goTo([g])]);
+    actions.push(['Abbrechen', 'quiet', closePopup]);
+    $('pActions').replaceChildren(...actions.map(([text, cls, fn]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn ' + cls; b.textContent = text; b.onclick = fn;
+      return b;
+    }));
+    popup.hidden = false;
+    const w = popup.offsetWidth, h = popup.offsetHeight;
+    popup.style.transform = `translate(${Math.min(x + 16, stage.clientWidth - w - 16)}px, ${Math.max(16, Math.min(y + 16, stage.clientHeight - h - 16))}px)`;
+    popup.querySelector('button').focus();
+    overlay.tipOff();
+  }
+  function closePopup() { if (!popup.hidden) { popup.hidden = true; } }
+  const popupOpen = () => !popup.hidden;
+
   // ---------- Pointer ----------
-  const screenOf = g => overlay.project(new THREE.Vector3(g.x, 0, g.z));
+  const ground = g => overlay.project(new THREE.Vector3(g.x, 0, g.z));
   function nearest(x, y, radius) {
     let best = null, bestD = Infinity;
-    const pxPerUnit = stage.clientWidth / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * camera.position.y);
     model.glaciers.forEach(g => {
-      const s = screenOf(g); if (!s) return;
-      const r = radius + (DOT_MIN + Math.sqrt(g.area) * DOT_K) * pxPerUnit;
-      // selectable glaciers win ties: measure them as slightly closer
-      const d = Math.hypot(s.x - x, s.y - y) - (g.selectable ? 4 : 0);
-      if (d < r && d < bestD) { best = g; bestD = d; }
+      const s = ground(g); if (!s) return;
+      const d = Math.hypot(s.x - x, s.y - y) - (g.selectable ? 4 : 0);   // selectable glaciers win ties
+      if (d < radius && d < bestD) { best = g; bestD = d; }
     });
     return best;
   }
-  const hoverText = g => g.selectable
-    ? `<b>${g.name}</b><span>Messreihe ${g.firstYear} bis ${g.lastYear}</span>`
-    : `<b>${g.name}</b><span>keine Längenmessung</span>`;
-
+  function hoverText(g) {
+    if (app.shown.includes(g)) return `<b>${g.name}</b><span>ausgewählt</span>`;
+    if (!g.selectable) {
+      const other = [g.has.mass && 'Massenbilanz', g.volume && 'Volumenänderung'].filter(Boolean);
+      return `<b>${g.name}</b><span>keine Längenmessung${other.length ? ', aber ' + other.join(' und ') : ''}</span>`;
+    }
+    return `<b>${g.name}</b><span>Längenmessung ${g.firstYear} bis ${g.lastYear}</span>`;
+  }
   function setHover(g) {
     app.hover = g;
     if (!g) { overlay.tipOff(); return; }
-    const s = screenOf(g);
-    overlay.cursorAt(s.x, s.y, g.selectable);
+    const s = ground(g);
+    overlay.cursorAt(s.x, s.y, g.selectable && !app.shown.includes(g));
     overlay.tipAt(hoverText(g), s.x, s.y);
   }
 
-  const pointer = { x: 0, y: 0, downX: 0, downY: 0, type: 'mouse' };
+  const pointer = { x: -1, y: -1, downX: 0, downY: 0, type: 'mouse', inside: false };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const radiusFor = type => (type === 'touch' ? 24 : HOVER_PX);
 
   stage.addEventListener('pointermove', e => {
-    pointer.x = e.clientX; pointer.y = e.clientY; pointer.type = e.pointerType;
-    if (app.view === 'map') {
-      const g = nearest(e.clientX, e.clientY, e.pointerType === 'touch' ? 24 : HOVER_PX);
-      setHover(g);
-      if (!g) overlay.cursorAt(e.clientX, e.clientY, false);
-      return;
-    }
-    overlay.cursorAt(e.clientX, e.clientY, !!app.ring);
+    Object.assign(pointer, { x: e.clientX, y: e.clientY, type: e.pointerType, inside: true });
+    if (app.view === 'moving' || popupOpen()) { overlay.cursorAt(e.clientX, e.clientY, false); return; }
+    const g = nearest(e.clientX, e.clientY, radiusFor(e.pointerType));
+    setHover(g);
+    if (!g) overlay.cursorAt(e.clientX, e.clientY, !!app.plate);
   });
-  stage.addEventListener('pointerleave', () => { overlay.cursorOff(); overlay.tipOff(); if (app.view === 'map') app.hover = null; });
+  stage.addEventListener('pointerleave', () => { pointer.inside = false; overlay.cursorOff(); overlay.tipOff(); app.hover = null; });
   stage.addEventListener('pointerdown', e => { pointer.downX = e.clientX; pointer.downY = e.clientY; });
   stage.addEventListener('pointerup', e => {
     if (Math.hypot(e.clientX - pointer.downX, e.clientY - pointer.downY) > 5) return;   // a drag, not a click
-    if (app.view !== 'map') return;
-    const g = nearest(e.clientX, e.clientY, e.pointerType === 'touch' ? 24 : HOVER_PX);
-    if (g?.selectable) { overlay.cursorOff(); open(g); }
+    if (popupOpen()) { closePopup(); return; }
+    if (app.view === 'moving') return;
+    const g = nearest(e.clientX, e.clientY, radiusFor(e.pointerType));
+    if (!g?.selectable || app.shown.includes(g)) return;
+    if (app.view === 'map') goTo([g]);
+    else { const s = ground(g); openPopup(g, s.x, s.y); }
   });
 
-  // Ring hover in the detail view (checked every frame, the camera may move)
-  function updateRingHover() {
-    if (app.view !== 'detail' || !app.graph || pointer.type === 'touch') return;
+  // Plate hover in the detail view (checked every frame, the camera may move)
+  function updatePlateHover() {
+    if (app.view !== 'detail' || !pointer.inside || pointer.type === 'touch' || app.hover || popupOpen()) {
+      if (app.plate) { app.plate.graph.highlight(null); app.plate = null; if (!app.hover) overlay.tipOff(); }
+      return;
+    }
     ndc.set(pointer.x / stage.clientWidth * 2 - 1, -(pointer.y / stage.clientHeight) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const R = app.graph.pick(ray, camera);
-    app.ring = R; app.graph.highlight(R);
-    if (R) overlay.tipAt(app.graph.describe(R), pointer.x, pointer.y); else overlay.tipOff();
+    let hit = null;
+    for (const gr of app.graphs) { const P = gr.pick(ray, camera); if (P) { hit = { graph: gr, P }; break; } }
+    if (app.plate && (!hit || hit.P !== app.plate.P)) app.plate.graph.highlight(null);
+    app.plate = hit;
+    if (hit) { hit.graph.highlight(hit.P); overlay.tipAt(hit.graph.describe(hit.P), pointer.x, pointer.y); }
+    else overlay.tipOff();
   }
 
   // ---------- Keyboard ----------
-  // Map: arrows move between selectable glaciers, Enter opens. Everywhere: Escape goes back.
+  // Map: arrows move between selectable glaciers, Enter opens. Escape closes the popup, then goes back.
   stage.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { close(); return; }
     if (app.view !== 'map') return;
     const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     if (dirs[e.key]) {
       e.preventDefault();
       const [dx, dy] = dirs[e.key];
-      const from = app.hover ? screenOf(app.hover) : { x: stage.clientWidth / 2, y: stage.clientHeight / 2 };
+      const from = app.hover ? ground(app.hover) : { x: stage.clientWidth / 2, y: stage.clientHeight / 2 };
       let best = null, bestScore = Infinity;
-      model.withLength.forEach(g => {
+      model.selectable.forEach(g => {
         if (g === app.hover) return;
-        const s = screenOf(g), vx = s.x - from.x, vy = s.y - from.y;
+        const s = ground(g), vx = s.x - from.x, vy = s.y - from.y;
         const along = vx * dx + vy * dy; if (along <= 0) return;
         const score = along + 2.5 * Math.abs(vx * dy - vy * dx);   // prefer straight ahead
         if (score < bestScore) { best = g; bestScore = score; }
       });
       if (best) setHover(best);
     } else if (e.key === 'Enter' && app.hover?.selectable) {
-      overlay.cursorOff(); open(app.hover);
+      overlay.cursorOff(); goTo([app.hover]);
     }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement !== stage) close(); });
-  $('bBack').addEventListener('click', close);
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (popupOpen()) { closePopup(); stage.focus(); } else if (app.view === 'detail') goTo([]);
+  });
+  document.addEventListener('pointerdown', e => { if (popupOpen() && !popup.contains(e.target) && !stage.contains(e.target)) closePopup(); });
+  $('bBack').addEventListener('click', () => goTo([]));
 
-  // ---------- URL: #<glacier_id> opens that glacier ----------
-  const fromHash = () => model.withLength.find(g => g.id === decodeURIComponent(location.hash.slice(1)));
-  window.addEventListener('hashchange', () => { const g = fromHash(); if (g && g !== app.selected) open(g); else if (!g) close(); });
+  // ---------- URL: #<id> or #<id>+<id> ----------
+  const fromHash = () => decodeURIComponent(location.hash.slice(1)).split('+')
+    .map(id => model.selectable.find(g => g.id === id)).filter(Boolean).slice(0, 2);
+  window.addEventListener('hashchange', () => {
+    const list = fromHash();
+    if (list.map(g => g.id).join('+') !== app.shown.map(g => g.id).join('+')) goTo(list);
+  });
 
   // ---------- Render loop ----------
   (function loop(now) {
@@ -216,13 +291,13 @@ async function start() {
     if (controls.enabled) controls.update();
     map.update(app.tilt, camera, controls.target);
     renderer.render(scene, camera);
-    updateRingHover();
-    overlay.pinAt(app.selected && new THREE.Vector3(app.selected.x, 0, app.selected.z));
-    if (app.graph) overlay.labels(app.graph.labels);
+    updatePlateHover();
+    overlay.pinsAt(app.shown);
+    app.graphs.forEach(gr => overlay.labels(gr));
   })();
 
   const initial = fromHash();
-  if (initial) open(initial);
+  if (initial.length) goTo(initial);
 }
 
 start().catch(err => {
