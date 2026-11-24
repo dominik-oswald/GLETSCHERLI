@@ -50,12 +50,10 @@
   <button class="btn" id="bBack" type="button">Zur Karte <kbd>Esc</kbd></button>
 </section>
 
-<!-- Clicking another glacier while one is open: compare, or show it alone -->
-<div class="scrim" id="scrim" hidden></div>
-<div class="popup panel" id="popup" role="dialog" aria-modal="true" aria-labelledby="pTitle" aria-describedby="pText" hidden>
-  <h3 id="pTitle">–</h3>
-  <p id="pText"></p>
-  <div class="actions" id="pActions"></div>
+<!-- Compare mode: on = each click adds (or removes) a glacier; off = a click shows only that glacier -->
+<div class="compare">
+  <button class="btn" id="bCompare" type="button" aria-pressed="false" aria-describedby="compareHint">Vergleichen</button>
+  <p class="compare-hint" id="compareHint" hidden>Gletscher anklicken zum Hinzufügen oder Entfernen, bis <span id="maxCompare">4</span>.</p>
 </div>
 
 <!-- Admin panel (?admin or Shift+A), filled by js/admin.js -->
@@ -65,8 +63,6 @@
 
 <div class="tip" id="tip" role="status"></div>
 <div class="cursor" id="cursor"></div>
-<div class="pin" id="pin"></div>
-<div class="pin" id="pin2"></div>
 <div class="status" id="status">Daten werden geladen …</div>
 <noscript><div class="status">Gletscherli braucht JavaScript, um die Karte zu zeichnen.</div></noscript>
 

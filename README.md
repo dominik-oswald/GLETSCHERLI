@@ -17,7 +17,7 @@ python -m http.server 8000
 ```
 
 Then open http://localhost:8000. In VS Code, the "Live Server" extension works too (right-click `index.html` → *Open with Live Server*).
-The URL holds the selection: http://localhost:8000/#B36-26 opens Grosser Aletschgletscher, http://localhost:8000/#B36-26+B43-03 compares it with the Rhonegletscher.
+The URL holds the selection: http://localhost:8000/#B36-26 opens Grosser Aletschgletscher, http://localhost:8000/#B36-26+B43-03 compares it with the Rhonegletscher (up to four ids joined with `+`).
 
 ## Admin panel
 
@@ -26,7 +26,8 @@ Open http://localhost:8000/?admin (shows an "Admin" button top right) or press *
 ## Design rules (from the brief)
 
 - Map: each glacier is a small blue triangle with a lit and a shaded face (height from the glacier's area); grey for glaciers without length data. Triangles may overlap. A fine dot grid gives the plate texture.
-- Graph: the middle line is the time axis (years, caption "Jahr"); the x-axis below the graph has metre ticks and says what the width means. Two glaciers compared share the middle line: one on each side, same scale.
+- Graph: floats above the map (a stem leads down to the glacier) so the x-axis stays readable. Each year step is a solid block in its own hue, purple (old, bottom) to aqua (recent, top), the same hue for the same year in every glacier. The middle line is the time axis ("Jahr"); the x-axis below has metre ticks and says what the width means; rotating opens the depth (ice volume lost).
+- Comparing: the "Vergleichen" button on the left. On: each click on a glacier adds it (or removes a shown one), up to four. Two share the middle line, one on each side; three or four stand in a row, west to east. All on the same scale. Off: clicking another glacier shows only that one.
 - Map shape: `assets/map_switzerland.svg`.
 - Clean, precise geometry; no hand-drawn look.
 - Colours: light blue primary (AA contrast on the background), red accent only for selection, highlight and active state, otherwise neutrals. Dark and white mode (button top right, remembered per browser). All colours are tokens in `css/tokens.css`; the 3D scene reads them from there. In white mode the primary is a deeper blue (`#1971c2`), the lightest blue that still meets AA on white.

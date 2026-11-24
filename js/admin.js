@@ -22,6 +22,7 @@ const SIZE_CONTROLS = [
     ['MAP', 'dotR', 'Gletscherpunkt: Grösse', 0.02, 0.12, 0.005, 'map'],
   ]],
   ['Grafik', [
+    ['GRAPH', 'lift', 'Abstand über der Karte', 0, 1.5, 0.05, 'graph'],
     ['GRAPH', 'height', 'Höhe (Zeit)', 1.5, 5, 0.1, 'graph'],
     ['GRAPH', 'width', 'Breite (Länge)', 0.5, 2.2, 0.05, 'graph'],
     ['GRAPH', 'depth', 'Tiefe (Volumen)', 0.4, 3, 0.05, 'graph'],
@@ -29,7 +30,8 @@ const SIZE_CONTROLS = [
   ]],
 ];
 const COLOR_LABELS = {
-  primary: 'Primär (Daten)', accent: 'Akzent (Auswahl)', glacier: 'Gletscher-Dreiecke', mount: 'Übrige Dreiecke',
+  primary: 'Primär (Daten)', accent: 'Akzent (Auswahl)', 'ramp-old': 'Grafik: Farbe alte Jahre (unten)', 'ramp-new': 'Grafik: Farbe neue Jahre (oben)',
+  glacier: 'Gletscher-Dreiecke', mount: 'Übrige Dreiecke',
   bg: 'Hintergrund', plate: 'Kartenfläche', grid: 'Punktraster', outline: 'Umriss',
   surface: 'Panels', line: 'Rahmenlinien', ink: 'Text', 'ink-mute': 'Text sekundär',
 };

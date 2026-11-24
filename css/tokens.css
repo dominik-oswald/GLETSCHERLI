@@ -22,6 +22,10 @@
   /* Accent: red, only for selection, highlight, active state. 5.9:1 on --c-bg */
   --c-accent:    #ff5247;
   --shadow:      0 8px 28px rgb(0 0 0 / .45);
+  /* Graph blocks: each year gets its own hue, from old (bottom) to recent (top),
+   * interpolated in HCL on the shared time axis */
+  --c-ramp-old:  #a46bff;   /* purple, 5.5:1 on --c-bg */
+  --c-ramp-new:  #7ef2d2;   /* aqua, 14.0:1 on --c-bg */
 
   --c-shade:     #000000;   /* mixed into a colour for the shaded face of a triangle */
 
@@ -58,4 +62,6 @@
   --c-primary:   #1971c2;
   --c-accent:    #d0342a;   /* 4.5:1 on --c-bg, 5.0:1 on white */
   --shadow:      0 8px 28px rgb(0 0 0 / .12);
+  --c-ramp-old:  #7a3fd0;   /* 5.5:1 on --c-bg */
+  --c-ramp-new:  #0f8f7c;   /* 3.6:1 on --c-bg (graphics need 3:1) */
 }

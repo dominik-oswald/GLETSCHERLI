@@ -22,6 +22,13 @@ body{margin:0;background:var(--c-bg);color:var(--c-ink);font:400 var(--fs-body)/
 .lede{margin:6px 0 0;color:var(--c-ink-mute);font-size:var(--fs-label)}
 
 .corner{position:fixed;left:max(3vw,16px);bottom:20px;max-width:min(22rem,calc(100% - 32px))}
+
+/* Compare toggle, left below the header */
+.compare{position:fixed;left:max(3vw,16px);top:116px;z-index:2;display:grid;gap:6px;max-width:15rem}
+.compare .btn[aria-pressed=true]{border-color:var(--c-accent);background:var(--c-accent);color:var(--c-bg)}
+.compare-hint{margin:0;color:var(--c-ink-mute);font-size:var(--fs-label)}
+.compare-hint[hidden]{display:none}
+@media (max-width:640px){ .compare{top:64px} }
 .credit{position:fixed;right:max(3vw,16px);bottom:20px;margin:0;color:var(--c-ink-mute);font-size:var(--fs-label);text-align:right}
 .panel .short{display:none}
 @media (max-width:640px){
@@ -88,18 +95,6 @@ body:not([data-view="detail"]) [data-when="detail"]{opacity:0;transform:translat
 .lbl.caption{color:var(--c-ink)}
 /* labels over the busy baseplate get a patch of background */
 .lbl:not(.name){background:var(--c-bg);padding:0 4px;border-radius:4px}
-
-/* ---------- Popup (centred): compare or look at it alone ---------- */
-.scrim{position:fixed;inset:0;z-index:5;background:var(--c-bg);opacity:.55}
-.scrim[hidden]{display:none}
-.popup{position:fixed;left:50%;top:50%;z-index:6;transform:translate(-50%,-50%);width:min(22rem,calc(100% - 32px));box-shadow:var(--shadow)}
-.popup[hidden]{display:none}
-.popup p{margin:0;color:var(--c-ink-mute);font-size:var(--fs-label)}
-.actions{display:flex;flex-wrap:wrap;gap:8px}
-.actions .btn{line-height:1.2}
-.actions .btn.primary{border-color:var(--c-primary);background:var(--c-primary);color:var(--c-bg)}
-.actions .btn.primary:hover{border-color:var(--c-ink)}
-.actions .btn.quiet{border-color:transparent;color:var(--c-ink-mute);margin-left:auto}
 
 /* ---------- Admin panel ---------- */
 .admin{position:fixed;top:12px;right:12px;bottom:12px;z-index:7;width:min(22rem,calc(100% - 24px));overflow:auto;box-shadow:var(--shadow);align-content:start}

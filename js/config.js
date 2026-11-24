@@ -32,6 +32,7 @@ export const MOUNT = { base: 0.26, hMin: 0.14, hMax: 0.46, areaMax: 80, standSca
 
 // Graphs
 export const GRAPH = {
+  lift: 0.45,         // the graph floats this high above the map (x-axis readable above the triangles)
   height: 3.2,        // world height of the time axis
   width: 1.1,         // half width of the widest plate (length)
   depth: 1.6,         // depth of the deepest plate (volume), reaching back
@@ -42,6 +43,9 @@ export const GRAPH = {
   tickYears: [1850, 1900, 1950, 2000],
   joinDays: 400,      // length surveys this close count as continuous
 };
+
+// Comparing: how many glaciers at once (two share one axis, more stand in a row)
+export const MAX_COMPARE = 4;
 
 // Camera
 export const FOV = 30;

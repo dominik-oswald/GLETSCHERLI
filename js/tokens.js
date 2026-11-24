@@ -2,9 +2,9 @@
 // switch and the admin panel's colour overrides (per theme, saved per browser).
 // Materials register their colour with bind(); whenever tokens change, every
 // bound colour is updated in place, so nothing has to be rebuilt.
-export const SCENE_TOKENS = ['bg', 'plate', 'grid', 'outline', 'mount', 'glacier', 'ink-mute', 'primary', 'accent'];
+export const SCENE_TOKENS = ['bg', 'plate', 'grid', 'outline', 'mount', 'glacier', 'ink-mute', 'primary', 'accent', 'ramp-old', 'ramp-new'];
 // Tokens the admin panel offers (scene + page)
-export const EDITABLE = ['primary', 'accent', 'glacier', 'mount', 'bg', 'plate', 'grid', 'outline', 'surface', 'line', 'ink', 'ink-mute'];
+export const EDITABLE = ['primary', 'accent', 'ramp-old', 'ramp-new', 'glacier', 'mount', 'bg', 'plate', 'grid', 'outline', 'surface', 'line', 'ink', 'ink-mute'];
 
 const camel = s => s.replace(/-(\w)/g, (_, c) => c.toUpperCase());
 export const C = {};
@@ -19,7 +19,8 @@ export function unbind(colors) {
 
 const root = document.documentElement;
 const listeners = [];
-export function onTheme(fn) { listeners.push(fn); }   // called on theme switch and colour edits
+// called on theme switch and colour edits; returns a function that unsubscribes
+export function onTheme(fn) { listeners.push(fn); return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }; }
 function read() {
   const css = getComputedStyle(root);
   SCENE_TOKENS.forEach(n => C[camel(n)].set(css.getPropertyValue('--c-' + n).trim()));

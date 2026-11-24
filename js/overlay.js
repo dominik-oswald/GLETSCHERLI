@@ -7,7 +7,7 @@ const v = new THREE.Vector3(), right = new THREE.Vector3(), ground = new THREE.V
 
 export function createOverlay(stage, camera) {
   const cursor = $('cursor'), tip = $('tip');
-  const pins = [$('pin'), $('pin2')];
+  const pins = [];   // created as needed, one per shown glacier
   const place = (el, x, y) => { el.style.transform = `translate(${x}px, ${y}px)`; };
 
   // World point -> screen px (null when behind the camera)
@@ -23,6 +23,9 @@ export function createOverlay(stage, camera) {
     cursorOff() { cursor.classList.remove('on'); },
     // one pin per selected glacier, on its ground point
     pinsAt(list) {
+      while (pins.length < list.length) {
+        const el = document.createElement('div'); el.className = 'pin'; document.body.appendChild(el); pins.push(el);
+      }
       pins.forEach((pin, i) => {
         const g = list[i], s = g && project(ground.set(g.x, 0, g.z));
         pin.classList.toggle('on', !!s);

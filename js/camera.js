@@ -6,6 +6,9 @@ import { FOV, GRAPH, DETAIL_POLAR } from './config.js';
 
 const TOP = 0.0001;   // polar angle of the top view (0 is a singularity for lookAt)
 
+// Distance between neighbouring graphs when three or more stand in a row
+export const rowSpacing = () => GRAPH.width * 2.4;
+
 export function createCamera(renderer, plate) {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 400);
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -45,18 +48,22 @@ export function createCamera(renderer, plate) {
     const t = tanHalf();
     const free = Math.max(0.4, (size.h - reserve.bottom) / size.h);
     const freeW = Math.max(0.4, (size.w - reserve.left) / size.w);
+    // Three or more: from the south, the graphs stand in a row (see rowSpacing)
     const [a, b] = list;
-    let azimuth = 0, span = 0, cx = a.x, cz = a.z;
-    if (b) {
+    let azimuth = 0, halfW = GRAPH.width * 1.7;
+    const cx = d3.mean(list, g => g.x), cz = d3.mean(list, g => g.z);
+    if (list.length === 2) {
       const dx = b.x - a.x, dz = b.z - a.z;
-      span = Math.hypot(dx, dz);
       azimuth = Math.atan2(dx, dz) + Math.PI / 2;
       if (Math.cos(azimuth) < 0) azimuth -= Math.PI;   // stay on the south side
-      cx = (a.x + b.x) / 2; cz = (a.z + b.z) / 2;
+      halfW += Math.hypot(dx, dz) / 2;
+    } else if (list.length > 2) {
+      const spreadX = d3.max(list, g => Math.abs(g.x - cx));
+      halfW = Math.max(spreadX, (list.length * rowSpacing()) / 2) + GRAPH.width * 0.7;
     }
-    const halfW = span / 2 + GRAPH.width * 1.7;
-    const radius = Math.max((GRAPH.height * 0.66) / (t * free), halfW / (t * camera.aspect * freeW));
-    return { target: new THREE.Vector3(cx, GRAPH.height * 0.48, cz), polar: DETAIL_POLAR, azimuth, radius, sx: reserve.left / 2, sy: reserve.bottom / 2 };
+    const tall = GRAPH.lift + GRAPH.height;
+    const radius = Math.max((tall * 0.6) / (t * free), halfW / (t * camera.aspect * freeW));
+    return { target: new THREE.Vector3(cx, tall * 0.5, cz), polar: DETAIL_POLAR, azimuth, radius, sx: reserve.left / 2, sy: reserve.bottom / 2 };
   }
 
   // Current rig read back from the camera (after the user orbited).

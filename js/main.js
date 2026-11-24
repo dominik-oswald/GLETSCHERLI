@@ -1,15 +1,15 @@
 // Entry point and app flow.
 //   map     01_overview: static top view, glaciers can be hovered and selected
-//   detail  02_glacier_selected: one glacier, or two compared (split by the
-//           middle axis), grow from the tilted map; dragging adds depth (volume);
-//           clicking another glacier opens a popup: compare, or look at it alone
+//   detail  02_glacier_selected: one glacier, or several compared, grow from the
+//           tilted map; dragging adds depth (volume). Clicking another glacier
+//           shows it alone, or adds it to the comparison when compare mode is on
 //   moving  any transition between the two (input is ignored meanwhile)
-import { TIMING, HOVER_PX, GRAPH } from './config.js';
+import { TIMING, HOVER_PX, GRAPH, MAX_COMPARE } from './config.js';
 import { C, reducedMotion, onTheme, setTheme, theme } from './tokens.js';
 import { loadData } from './data.js';
 import { createMap } from './map.js';
 import { createGraph, fmtM, fmtVol } from './graph.js';
-import { createCamera } from './camera.js';
+import { createCamera, rowSpacing } from './camera.js';
 import { createOverlay } from './overlay.js';
 import { loadSizes, createAdmin } from './admin.js';
 
@@ -54,6 +54,10 @@ async function start() {
   onTheme(() => renderer.setClearColor(C.bg));
   stage.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
+  // Light for the graph's solid blocks (the map uses unlit materials): soft fill
+  // plus one light from the upper left front, so top, front and side faces differ.
+  scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.5); sun.position.set(-4, 8, 6); scene.add(sun);
 
   const rig = createCamera(renderer, model.plate);
   const { camera, controls } = rig;
@@ -98,16 +102,22 @@ async function start() {
       return col;
     }));
     $('dScale').hidden = list.length < 2;
+    $('dScale').textContent = list.length > 2 ? 'Alle im gleichen Massstab.' : 'Beide im gleichen Massstab.';
   }
 
   // ---------- Graph ----------
-  // One glacier: on its own point. Two: on the point between them, the left one
-  // (as the camera sees it) on the left of the middle axis, the other on the right.
+  // One glacier: on its own point. Two: on the point between them, the middle
+  // axis splits them (the left one, as the camera sees it, on the left). Three or
+  // more: in a row between them, left to right as on the map, each on its axis.
   function layoutFor(list, view) {
-    if (list.length === 1) return { at: { x: list[0].x, z: list[0].z }, items: [{ g: list[0], side: 0 }], az: view.azimuth };
-    const rx = Math.cos(view.azimuth), rz = -Math.sin(view.azimuth);   // camera right on the ground
-    const [l, r] = list.slice().sort((a, b) => (a.x * rx + a.z * rz) - (b.x * rx + b.z * rz));
-    return { at: { x: (l.x + r.x) / 2, z: (l.z + r.z) / 2 }, items: [{ g: l, side: -1 }, { g: r, side: 1 }], az: view.azimuth };
+    const az = view.azimuth;
+    if (list.length === 1) return { at: { x: list[0].x, z: list[0].z }, items: [{ g: list[0], side: 0, ox: 0 }], az };
+    const rx = Math.cos(az), rz = -Math.sin(az);   // camera right on the ground
+    const sorted = list.slice().sort((a, b) => (a.x * rx + a.z * rz) - (b.x * rx + b.z * rz));
+    const at = { x: d3.mean(list, g => g.x), z: d3.mean(list, g => g.z) };
+    if (list.length === 2) return { at, items: [{ g: sorted[0], side: -1, ox: 0 }, { g: sorted[1], side: 1, ox: 0 }], az };
+    const S = rowSpacing();
+    return { at, items: sorted.map((g, i) => ({ g, side: 0, ox: (i - (sorted.length - 1) / 2) * S })), az };
   }
   function buildGraph(list, layout) {
     const kR = GRAPH.width / Math.max(...list.map(g => g.range));
@@ -123,7 +133,6 @@ async function start() {
   // Go to a set of glaciers ([] = the map). Handles every transition.
   function goTo(list) {
     if (app.view === 'moving') return;
-    closePopup();
     const from = app.view === 'map' ? rig.mapView() : rig.current();
     const fromTilt = app.tilt;
     setView('moving');
@@ -154,46 +163,37 @@ async function start() {
 
   // First drag in the detail view: the third axis (depth = volume) appears.
   // Only a real drag counts: the button is down and the camera actually moves.
-  // (Tracked here, not with the controls' start/end: those miss the release
-  // when the popup disables the controls in between.)
   let buttonDown = false;
   stage.addEventListener('pointerdown', () => { buttonDown = true; });
   window.addEventListener('pointerup', () => { buttonDown = false; });
   window.addEventListener('pointercancel', () => { buttonDown = false; });
   controls.addEventListener('change', () => {
-    if (!buttonDown || app.view !== 'detail' || app.depth > 0 || popupOpen()) return;
+    if (!buttonDown || app.view !== 'detail' || app.depth > 0) return;
     app.depth = 0.0001;
     const graph = app.graph;
     tween(TIMING.depth, e => { app.depth = e; graph?.depth(e); });
   });
 
-  // ---------- Popup (centred): compare, or look at the new glacier alone ----------
-  const popup = $('popup'), scrim = $('scrim');
-  let lastFocus = null;
-  function openPopup(g) {
-    const anchor = app.shown[0];   // with two shown, the first one is kept for the comparison
-    $('pTitle').textContent = g.name;
-    $('pText').textContent = `Mit ${anchor.name} vergleichen oder einzeln anschauen?`;
-    const actions = [['Vergleichen', 'primary', () => goTo([anchor, g])], ['Einzeln anschauen', '', () => goTo([g])], ['Abbrechen', 'quiet', closePopup]];
-    $('pActions').replaceChildren(...actions.map(([text, cls, fn]) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'btn ' + cls; b.textContent = text; b.onclick = fn;
-      return b;
-    }));
-    lastFocus = document.activeElement;
-    popup.hidden = false; scrim.hidden = false;
-    overlay.tipOff(); overlay.cursorOff();
-    controls.enabled = false;
-    popup.querySelector('button').focus();
+  // ---------- Compare mode (button on the left) ----------
+  // On: each click adds a glacier (or removes a shown one), up to MAX_COMPARE;
+  // the oldest drops out when one more is added. Off: a click shows only that glacier.
+  const bCompare = $('bCompare'), hint = $('compareHint');
+  $('maxCompare').textContent = MAX_COMPARE;
+  function setCompare(on) {
+    app.compare = on;
+    bCompare.setAttribute('aria-pressed', on);
+    hint.hidden = !on;
   }
-  function closePopup() {
-    if (popup.hidden) return;
-    popup.hidden = true; scrim.hidden = true;
-    if (app.view === 'detail') controls.enabled = true;
-    lastFocus?.focus?.();
+  bCompare.addEventListener('click', () => setCompare(!app.compare));
+  setCompare(false);
+
+  function choose(g) {
+    if (!g?.selectable || app.view === 'moving') return;
+    const shown = app.shown;
+    if (!app.compare) { if (!(shown.length === 1 && shown[0] === g)) goTo([g]); return; }
+    if (shown.includes(g)) { if (shown.length > 1) goTo(shown.filter(s => s !== g)); return; }
+    goTo([...shown, g].slice(-MAX_COMPARE));
   }
-  const popupOpen = () => !popup.hidden;
-  scrim.addEventListener('click', closePopup);
 
   // ---------- Pointer: the cursor stays exactly at the pointer ----------
   const tmp = new THREE.Vector3();
@@ -208,16 +208,19 @@ async function start() {
     return best;
   }
   function hoverText(g) {
-    if (app.shown.includes(g)) return `<b>${g.name}</b><span>ausgewählt</span>`;
     if (!g.selectable) {
       const other = [g.has.mass && 'Massenbilanz', g.volume && 'Volumenänderung'].filter(Boolean);
       return `<b>${g.name}</b><span>keine Längenmessung${other.length ? ', aber ' + other.join(' und ') : ''}</span>`;
     }
-    return `<b>${g.name}</b><span>Längenmessung ${g.firstYear} bis ${g.lastYear}</span>`;
+    const span = `<span>Längenmessung ${g.firstYear} bis ${g.lastYear}</span>`;
+    if (app.shown.includes(g)) return `<b>${g.name}</b>${span}<span>${app.compare && app.shown.length > 1 ? 'Klicken: aus dem Vergleich nehmen' : 'ausgewählt'}</span>`;
+    if (app.compare && app.shown.length) return `<b>${g.name}</b>${span}<span>Klicken: zum Vergleich hinzufügen</span>`;
+    return `<b>${g.name}</b>${span}`;
   }
+  const clickable = g => g && g.selectable && (!app.shown.includes(g) || (app.compare && app.shown.length > 1));
   function setHover(g) {
     app.hover = g;
-    map.hover(g && g.selectable && !app.shown.includes(g) ? g : null);
+    map.hover(clickable(g) && !app.shown.includes(g) ? g : null);
   }
 
   const pointer = { x: -1, y: -1, downX: 0, downY: 0, type: 'mouse', inside: false };
@@ -226,26 +229,24 @@ async function start() {
 
   stage.addEventListener('pointermove', e => {
     Object.assign(pointer, { x: e.clientX, y: e.clientY, type: e.pointerType, inside: true });
-    if (app.view === 'moving' || popupOpen()) { setHover(null); overlay.tipOff(); return; }
+    overlay.cursorAt(e.clientX, e.clientY, false);
+    if (app.view === 'moving') { setHover(null); overlay.tipOff(); return; }
     const g = nearest(e.clientX, e.clientY, radiusFor(e.pointerType));
     setHover(g);
     if (g) overlay.tipAt(hoverText(g), e.clientX, e.clientY);
     else if (!app.plate) overlay.tipOff();
-    overlay.cursorAt(e.clientX, e.clientY, (g && g.selectable && !app.shown.includes(g)) || !!app.plate);
+    overlay.cursorAt(e.clientX, e.clientY, clickable(g) || !!app.plate);
   });
   stage.addEventListener('pointerleave', () => { pointer.inside = false; overlay.cursorOff(); overlay.tipOff(); setHover(null); });
   stage.addEventListener('pointerdown', e => { pointer.downX = e.clientX; pointer.downY = e.clientY; });
   stage.addEventListener('pointerup', e => {
     if (Math.hypot(e.clientX - pointer.downX, e.clientY - pointer.downY) > 5) return;   // a drag, not a click
-    if (app.view === 'moving' || popupOpen()) return;
-    const g = nearest(e.clientX, e.clientY, radiusFor(e.pointerType));
-    if (!g?.selectable || app.shown.includes(g)) return;
-    if (app.view === 'map') goTo([g]); else openPopup(g);
+    choose(nearest(e.clientX, e.clientY, radiusFor(e.pointerType)));
   });
 
-  // Plate hover in the detail view (checked every frame, the camera may move)
+  // Block hover in the detail view (checked every frame, the camera may move)
   function updatePlateHover() {
-    if (!app.graph || app.view !== 'detail' || !pointer.inside || pointer.type === 'touch' || app.hover || popupOpen()) {
+    if (!app.graph || app.view !== 'detail' || !pointer.inside || pointer.type === 'touch' || app.hover) {
       if (app.plate) { app.graph?.highlight(null); app.plate = null; if (!app.hover) overlay.tipOff(); }
       return;
     }
@@ -258,7 +259,7 @@ async function start() {
   }
 
   // ---------- Keyboard ----------
-  // Map: arrows move between selectable glaciers, Enter opens. Escape closes the popup, then goes back.
+  // Map: arrows move between selectable glaciers, Enter opens (or adds, in compare mode). Escape goes back.
   stage.addEventListener('keydown', e => {
     if (app.view !== 'map') return;
     const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -275,21 +276,19 @@ async function start() {
         if (score < bestScore) { best = g; bestScore = score; }
       });
       if (best) { setHover(best); const s = screenOf(best); overlay.tipAt(hoverText(best), s.x, s.y); }
-    } else if (e.key === 'Enter' && app.hover?.selectable) {
-      goTo([app.hover]);
+    } else if (e.key === 'Enter') {
+      choose(app.hover);
     }
   });
-  document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape') return;
-    if (popupOpen()) closePopup(); else if (app.view === 'detail') goTo([]);
-  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && app.view === 'detail') goTo([]); });
   $('bBack').addEventListener('click', () => goTo([]));
 
-  // ---------- URL: #<id> or #<id>+<id> ----------
+  // ---------- URL: #<id>, #<id>+<id>, … (several turn compare mode on) ----------
   const fromHash = () => decodeURIComponent(location.hash.slice(1)).split('+')
-    .map(id => model.selectable.find(g => g.id === id)).filter(Boolean).slice(0, 2);
+    .map(id => model.selectable.find(g => g.id === id)).filter(Boolean).slice(0, MAX_COMPARE);
   window.addEventListener('hashchange', () => {
     const list = fromHash();
+    if (list.length > 1) setCompare(true);
     if (list.map(g => g.id).join('+') !== app.shown.map(g => g.id).join('+')) goTo(list);
   });
 
@@ -299,6 +298,7 @@ async function start() {
     graph() {
       if (app.view !== 'detail' || !app.graph) return;
       app.graph.dispose();
+      app.layout = layoutFor(app.shown, { azimuth: app.layout.az });   // row spacing follows the width
       app.graph = buildGraph(app.shown, app.layout);
       app.graph.grow(1); app.graph.depth(app.depth);
       resize();
@@ -318,6 +318,7 @@ async function start() {
   })();
 
   const initial = fromHash();
+  if (initial.length > 1) setCompare(true);
   if (initial.length) goTo(initial);
 }
 
