@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gletscher Onion 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage"></div>
+
+<header>
+  <h1>Zwei Gletscher, Ring für Ring</h1>
+  <p>Jeder Messpunkt ist ein Ring um die Zeitachse: unten früh, oben 2025. Ringgrösse = Wert. Im Graph ist die Mitte die Grenze: links Vadret, rechts Fee.</p>
+  <div class="legend"><span class="ice"><i></i>Vadret da Sge</span><span class="fee"><i></i>Feegletscher</span></div>
+</header>
+
+<div class="dock">
+  <div class="panel">
+    <div class="seg" role="group" aria-label="Darstellung">
+      <button id="bRing" aria-pressed="true">Ringe</button>
+      <button id="bDots" aria-pressed="false">Punkte</button>
+      <button id="bSpiral" aria-pressed="false">Spirale</button>
+    </div>
+    <div class="seg pick" id="pick" role="group" aria-label="Gletscher wählen" hidden>
+      <button data-i="0" aria-pressed="true">Vadret da Sge</button>
+      <button data-i="1" aria-pressed="false">Feegletscher</button>
+    </div>
+    <div class="seg" role="group" aria-label="Stil">
+      <button id="bColor" aria-pressed="true">Farbe</button>
+      <button id="bSketch" aria-pressed="false">Skizze</button>
+    </div>
+    <label>Dicke <output id="oThick">7</output><input id="rThick" type="range" min="1" max="25" step="0.5" value="7"></label>
+    <label id="lLines" hidden>Linien <output id="oLines">16</output><input id="rLines" type="range" min="4" max="40" step="1" value="16"></label>
+    <label id="lTwist" hidden>Drehung <output id="oTwist">0.50</output><input id="rTwist" type="range" min="0" max="2" step="0.05" value="0.5"></label>
+    <label id="lDots" hidden>Punkte pro Ring <output id="oDots">36</output><input id="rDots" type="range" min="6" max="90" step="1" value="36"></label>
+    <small>Werte von der Handskizze abgelesen, alle 5 Jahre für beide Gletscher (Platzhalter). Ziehen zum Drehen, scrollen zum Zoomen.</small>
+    <button class="btn" id="bShot">Als Bild zum Drucken</button>
+  </div>
+  <div class="bar" role="group" aria-label="Ansicht">
+    <button id="bGraph" aria-pressed="true">Graph</button>
+    <button id="bSide" aria-pressed="false">Nebeneinander</button>
+    <button id="bOnion" aria-pressed="false">Onion</button>
+    <button id="bSingle" aria-pressed="false">Einzeln</button>
+    <button id="bView" aria-pressed="false">Seitenansicht</button>
+    <button id="bSkin" aria-pressed="true">Hülle</button>
+    <button id="bSpin" aria-pressed="true">Drehen</button>
+  </div>
+</div>
+
+<div id="tip"></div>
+<div id="status">Daten werden geladen …</div>
+
+<div id="shot" hidden><div class="shot-box">
+  <img id="shotImg" alt="Aktuelle Ansicht als Bild">
+  <p>Rechtsklick auf das Bild und „Bild speichern unter“ wählen, dann ausdrucken. Auf dem Handy: Bild lange drücken.</p>
+  <button class="btn" id="shotClose">Schliessen</button>
+</div></div>
+
+<!-- Libraries (global builds): THREE, THREE.OrbitControls, d3 -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<!-- Opened by double-click? Modules and data can't load from file://, so say why. -->
+<script>
+if (location.protocol === 'file:') {
+  const s = document.getElementById('status');
+  s.classList.add('error');
+  s.innerHTML = 'Bitte über einen lokalen Server öffnen, nicht per Doppelklick.<br>Anleitung in <code>README.md</code>.';
+}
+</script>
+<!-- App -->
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

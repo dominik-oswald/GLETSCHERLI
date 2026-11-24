@@ -1,0 +1,35 @@
+/* Design tokens. Every colour and font in the app (CSS and the 3D scene) comes from here.
+ * The 3D scene reads the --c-* values at start (js/tokens.js), so keep them as #rrggbb. */
+:root{
+  color-scheme: dark;
+
+  /* Neutrals */
+  --c-bg:        #101113;   /* page and 3D background */
+  --c-plate:     #16171a;   /* the country shape, the baseplate */
+  --c-surface:   #18191c;   /* panels */
+  --c-line:      #2b2d31;   /* hairlines, panel borders */
+  --c-outline:   #55585e;   /* country outline */
+  --c-mount-lo:  #24262a;   /* mountain triangle, base */
+  --c-mount-hi:  #55585e;   /* mountain triangle, peak */
+  --c-ink:       #ececed;   /* text, 16.0:1 on --c-bg */
+  --c-ink-mute:  #9b9da2;   /* secondary text, 7.0:1 on --c-bg, 6.5:1 on --c-surface */
+
+  /* Primary: light blue, 11.4:1 on --c-bg, 10.6:1 on --c-surface (WCAG AA needs 4.5:1) */
+  --c-primary:   #8fd0ff;
+  /* Accent: red, only for selection, highlight, active state. 5.9:1 on --c-bg */
+  --c-accent:    #ff5247;
+
+  /* Type: one family */
+  --font: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fs-label: 0.875rem;     /* 14px */
+  --fs-body: 1rem;          /* 16px */
+  --fs-title: 1.25rem;      /* 20px, ratio 1.25 from body */
+  --lh: 1.45;
+
+  /* Shape and motion */
+  --radius: 8px;
+  --gap: 16px;
+  --dur-micro: 120ms;
+  --dur-short: 240ms;
+  --ease: cubic-bezier(.2,.7,.2,1);
+}

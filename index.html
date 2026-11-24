@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gletscherli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-view="loading">
+
+<!-- 3D stage: map (screen 01) and the selected glacier's graph (screen 02).
+     Keyboard: arrow keys move between glaciers, Enter opens, Escape goes back. -->
+<div id="stage" tabindex="0" role="application"
+     aria-label="Karte der Schweizer Gletscher. Pfeiltasten wählen einen Gletscher, Enter öffnet ihn, Escape führt zurück."></div>
+
+<header class="top">
+  <h1 class="wordmark">Gletscherli</h1>
+  <p class="lede">Wie weit sich die Schweizer Gletscher zurückgezogen haben, Jahr für Jahr gemessen.</p>
+</header>
+
+<!-- 01 Overview -->
+<div class="corner" data-when="map">
+  <ul class="legend">
+    <li><span class="swatch"></span><span><span id="nWith">–</span> Gletscher mit Längenmessung, wählbar</span></li>
+    <li><span class="swatch faint"></span><span>übrige Gletscher</span></li>
+    <li><span>Dreiecke: höchster Punkt jedes Gletschers</span></li>
+  </ul>
+</div>
+
+<!-- 02 Glacier selected -->
+<section class="corner panel" data-when="detail" aria-live="polite">
+  <h2 id="dName">–</h2>
+  <dl class="facts">
+    <dt>Messreihe</dt><dd id="dSpan">–</dd>
+    <dt>Längenänderung</dt><dd id="dChange">–</dd>
+  </dl>
+  <p>Höhe ist die Zeit. Jeder Ring zeigt, wie viel länger die Zunge war als beim kürzesten gemessenen Stand. Ziehen zum Drehen.</p>
+  <button class="btn" id="bBack" type="button">Zur Karte <kbd>Esc</kbd></button>
+</section>
+
+<p class="credit">Daten: GLAMOS, Längenänderung 2025 und Inventar 2016, CC BY 4.0</p>
+
+<div class="tip" id="tip" role="status"></div>
+<div class="cursor" id="cursor"></div>
+<div class="pin" id="pin"></div>
+<div class="status" id="status">Daten werden geladen …</div>
+<noscript><div class="status">Gletscherli braucht JavaScript, um die Karte zu zeichnen.</div></noscript>
+
+<script>
+// Opened by double-click? Modules and data cannot load from file://.
+if (location.protocol === 'file:') {
+  const s = document.getElementById('status');
+  s.classList.add('error');
+  s.textContent = 'Bitte über einen lokalen Server öffnen, nicht per Doppelklick. Anleitung in README.md.';
+}
+</script>
+<!-- Libraries (global builds): THREE, THREE.OrbitControls, d3 -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

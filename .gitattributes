@@ -1,0 +1,7 @@
+# Same line endings for everyone (Windows and Mac)
+* text=auto eol=lf
+
+# Binary data
+*.dbf binary
+*.jpg binary
+*.png binary

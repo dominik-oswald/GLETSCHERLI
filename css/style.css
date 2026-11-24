@@ -1,0 +1,78 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: none (palette by the brief) · deal: manual · signature: the glacier's length record growing out of the tilted map · v2.0.0
+ * critique: the map must read as one quiet object until a dot is touched; the only loud thing on screen is the red pin and the record that grows from it.
+ * answered: sloplint not run (no Node on this machine); Floor checked by hand. */
+@import url("tokens.css");
+
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overflow:clip}
+body{margin:0;background:var(--c-bg);color:var(--c-ink);font:400 var(--fs-body)/var(--lh) var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+
+/* ---------- Stage ---------- */
+#stage{position:fixed;inset:0;outline:none}
+#stage canvas{display:block;width:100%;height:100%}
+#stage:focus-visible{box-shadow:inset 0 0 0 2px var(--c-primary)}
+@media (pointer:fine){ #stage, #stage *{cursor:none} }
+
+/* ---------- Chrome ---------- */
+.top{position:fixed;top:0;left:0;right:0;padding:20px max(3vw,16px);pointer-events:none}
+.top>*{max-width:30rem}
+.wordmark{margin:0;font-size:var(--fs-title);font-weight:600;line-height:1.1;overflow-wrap:break-word}
+.lede{margin:6px 0 0;color:var(--c-ink-mute);font-size:var(--fs-label)}
+
+.corner{position:fixed;left:max(3vw,16px);bottom:20px;max-width:min(22rem,calc(100% - 32px))}
+.credit{position:fixed;right:max(3vw,16px);bottom:20px;margin:0;color:var(--c-ink-mute);font-size:var(--fs-label);text-align:right}
+@media (max-width:640px){
+  .corner{bottom:64px}
+  .credit{left:max(3vw,16px);right:max(3vw,16px);bottom:16px;text-align:left}
+}
+
+.legend{margin:0;padding:0;list-style:none;display:grid;gap:6px;color:var(--c-ink-mute);font-size:var(--fs-label)}
+.legend li{display:flex;align-items:center;gap:10px}
+.swatch{width:10px;height:10px;border-radius:50%;background:var(--c-primary);flex:none}
+.swatch.faint{opacity:.35}
+
+.panel{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--radius);padding:16px;display:grid;gap:12px}
+.panel h2{margin:0;font-size:var(--fs-title);font-weight:600;line-height:1.15;overflow-wrap:break-word}
+.facts{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:var(--fs-label)}
+.facts dt{color:var(--c-ink-mute)}
+.facts dd{margin:0}
+.panel p{margin:0;color:var(--c-ink-mute);font-size:var(--fs-label)}
+
+.btn{justify-self:start;font:500 var(--fs-label)/1 var(--font);color:var(--c-ink);background:transparent;border:1px solid var(--c-line);border-radius:var(--radius);min-height:40px;padding:0 14px;cursor:pointer;transition:border-color var(--dur-micro) var(--ease),background-color var(--dur-micro) var(--ease)}
+.btn:hover{border-color:var(--c-ink-mute)}
+.btn:active{background:var(--c-line)}
+.btn:focus-visible{outline:2px solid var(--c-primary);outline-offset:2px;transition:none}
+.btn kbd{font:inherit;color:var(--c-ink-mute);margin-left:6px}
+
+/* Show / hide by app state, set on <body data-view="map|detail"> */
+[data-when]{transition:opacity var(--dur-short) var(--ease),transform var(--dur-short) var(--ease),visibility var(--dur-short)}
+body:not([data-view="map"]) [data-when="map"],
+body:not([data-view="detail"]) [data-when="detail"]{opacity:0;transform:translateY(6px);pointer-events:none;visibility:hidden}
+
+/* ---------- Cursor, pin, tooltip, labels ---------- */
+.cursor,.pin{position:fixed;left:0;top:0;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;pointer-events:none;will-change:transform}
+.cursor{border:1.5px solid var(--c-ink);opacity:0;transition:opacity var(--dur-micro) var(--ease)}
+.cursor.on{opacity:1}
+.cursor.hot{border-color:var(--c-primary)}
+.pin{border:2px solid var(--c-accent);opacity:0}
+.pin.on{opacity:1}
+@media (pointer:coarse){ .cursor{display:none} }
+
+.tip{position:fixed;left:0;top:0;pointer-events:none;background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--radius);padding:6px 10px;font-size:var(--fs-label);white-space:nowrap;opacity:0;will-change:transform}
+.tip.on{opacity:1}
+.tip b{font-weight:600;display:block}
+.tip span{color:var(--c-ink-mute)}
+
+.lbl{position:fixed;left:0;top:0;font-size:var(--fs-label);color:var(--c-ink-mute);pointer-events:none;white-space:nowrap;will-change:transform}
+.lbl.value{color:var(--c-primary)}
+
+/* ---------- Loading / error ---------- */
+.status{position:fixed;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--c-ink-mute)}
+.status[hidden]{display:none}
+.status.error{color:var(--c-accent)}
+
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important}
+}
