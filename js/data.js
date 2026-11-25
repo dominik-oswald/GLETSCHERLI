@@ -119,15 +119,13 @@ export async function loadData() {
     loadOutline(),
   ]);
 
-  // LV95 -> world: centred, true proportions (x = east, +z = south), MAP_WIDTH wide,
-  // so the swisstopo base map (cut to the same extent) lines up with the glaciers.
-  const { e0, e1, n0, n1 } = LV95_EXTENT;
-  const k = MAP_WIDTH / (e1 - e0), D = (n1 - n0) * k;
-  const project = (e, n) => [(e - (e0 + e1) / 2) * k, ((n0 + n1) / 2 - n) * k];
-  // SVG outline -> world: its bounding box is stretched onto the same extent (used without the base map)
+  // SVG outline -> world: centre on the outline, scale to MAP_WIDTH
   const xs = outlineSvg.map(p => p[0]), ys = outlineSvg.map(p => p[1]);
   const bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
-  const svgToWorld = ([x, y]) => [((x - bx0) / (bx1 - bx0) - 0.5) * MAP_WIDTH, ((y - by0) / (by1 - by0) - 0.5) * D];
+  const k = MAP_WIDTH / (bx1 - bx0), cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2;
+  const svgToWorld = ([x, y]) => [(x - cx) * k, (y - cy) * k];   // svg y down = world +z = south
+  const { e0, e1, n0, n1 } = LV95_EXTENT;
+  const project = (e, n) => svgToWorld([bx0 + (e - e0) / (e1 - e0) * (bx1 - bx0), by0 + (n1 - n) / (n1 - n0) * (by1 - by0)]);
 
   const lengthById = d3.group(lengthRows, r => r[1].trim());
   const volumeById = d3.group(volumeRows, r => r[0].trim());
@@ -178,7 +176,7 @@ export async function loadData() {
 
   return {
     outline: outlineSvg.map(svgToWorld),
-    plate: { w: MAP_WIDTH, d: D },
+    plate: { w: MAP_WIDTH, d: (by1 - by0) * k },
     kmToWorld: MAP_WIDTH / ((e1 - e0) / 1000),
     glaciers,
     selectable: glaciers.filter(g => g.selectable),

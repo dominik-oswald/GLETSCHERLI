@@ -62,7 +62,7 @@ async function start() {
 
   const rig = createCamera(renderer, model.plate);
   const { camera, controls } = rig;
-  let map = createMap(scene, model, renderer);
+  let map = createMap(scene, model);
   const overlay = createOverlay(stage, camera);
 
   const app = { view: 'map', tilt: 0, shown: [], graph: null, layout: null, depth: 0, hover: null, plate: null };
@@ -135,7 +135,7 @@ async function start() {
   function goTo(list) {
     if (app.view === 'moving') return;
     dossier.close();
-    const from =app.view === 'map' ? rig.mapView() : rig.current();
+    const from = app.view === 'map' ? rig.mapView() : rig.current();
     const fromTilt = app.tilt;
     setView('moving');
     rig.enableOrbit(false);
@@ -315,7 +315,7 @@ async function start() {
 
   // ---------- Admin: rebuild after size changes ----------
   createAdmin({
-    map() { map.dispose(); map = createMap(scene, model, renderer); map.select(app.shown); },
+    map() { map.dispose(); map = createMap(scene, model); map.select(app.shown); },
     graph() {
       if (app.view !== 'detail' || !app.graph) return;
       app.graph.dispose();

@@ -3,56 +3,10 @@
 // (0 = top view, 1 = baseplate) stands the triangles up as the map tilts back.
 // Sizes come from MAP and MOUNT in config.js (editable in the admin panel; the
 // map is rebuilt after a change).
-import { MAP, MOUNT, BASEMAP, LV95_EXTENT } from './config.js';
+import { MAP, MOUNT } from './config.js';
 import { bind, unbind } from './tokens.js';
 
 const Y_LINE = 0.001, Y_DOT = 0.004;
-
-// ---------- swisstopo base map ----------
-// The tiles covering LV95_EXTENT are drawn into one canvas, cut exactly to the
-// extent (one canvas per tile level, kept across map rebuilds). Tiles arrive one
-// by one; subscribers hear about each, and about the end ({ ok: tiles loaded }).
-const basemaps = {};
-function loadBasemap(z) {
-  if (basemaps[z]) return basemaps[z];
-  const res = BASEMAP.res[z], T = BASEMAP.tile * res, { e0, e1, n0, n1 } = LV95_EXTENT, O = BASEMAP.origin;
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round((e1 - e0) / res); canvas.height = Math.round((n1 - n0) / res);
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);   // white = paper until a tile lands
-  const bm = { canvas, subs: new Set(), ok: 0, done: false };
-  const c0 = Math.floor((e0 - O.e) / T), c1 = Math.floor((e1 - O.e) / T);
-  const r0 = Math.floor((O.n - n1) / T), r1 = Math.floor((O.n - n0) / T);
-  let left = (c1 - c0 + 1) * (r1 - r0 + 1);
-  const finish = () => { if (--left === 0) { bm.done = true; bm.subs.forEach(f => f(bm)); } };
-  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      ctx.drawImage(img, (O.e + c * T - e0) / res, (n1 - (O.n - r * T)) / res);
-      bm.ok++; bm.subs.forEach(f => f(bm)); finish();
-    };
-    img.onerror = finish;
-    img.src = BASEMAP.url.replace('{z}', z).replace('{x}', c).replace('{y}', r);
-  }
-  return (basemaps[z] = bm);
-}
-
-// The map recoloured by the theme: white -> map-paper, black -> map-ink
-function basemapMaterial(texture, colors) {
-  const u = k => ({ value: colors[colors.push(bind(new THREE.Color(), k)) - 1] });
-  return new THREE.ShaderMaterial({
-    uniforms: { map: { value: texture }, cPaper: u('mapPaper'), cInk: u('mapInk') },
-    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `
-      uniform sampler2D map; uniform vec3 cPaper; uniform vec3 cInk; varying vec2 vUv;
-      void main(){
-        float l = dot(texture2D(map, vUv).rgb, vec3(0.299, 0.587, 0.114));
-        gl_FragColor = vec4(mix(cInk, cPaper, l), 1.0);
-      }`,
-    side: THREE.DoubleSide,
-  });
-}
 const STATE = { other: 0, glacier: 1, hot: 2 };   // triangle colour: no length data / selectable / selected or hovered
 
 function inside(x, z, poly) {   // even-odd point in polygon
@@ -92,7 +46,7 @@ function triangleMaterial(colors) {
   });
 }
 
-export function createMap(scene, model, renderer) {
+export function createMap(scene, model) {
   const group = new THREE.Group();
   scene.add(group);
   const colors = [], geos = [], mats = [];
@@ -118,25 +72,6 @@ export function createMap(scene, model, renderer) {
   const lineMat = new THREE.LineBasicMaterial(); colors.push(bind(lineMat.color, 'outline')); mats.push(lineMat);
   const outline = new THREE.LineLoop(lineGeo, lineMat); outline.renderOrder = 1;
   group.add(plate, grid, outline);
-
-  // ---------- swisstopo base map (replaces plate, grid and outline once a tile is in) ----------
-  let offBasemap = () => {}, texture = null;
-  if (MAP.basemap && BASEMAP.res[MAP.basemapZoom]) {
-    const bm = loadBasemap(MAP.basemapZoom);
-    texture = new THREE.CanvasTexture(bm.canvas);
-    texture.anisotropy = renderer?.capabilities.getMaxAnisotropy() ?? 1;
-    const geo = new THREE.PlaneGeometry(model.plate.w, model.plate.d); geo.rotateX(-Math.PI / 2); geos.push(geo);   // uv v = 1 at the north edge
-    const mat = basemapMaterial(texture, colors); mats.push(mat);
-    const base = new THREE.Mesh(geo, mat); base.visible = false;
-    group.add(base);
-    const show = b => {
-      texture.needsUpdate = true;
-      const on = b.ok > 0;   // nothing loaded (offline, blocked): keep the plain plate
-      base.visible = on; plate.visible = grid.visible = outline.visible = !on;
-    };
-    bm.subs.add(show); offBasemap = () => bm.subs.delete(show);
-    if (bm.ok) show(bm);
-  }
 
   // ---------- Glacier triangles ----------
   const glaciers = model.glaciers, n = glaciers.length;
@@ -208,7 +143,6 @@ export function createMap(scene, model, renderer) {
     },
     dispose() {
       scene.remove(group);
-      offBasemap(); texture?.dispose();
       geos.forEach(x => x.dispose()); mats.forEach(x => x.dispose());
       grid.dispose(); tris.dispose();
       unbind(colors);

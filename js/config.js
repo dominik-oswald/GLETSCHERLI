@@ -16,22 +16,11 @@ export const FILES = {
 // points (LV95 metres) land on it. Values: swisstopo national boundary extent.
 export const LV95_EXTENT = { e0: 2485410, e1: 2833858, n0: 1075269, n1: 1295934 };
 
-// Base map: swisstopo "Landeskarte grau" (as on map.geo.admin.ch), WMTS tiles in LV95.
-// The tiles are cut to LV95_EXTENT, so they line up with the glacier triangles.
-export const BASEMAP = {
-  url: 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-grau/default/current/2056/{z}/{x}/{y}.jpeg',
-  origin: { e: 2420000, n: 1350000 },   // top-left corner of the LV95 tile grid
-  res: { 14: 650, 15: 500, 16: 250, 17: 100, 18: 50 },   // metres per pixel per tile level
-  tile: 256,
-};
-
 // World units (three.js). The map lies on the ground plane (x = east, -z = north).
 export const MAP_WIDTH = 10;
 
 export const MAP = {
-  basemap: true,      // swisstopo grey national map on the plate (off, or tiles unreachable: plain plate, dot grid, outline)
-  basemapZoom: 16,    // LV95 tile level: 15 = 500 m, 16 = 250 m, 17 = 100 m per pixel (sharper, 4x the tiles)
-  gridKm: 5,         // spacing of the background dot grid (km)
+  gridKm: 5,          // spacing of the background dot grid (km)
   gridDot: 0.12,      // grid dot radius, as a share of the spacing
   showDots: false,    // extra dot at the foot of each glacier triangle
   dotR: 0.04,         // that dot's radius
