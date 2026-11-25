@@ -2,9 +2,9 @@
 // switch and the admin panel's colour overrides (per theme, saved per browser).
 // Materials register their colour with bind(); whenever tokens change, every
 // bound colour is updated in place, so nothing has to be rebuilt.
-export const SCENE_TOKENS = ['bg', 'plate', 'grid', 'outline', 'mount', 'glacier', 'ink-mute', 'primary', 'accent', 'ramp-old', 'ramp-new'];
+export const SCENE_TOKENS = ['bg', 'plate', 'grid', 'outline', 'map-paper', 'map-ink', 'mount', 'glacier', 'ink-mute', 'primary', 'accent', 'ramp-old', 'ramp-new'];
 // Tokens the admin panel offers (scene + page)
-export const EDITABLE = ['primary', 'accent', 'ramp-old', 'ramp-new', 'glacier', 'mount', 'bg', 'plate', 'grid', 'outline', 'surface', 'line', 'ink', 'ink-mute'];
+export const EDITABLE = ['primary', 'accent', 'ramp-old', 'ramp-new', 'glacier', 'mount', 'bg', 'plate', 'map-paper', 'map-ink', 'grid', 'outline', 'surface', 'line', 'ink', 'ink-mute'];
 
 const camel = s => s.replace(/-(\w)/g, (_, c) => c.toUpperCase());
 export const C = {};

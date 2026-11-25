@@ -13,7 +13,7 @@ The app reads these files directly, as downloaded (no preprocessing). To update,
 | `GLAMOS/glacier_list.csv` | the glaciers on the map: name, glacier id, coordx/coordy (LV95), glacier area, which data is available |
 | `GLAMOS/lengthchange.csv` | width of the plates (length change) |
 | `GLAMOS/volumechange.csv` | depth of the plates (volume change) |
-| `GLAMOS/massbalance_fixdate.csv` | not used yet; the tooltip mentions when a glacier has mass balance data |
+| `GLAMOS/massbalance_fixdate.csv` | the glacier window (click a block): annual, winter and summer mass balance, equilibrium line altitude |
 
 Citations are in the first lines of each file; the app shows "Daten: GLAMOS (glamos.ch)".
 

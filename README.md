@@ -28,7 +28,7 @@ Open http://localhost:8000/?admin (shows an "Admin" button top right) or press *
 - Map: each glacier is a small blue triangle with a lit and a shaded face (height from the glacier's area); grey for glaciers without length data. Triangles may overlap. A fine dot grid gives the plate texture.
 - Graph: floats above the map (a stem leads down to the glacier) so the x-axis stays readable. Each year step is a solid block in its own hue, purple (old, bottom) to aqua (recent, top), the same hue for the same year in every glacier. The middle line is the time axis ("Jahr"); the x-axis below has metre ticks and says what the width means; rotating opens the depth (ice volume lost).
 - Comparing: the "Vergleichen" button on the left. On: each click on a glacier adds it (or removes a shown one), up to four. Two share the middle line, one on each side; three or four stand in a row, west to east. All on the same scale. Off: clicking another glacier shows only that one.
-- Map shape: `assets/map_switzerland.svg`.
+- Base map: the swisstopo grey national map (`ch.swisstopo.pixelkarte-grau`, as on map.geo.admin.ch), loaded as WMTS tiles in LV95 and cut to Switzerland's extent so it lines up with the triangles. It is recoloured by the tokens `--c-map-paper` / `--c-map-ink` (inverted in dark mode). Switch it off in `js/config.js` (`MAP.basemap`) or the admin panel; without it, or when the tiles can't load (offline), the map falls back to the plain plate with dot grid and the outline from `assets/map_switzerland.svg`.
 - Clean, precise geometry; no hand-drawn look.
 - Colours: light blue primary (AA contrast on the background), red accent only for selection, highlight and active state, otherwise neutrals. Dark and white mode (button top right, remembered per browser). All colours are tokens in `css/tokens.css`; the 3D scene reads them from there. In white mode the primary is a deeper blue (`#1971c2`), the lightest blue that still meets AA on white.
 - Minimal chrome: the map and the graphs are the focus.
@@ -53,6 +53,7 @@ js/
   graph.js            one glacier's graph: axis, plates (width = length, depth = volume), growth, hover
   camera.js           camera rig: top view <-> tilted view <-> compare view, orbit controls
   overlay.js          HTML layer: custom cursor, pins, tooltip, labels
+  dossier.js          glacier window: click a block in the graph → all data of that glacier as 2D charts
   admin.js            admin panel: colours and sizes, saved per browser, export
 archive/
   onion-test/         the first 3D "onion" test prototype, kept for reference (runs on its own)

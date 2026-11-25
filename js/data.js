@@ -33,10 +33,17 @@ async function loadOutline() {
 // Starting from the newest observation, walk back to the observation whose end
 // meets this one's start (within GRAPH.joinDays). Where nothing meets it, the
 // change before is unknown and the run stops. Nothing is filled in.
-function lengthSeries(rows) {
+// A number from a CSV cell, or null when the cell is empty or not a number.
+const num = s => { const t = String(s ?? '').trim(); return t === '' || !Number.isFinite(+t) ? null : +t; };
+
+// Every length observation as it is in the file (also the ones outside the run).
+function lengthObs(rows) {
+  return rows.map(r => ({ s: new Date(r[2]), e: new Date(r[4]), dl: num(r[6]), h: num(r[7]) }))
+    .filter(o => !isNaN(o.s) && !isNaN(o.e) && o.dl !== null).sort((a, b) => a.e - b.e);
+}
+
+function lengthSeries(obs) {
   const day = 864e5;
-  const obs = rows.map(r => ({ s: new Date(r[2]), e: new Date(r[4]), dl: +r[6] }))
-    .filter(o => !isNaN(o.s) && !isNaN(o.e) && Number.isFinite(o.dl)).sort((a, b) => a.e - b.e);
   if (!obs.length) return null;
   const run = [obs[obs.length - 1]];
   for (;;) {
@@ -67,8 +74,26 @@ function volumeSeries(rows) {
   return s.length > 1 ? s : null;
 }
 
+// Every volume survey pair, as listed (for the glacier window)
+function volumeSurveys(rows) {
+  const yr = s => +String(s).slice(0, 4);
+  return rows.map(r => ({
+    from: yr(r[3]), to: yr(r[4]), dV: num(r[9]), dh: num(r[10]), bgeod: num(r[11]),
+    aStart: num(r[5]), aStartYear: num(r[6]), aEnd: num(r[7]), aEndYear: num(r[8]),
+  })).sort((a, b) => a.from - b.from || a.to - b.to);
+}
+
+// Glaciological mass balance per hydrological year (mm w.e., ELA m a.s.l., area km²)
+function massSeries(rows) {
+  const s = rows.map(r => ({
+    s: new Date(r[2]), e: new Date(r[4]),
+    bw: num(r[5]), bs: num(r[6]), ba: num(r[7]), ela: num(r[8]), aar: num(r[9]), area: num(r[10]),
+  })).filter(o => !isNaN(o.e) && !isNaN(o.s) && o.ba !== null).sort((a, b) => a.e - b.e);
+  return s.length ? s : null;
+}
+
 // Linear interpolation inside the measured range only (null outside).
-function valueAt(series, year) {
+export function valueAt(series, year) {
   if (!series) return null;
   for (let i = 1; i < series.length; i++) {
     const a = series[i - 1], b = series[i];
@@ -86,32 +111,39 @@ function valueAt(series, year) {
  *   v: volume (km³) more than at the smallest measured state = lost since that year
  */
 export async function loadData() {
-  const [list, lengthRows, volumeRows, outlineSvg] = await Promise.all([
+  const [list, lengthRows, volumeRows, massRows, outlineSvg] = await Promise.all([
     readGlamos(FILES.list, 'glacier name,', 1),
     readGlamos(FILES.length, 'glacier name,', 1),
     readGlamos(FILES.volume, 'SGI-ID,', 0),
+    readGlamos(FILES.mass, 'glacier name,', 1),
     loadOutline(),
   ]);
 
-  // SVG outline -> world: centre on the outline, scale to MAP_WIDTH
+  // LV95 -> world: centred, true proportions (x = east, +z = south), MAP_WIDTH wide,
+  // so the swisstopo base map (cut to the same extent) lines up with the glaciers.
+  const { e0, e1, n0, n1 } = LV95_EXTENT;
+  const k = MAP_WIDTH / (e1 - e0), D = (n1 - n0) * k;
+  const project = (e, n) => [(e - (e0 + e1) / 2) * k, ((n0 + n1) / 2 - n) * k];
+  // SVG outline -> world: its bounding box is stretched onto the same extent (used without the base map)
   const xs = outlineSvg.map(p => p[0]), ys = outlineSvg.map(p => p[1]);
   const bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
-  const k = MAP_WIDTH / (bx1 - bx0), cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2;
-  const svgToWorld = ([x, y]) => [(x - cx) * k, (y - cy) * k];   // svg y down = world +z = south
-  const { e0, e1, n0, n1 } = LV95_EXTENT;
-  const project = (e, n) => svgToWorld([bx0 + (e - e0) / (e1 - e0) * (bx1 - bx0), by0 + (n1 - n) / (n1 - n0) * (by1 - by0)]);
+  const svgToWorld = ([x, y]) => [((x - bx0) / (bx1 - bx0) - 0.5) * MAP_WIDTH, ((y - by0) / (by1 - by0) - 0.5) * D];
 
   const lengthById = d3.group(lengthRows, r => r[1].trim());
   const volumeById = d3.group(volumeRows, r => r[0].trim());
+  const massById = d3.group(massRows, r => r[1].trim());
 
   const glaciers = list.map(r => {
     const id = r[1].trim();
     const [x, z] = project(+r[2], +r[3]);
-    const area = Number.isFinite(+r[4]) ? +r[4] : null;
+    const area = num(r[4]);
     const g = { id, name: r[0].trim() || id, x, z, area, areaYear: r[5], has: { length: r[6] === '1', mass: r[7] === '1', volume: r[8] === '1' } };
 
-    g.length = lengthById.has(id) ? lengthSeries(lengthById.get(id)) : null;
+    g.lengthObs = lengthById.has(id) ? lengthObs(lengthById.get(id)) : [];
+    g.length = lengthSeries(g.lengthObs);
     g.volume = volumeById.has(id) ? volumeSeries(volumeById.get(id)) : null;
+    g.surveys = volumeById.has(id) ? volumeSurveys(volumeById.get(id)) : [];
+    g.mass = massById.has(id) ? massSeries(massById.get(id)) : null;
 
     if (g.length) {
       const L = g.length, first = L[0].year, last = L[L.length - 1].year;
@@ -146,7 +178,7 @@ export async function loadData() {
 
   return {
     outline: outlineSvg.map(svgToWorld),
-    plate: { w: MAP_WIDTH, d: (by1 - by0) * k },
+    plate: { w: MAP_WIDTH, d: D },
     kmToWorld: MAP_WIDTH / ((e1 - e0) / 1000),
     glaciers,
     selectable: glaciers.filter(g => g.selectable),

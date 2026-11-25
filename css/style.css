@@ -96,6 +96,50 @@ body:not([data-view="detail"]) [data-when="detail"]{opacity:0;transform:translat
 /* labels over the busy baseplate get a patch of background */
 .lbl:not(.name){background:var(--c-bg);padding:0 4px;border-radius:4px}
 
+.tip .tip-hint{color:var(--c-primary)}
+
+/* ---------- Glacier window (js/dossier.js) ---------- */
+.dossier{color:var(--c-ink);width:min(64rem,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;margin:auto;padding:20px;gap:16px;box-shadow:var(--shadow)}
+.dossier:not([open]){display:none}
+.dossier::backdrop{background:rgb(0 0 0 / .5)}
+.dz-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--gap)}
+.dz-kicker{margin:0 0 2px}
+.dossier h3{font-size:var(--fs-body)}
+.dz-facts{grid-template-columns:max-content 1fr}
+.dz-year{display:flex;align-items:center;gap:12px;border-top:1px solid var(--c-line);padding-top:12px}
+.dz-year p{flex:1;display:grid;gap:2px}
+.dz-year .btn{justify-self:auto;min-width:40px}
+.dz-y{color:var(--c-ink)!important;font-weight:600;font-size:var(--fs-title)}
+.dz-block{color:var(--c-ink-mute)}
+.dz-charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(26rem,100%),1fr));gap:12px}
+.dz-card{margin:0;border:1px solid var(--c-line);border-radius:var(--radius);padding:12px;display:grid;gap:6px}
+.dz-card figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:var(--fs-label)}
+.dz-t{font-weight:600}
+.dz-t small{font-weight:400;color:var(--c-ink-mute);font-size:inherit}
+.dz-val{color:var(--c-accent)}
+.dz-val.none{color:var(--c-ink-mute)}
+.dz-plot svg{display:block;width:100%;height:auto;overflow:visible}
+.dz-axis text{fill:var(--c-ink-mute);font-size:11px}
+.dz-axis .grid{stroke:var(--c-line)}
+.dz-axis .zero{stroke:var(--c-ink-mute)}
+.dz-line{fill:none;stroke:var(--c-primary);stroke-width:1.75;stroke-linejoin:round}
+.dz-pt{fill:var(--c-primary)}
+.dz-bar{fill:var(--c-primary)}
+.dz-bar.pos{fill:var(--c-ink-mute)}
+.dz-bar.faint{fill:var(--c-ink-mute);opacity:.25}
+.dz-bar.on{fill:var(--c-accent)}
+.dz-rule{stroke:var(--c-accent);stroke-width:1}
+.dz-dot{fill:var(--c-accent);stroke:var(--c-surface);stroke-width:2}
+.dz-hit{fill:transparent;cursor:crosshair}
+.dz-scroll{overflow:auto;max-height:16rem}
+.dz-table thead th{position:sticky;top:0;background:var(--c-surface)}
+.dz-table{display:grid;gap:8px}
+.dz-table table{width:100%;border-collapse:collapse;font-size:var(--fs-label)}
+.dz-table th{text-align:left;font-weight:500;color:var(--c-ink-mute)}
+.dz-table th,.dz-table td{padding:4px 12px 4px 0;border-bottom:1px solid var(--c-line);white-space:nowrap}
+.dz-table tr.on td{color:var(--c-accent)}
+@media (max-width:640px){ .dossier{padding:14px} .dz-hint{display:none} }
+
 /* ---------- Admin panel ---------- */
 .admin{position:fixed;top:12px;right:12px;bottom:12px;z-index:7;width:min(22rem,calc(100% - 24px));overflow:auto;box-shadow:var(--shadow);align-content:start}
 .admin[hidden]{display:none}

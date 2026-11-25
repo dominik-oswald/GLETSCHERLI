@@ -16,7 +16,8 @@ const SIZE_CONTROLS = [
     ['MOUNT', 'hMin', 'Dreieck: Höhe kleinster Gletscher', 0.04, 0.6, 0.01, 'map'],
     ['MOUNT', 'hMax', 'Dreieck: Höhe grösster Gletscher', 0.1, 1.2, 0.01, 'map'],
     ['MOUNT', 'standScale', 'Dreieck: Grösse auf der gekippten Karte', 0.2, 1, 0.05, 'map'],
-    ['MAP', 'gridKm', 'Punktraster: Abstand (km)', 2, 15, 0.5, 'map'],
+    ['MAP', 'basemap', 'swisstopo-Karte im Hintergrund', null, null, null, 'map'],
+    ['MAP', 'gridKm','Punktraster: Abstand (km)', 2, 15, 0.5, 'map'],
     ['MAP', 'gridDot', 'Punktraster: Punktgrösse', 0.04, 0.35, 0.01, 'map'],
     ['MAP', 'showDots', 'Punkt am Fuss jedes Gletschers', null, null, null, 'map'],
     ['MAP', 'dotR', 'Gletscherpunkt: Grösse', 0.02, 0.12, 0.005, 'map'],
@@ -32,7 +33,7 @@ const SIZE_CONTROLS = [
 const COLOR_LABELS = {
   primary: 'Primär (Daten)', accent: 'Akzent (Auswahl)', 'ramp-old': 'Grafik: Farbe alte Jahre (unten)', 'ramp-new': 'Grafik: Farbe neue Jahre (oben)',
   glacier: 'Gletscher-Dreiecke', mount: 'Übrige Dreiecke',
-  bg: 'Hintergrund', plate: 'Kartenfläche', grid: 'Punktraster', outline: 'Umriss',
+  bg: 'Hintergrund', plate: 'Kartenfläche', 'map-paper': 'swisstopo-Karte: Fläche', 'map-ink': 'swisstopo-Karte: Linien und Schrift', grid:'Punktraster', outline: 'Umriss',
   surface: 'Panels', line: 'Rahmenlinien', ink: 'Text', 'ink-mute': 'Text sekundär',
 };
 

@@ -12,6 +12,7 @@ import { createGraph, fmtM, fmtVol } from './graph.js';
 import { createCamera, rowSpacing } from './camera.js';
 import { createOverlay } from './overlay.js';
 import { loadSizes, createAdmin } from './admin.js';
+import { createDossier } from './dossier.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), status = $('status');
@@ -61,7 +62,7 @@ async function start() {
 
   const rig = createCamera(renderer, model.plate);
   const { camera, controls } = rig;
-  let map = createMap(scene, model);
+  let map = createMap(scene, model, renderer);
   const overlay = createOverlay(stage, camera);
 
   const app = { view: 'map', tilt: 0, shown: [], graph: null, layout: null, depth: 0, hover: null, plate: null };
@@ -133,7 +134,8 @@ async function start() {
   // Go to a set of glaciers ([] = the map). Handles every transition.
   function goTo(list) {
     if (app.view === 'moving') return;
-    const from = app.view === 'map' ? rig.mapView() : rig.current();
+    dossier.close();
+    const from =app.view === 'map' ? rig.mapView() : rig.current();
     const fromTilt = app.tilt;
     setView('moving');
     rig.enableOrbit(false);
@@ -241,8 +243,26 @@ async function start() {
   stage.addEventListener('pointerdown', e => { pointer.downX = e.clientX; pointer.downY = e.clientY; });
   stage.addEventListener('pointerup', e => {
     if (Math.hypot(e.clientX - pointer.downX, e.clientY - pointer.downY) > 5) return;   // a drag, not a click
-    choose(nearest(e.clientX, e.clientY, radiusFor(e.pointerType)));
+    const g = nearest(e.clientX, e.clientY, radiusFor(e.pointerType));
+    if (g) { choose(g); return; }
+    // a block of the graph: open the window with all data of that glacier
+    if (app.view !== 'detail' || !app.graph) return;
+    const hit = app.plate || pickAt(e.clientX, e.clientY);
+    if (hit) openDossier(hit);
   });
+
+  // ---------- Glacier window (all data of the clicked block's glacier) ----------
+  const dossier = createDossier();
+  function pickAt(x, y) {
+    ndc.set(x / stage.clientWidth * 2 - 1, -(y / stage.clientHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    return app.graph.pick(ray, camera);
+  }
+  function openDossier({ part, B }) {
+    app.graph.highlight(null); app.plate = null;
+    pointer.inside = false; overlay.cursorOff(); overlay.tipOff();
+    dossier.open(part.g, B.year, () => stage.focus({ preventScroll: true }));
+  }
 
   // Block hover in the detail view (checked every frame, the camera may move)
   function updatePlateHover() {
@@ -255,7 +275,7 @@ async function start() {
     const hit = app.graph.pick(ray, camera);
     app.graph.highlight(hit);
     app.plate = hit;
-    if (hit) overlay.tipAt(app.graph.describe(hit), pointer.x, pointer.y); else overlay.tipOff();
+    if (hit) overlay.tipAt(app.graph.describe(hit) + '<span class="tip-hint">Klicken: alle Daten</span>', pointer.x, pointer.y); else overlay.tipOff();
   }
 
   // ---------- Keyboard ----------
@@ -280,7 +300,8 @@ async function start() {
       choose(app.hover);
     }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && app.view === 'detail') goTo([]); });
+  // Escape closes the glacier window first (the dialog handles that itself), then goes back to the map
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && app.view === 'detail' && !dossier.isOpen) goTo([]); });
   $('bBack').addEventListener('click', () => goTo([]));
 
   // ---------- URL: #<id>, #<id>+<id>, … (several turn compare mode on) ----------
@@ -294,7 +315,7 @@ async function start() {
 
   // ---------- Admin: rebuild after size changes ----------
   createAdmin({
-    map() { map.dispose(); map = createMap(scene, model); map.select(app.shown); },
+    map() { map.dispose(); map = createMap(scene, model, renderer); map.select(app.shown); },
     graph() {
       if (app.view !== 'detail' || !app.graph) return;
       app.graph.dispose();
