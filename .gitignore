@@ -1,17 +1,6 @@
-# Python
-__pycache__/
-*.pyc
-
-# OS files
+node_modules/
+.env
 .DS_Store
-Thumbs.db
-desktop.ini
-
-# Editor
-.vscode/
-*.swp
-
-# Never commit keys
-*.pem
-*_deploy
-id_*
+.vercel
+.hallmark/before/
+.hallmark/shots/

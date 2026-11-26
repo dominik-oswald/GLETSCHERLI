@@ -1,83 +1,257 @@
-<!DOCTYPE html>
-<html lang="de">
+<!doctype html>
+<html lang="de-CH">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gletscherli</title>
-<script>
-// Theme before first paint (saved choice, else the system setting). js/tokens.js owns it after load.
-(function () { var t = null; try { t = localStorage.getItem('gletscherli-theme'); } catch (e) {}
-  document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); })();
-</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="meta.title">Gletscherli: Seit du hier bist, schmilzt Eis</title>
+  <meta name="description" data-i18n-attr="content:meta.description" content="Wie viel Eis die Schweizer Gletscher verlieren, während du diese Seite liest. Erzählt mit den Messdaten von GLAMOS.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500&family=Young+Serif&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script>document.documentElement.classList.add('js');</script>
 </head>
-<body data-view="loading">
+<body>
 
-<!-- 3D stage: map (screen 01) and the selected glaciers' graphs (screen 02).
-     Keyboard: arrow keys move between glaciers, Enter opens, Escape goes back. -->
-<div id="stage" tabindex="0" role="application"
-     aria-label="Karte der Schweizer Gletscher. Pfeiltasten wählen einen Gletscher, Enter öffnet ihn, Escape führt zurück."></div>
+  <!-- Wasser-Verzerrung für den Ticker -->
+  <svg class="defs" aria-hidden="true" focusable="false">
+    <filter id="ripple" x="-5%" y="-20%" width="110%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.06" numOctaves="2" seed="4" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
 
-<header class="top">
-  <div>
-    <h1 class="wordmark">Gletscherli</h1>
-    <p class="lede">Wie weit sich die Schweizer Gletscher zurückgezogen haben, Jahr für Jahr gemessen.</p>
+  <header class="nav">
+    <div class="container nav-in">
+      <a class="wordmark" href="#top" data-i18n-attr="aria-label:nav.home" aria-label="Gletscherli, zum Anfang">Gletscherli</a>
+      <nav data-i18n-attr="aria-label:nav.chapters" aria-label="Kapitel">
+        <ul class="nav-links">
+          <li><a href="#scale" data-i18n="nav.scale">Massstab</a></li>
+          <li><a href="#curve" data-i18n="nav.curve">Hundert Jahre</a></li>
+          <li><a href="#four" data-i18n="nav.four">Vier Gletscher</a></li>
+        </ul>
+      </nav>
+      <div class="nav-end">
+        <div class="lang" role="group" data-i18n-attr="aria-label:nav.lang" aria-label="Sprache">
+          <button type="button" data-lang="de" lang="de" aria-label="Deutsch" aria-pressed="true">DE</button>
+          <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+        </div>
+        <a class="btn btn--secondary btn--nav" href="#talk" data-i18n="nav.ask">Gletscher fragen</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- 1 Hero: die Zahl im Schmelzwasser -->
+    <section id="top" class="hero" aria-labelledby="hero-title">
+      <figure class="ticker" data-ticker aria-labelledby="hero-title">
+        <p class="ticker-dry" data-digits aria-hidden="true"></p>
+        <div class="ticker-below" aria-hidden="true"><p class="ticker-wet" data-digits-wet></p></div>
+        <div class="ticker-glass" aria-hidden="true"></div>
+        <svg class="ticker-line" aria-hidden="true"><path /></svg>
+        <p class="visually-hidden" data-ticker-text></p>
+      </figure>
+      <div class="container">
+        <p class="ticker-unit" data-i18n="hero.unit">Kubikmeter</p>
+
+        <div class="hero-grid">
+          <div class="hero-text">
+            <h1 id="hero-title" data-i18n="hero.title">So viel Eis ist seit 2000 geschmolzen.</h1>
+            <p class="lead" data-i18n="hero.lead">Hochgerechnet aus den Messungen. Jede Sekunde kommen rund 79&nbsp;m³ dazu.</p>
+            <div class="actions">
+              <a class="btn btn--primary" href="#talk" data-i18n="hero.cta">Mit einem Gletscher sprechen</a>
+            </div>
+          </div>
+          <figure class="hero-cube">
+            <svg class="diagram" data-scene="live" role="img" data-i18n-attr="aria-label:hero.cube" aria-label="Grössenvergleich: das Eis, das seit deinem Besuch geschmolzen ist, als Würfel neben einem Auto und einem Menschen."></svg>
+            <figcaption data-scene-caption><span data-i18n="visit.pre">Seit du hier bist:</span> <strong data-visit>0</strong>&nbsp;<span data-i18n="visit.post">m³ Eis.</span><span data-cars></span></figcaption>
+            <details class="read">
+              <summary data-i18n="hero.source.q">Woher kommt diese Zahl?</summary>
+              <div class="read-body">
+                <p data-i18n="hero.source.p1">Ende 2025 lagen in den Schweizer Gletschern noch 45.1&nbsp;km³ Eis, 30&nbsp;km³ weniger als im Jahr 2000. 2026 kamen rund 2.5&nbsp;km³ dazu. Verteilt aufs Jahr sind das rund 79&nbsp;m³ pro Sekunde.</p>
+                <p data-i18n="hero.source.p2">Eine Hochrechnung, kein Messwert: Im Sommer schmilzt viel mehr, im Winter fast nichts.</p>
+                <label class="switch">
+                  <input type="checkbox" data-summer>
+                  <span data-i18n="hero.summer">Sommerrate zeigen (Juli bis September 2026, rund 277&nbsp;m³/s)</span>
+                </label>
+                <ul class="sources" data-ticker-sources></ul>
+              </div>
+            </details>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 Massstab -->
+    <section id="scale" class="chapter chapter-scale" aria-labelledby="scale-title">
+      <div class="stage">
+        <div class="container stage-grid">
+          <div class="stage-text">
+            <h2 id="scale-title" data-i18n="scale.title">Aus einer Sekunde wird ein Jahr.</h2>
+            <p class="readout" data-scale-readout aria-live="polite"></p>
+            <details class="read">
+              <summary data-i18n="scale.q">Wie gross sind die Objekte?</summary>
+              <div class="read-body">
+                <p data-i18n="scale.p1">Grob gerechnet: Auto 12&nbsp;m³, Bus 100&nbsp;m³, Einfamilienhaus 600&nbsp;m³, Wohnblock 4200&nbsp;m³. Fussballfeld 105 mal 68&nbsp;m, Prime Tower 126&nbsp;m hoch.</p>
+                <p data-i18n="scale.p2">Staumauer Grande Dixence: 6&nbsp;Millionen&nbsp;m³ Beton, der Stausee dahinter fasst 400&nbsp;Millionen&nbsp;m³.</p>
+                <ul class="sources" data-scale-sources></ul>
+              </div>
+            </details>
+          </div>
+          <figure class="scene-scale">
+            <svg class="diagram" data-scene="scroll" role="img" data-i18n-attr="aria-label:scale.alt" aria-label="Grössenvergleich im Massstab: Eiswürfel neben Mensch, Auto, Bus, Haus, Wohnblock, Fussballfeld, Prime Tower und Staumauer Grande Dixence."></svg>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Die Kurve -->
+    <section id="curve" class="chapter chapter-curve" aria-labelledby="curve-title">
+      <div class="stage">
+        <div class="container stage-grid">
+          <div class="stage-text">
+            <h2 id="curve-title" data-i18n="curve.title">Hundert Jahre Buchhaltung.</h2>
+            <ol class="steps" data-curve-steps></ol>
+            <details class="read">
+              <summary data-i18n="curve.q">Was zeigt die Kurve?</summary>
+              <div class="read-body" data-curve-read></div>
+            </details>
+          </div>
+          <figure class="chart" data-curve>
+            <svg class="diagram" role="img" data-i18n-attr="aria-label:curve.alt" aria-label="Linie: aufsummierte Massenbilanz von Aletsch, Clariden und Silvretta, 1914 bis 2025."></svg>
+            <div class="tooltip" role="status" hidden></div>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Jedes Jahr ein Balken -->
+    <section id="years" class="section" aria-labelledby="years-title">
+      <div class="container">
+        <div class="head-split">
+          <h2 id="years-title" data-years-title data-i18n="years.title">Das letzte Plusjahr war 2001.</h2>
+          <p class="lead" data-i18n="years.lead">Jeder Balken ist ein Jahr. Nach oben hat das Eis zugenommen, nach unten abgenommen.</p>
+        </div>
+        <figure class="bars" data-bars>
+          <svg class="diagram" role="img" data-i18n-attr="aria-label:years.alt" aria-label="Balken: jährliche Massenbilanz 1915 bis 2025, Mittel von Aletsch, Clariden und Silvretta."></svg>
+          <div class="tooltip" role="status" hidden></div>
+          <figcaption class="legend"><span class="key key-plus" data-i18n="legend.plus">Jahr mit Zuwachs</span><span class="key key-minus" data-i18n="legend.minus">Jahr mit Verlust</span><span class="key key-record" data-i18n="legend.record">Die vier schlimmsten Jahre</span><span data-i18n="legend.decade">Unter jedem Jahrzehnt: Jahre mit Zuwachs</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 5 Winter und Sommer -->
+    <section id="seasons" class="section section-seasons" aria-labelledby="seasons-title">
+      <div class="container seasons" data-seasons>
+        <div class="seasons-head">
+          <h2 id="seasons-title" data-i18n="seasons.title">Der Winter ist nicht schuld.</h2>
+          <p class="lead" data-i18n="seasons.lead">Es schneit so viel wie vor hundert Jahren. Aber der Sommer nimmt mehr.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 Schneegrenze -->
+    <section id="snowline" class="section" aria-labelledby="snowline-title">
+      <div class="container snowline" data-snowline>
+        <div class="snowline-text">
+          <h2 id="snowline-title" data-i18n="snow.title">Die Schneegrenze klettert.</h2>
+          <p class="lead" data-i18n="snow.lead">Nur oberhalb dieser Linie übersteht Schnee den Sommer und wird zu neuem Eis.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 Aletsch-Zunge -->
+    <section id="tongue" class="section section-band" aria-labelledby="tongue-title">
+      <div class="container" data-tongue>
+        <div class="head-split">
+          <h2 id="tongue-title" data-i18n="tongue.title">Die Zunge zieht sich zurück.</h2>
+          <p class="lead" data-i18n="tongue.lead">Das untere Ende des Grossen Aletschgletschers, gemessen seit 1870.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 Vier Gletscher -->
+    <section id="four" class="section" aria-labelledby="four-title">
+      <div class="container">
+        <div class="head-split">
+          <h2 id="four-title" data-i18n="four.title">Vier Gletscher, vier Schicksale.</h2>
+          <p class="lead" data-i18n="four.lead">Gleiche Achsen, gleicher Massstab. Der Unterschied ist echt.</p>
+        </div>
+        <ul class="cards" data-cards></ul>
+      </div>
+    </section>
+
+    <!-- 9 Sprich mit ihnen -->
+    <section id="talk" class="section section-talk grained" aria-labelledby="talk-title">
+      <div class="container talk">
+        <div class="talk-head">
+          <h2 id="talk-title" data-i18n="talk.title">Frag sie selbst.</h2>
+          <p class="lead" data-i18n="talk.lead">Jeder Gletscher antwortet in der Ich-Form und kennt nur seine eigenen Messwerte.</p>
+        </div>
+        <ul class="talk-list" data-talk-list></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Abspann -->
+  <footer id="end" class="footer">
+    <div class="container">
+      <p class="mast" aria-hidden="true">Gletscherli</p>
+      <div class="footer-cols">
+        <div>
+          <h2 class="footer-head" data-i18n="foot.water.title">Was das Wasser bedeutet.</h2>
+          <p data-i18n="foot.water.p">Zwischen Juli und September 2026 gaben die Schweizer Gletscher rund 2200&nbsp;Milliarden Liter Wasser ab. Es füllt Flüsse und Stauseen im Spätsommer, wenn es sonst trocken ist.</p>
+          <!-- TODO Daten: belegte Zahl zu Wasserkraft / Strom ergänzen, mit Quelle -->
+        </div>
+        <div>
+          <h2 class="footer-head" data-i18n="foot.sources">Quellen</h2>
+          <ul class="sources" data-all-sources></ul>
+        </div>
+        <div>
+          <h2 class="footer-head" data-i18n="foot.team">Team</h2>
+          <ul class="team">
+            <li><span data-i18n="team.data">Daten:</span> <span class="fill" data-i18n="team.tbd">Name folgt</span></li>
+            <li><span data-i18n="team.design">Design:</span> <span class="fill" data-i18n="team.tbd">Name folgt</span></li>
+            <li><span data-i18n="team.frontend">Frontend:</span> <span class="fill" data-i18n="team.tbd">Name folgt</span></li>
+            <li><span data-i18n="team.chat">Chatbot:</span> <span class="fill" data-i18n="team.tbd">Name folgt</span></li>
+          </ul>
+          <p class="small">ZHdK, Data Visualization, 2026</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Kleiner Ticker, läuft unten mit -->
+  <div class="mini" data-mini aria-hidden="true">
+    <span data-i18n="visit.pre">Seit du hier bist:</span> <strong data-mini-visit>0</strong>&nbsp;<span data-i18n="visit.post.mini">m³ Eis</span>
   </div>
-  <div class="top-actions">
-    <button class="btn" id="bAdmin" type="button" hidden>Admin</button>
-    <button class="btn" id="bTheme" type="button" aria-pressed="false">Hell</button>
-  </div>
-</header>
 
-<!-- 01 Overview -->
-<div class="corner" data-when="map">
-  <ul class="legend">
-    <li><span class="tri glacier"></span><span><span id="nWith">–</span> Gletscher mit Längenmessung, wählbar</span></li>
-    <li><span class="tri"></span><span>Gletscher ohne Längenmessung</span></li>
-    <li><span class="tri-size"></span><span>Höhe des Dreiecks: Fläche des Gletschers</span></li>
-  </ul>
-</div>
+  <!-- Wasser des Tickers anhalten: kleiner Knopf in der Ecke, nur solange das Wasser sichtbar ist -->
+  <button class="water-toggle" type="button" data-pause aria-pressed="false" data-i18n-attr="aria-label:water.pause" aria-label="Wasser anhalten">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-pause" d="M7 5h3v14H7zM14 5h3v14h-3z" /><path class="icon-play" d="M8 5l11 7-11 7z" /></svg>
+  </button>
 
-<!-- 02 Glacier selected (one glacier, or two compared) -->
-<section class="corner panel" data-when="detail" aria-live="polite">
-  <div class="cols" id="dCols"></div>
-  <p id="dScale" hidden>Beide im gleichen Massstab.</p>
-  <p class="long">Höhe ist die Zeit. Breite: wie viel länger die Zunge war als beim kürzesten Stand. Drehen zeigt die Tiefe: wie viel Eis seit diesem Jahr verloren ging.</p>
-  <p class="short">Höhe = Zeit, Breite = Länge, Tiefe (drehen) = Eisvolumen.</p>
-  <button class="btn" id="bBack" type="button">Zur Karte <kbd>Esc</kbd></button>
-</section>
+  <!-- Chat -->
+  <dialog class="chat" data-chat aria-labelledby="chat-name">
+    <header class="chat-head">
+      <div>
+        <h2 id="chat-name" data-chat-name></h2>
+        <p class="chat-role" data-chat-role></p>
+        <p class="chat-ticker" data-chat-ticker></p>
+      </div>
+      <button class="btn btn--secondary btn--small" type="button" data-chat-close data-i18n="chat.close">Schliessen</button>
+    </header>
+    <div class="chat-log" data-chat-log aria-live="polite"></div>
+    <div class="chat-chips" data-chat-chips></div>
+    <form class="chat-form" data-chat-form>
+      <label class="visually-hidden" for="chat-input" data-i18n="chat.label">Deine Frage</label>
+      <input id="chat-input" name="q" type="text" maxlength="500" autocomplete="off" data-i18n-attr="placeholder:chat.placeholder" placeholder="Frag mich etwas" required>
+      <button class="btn btn--primary" type="submit" data-i18n="chat.send">Fragen</button>
+    </form>
+    <p class="chat-note" data-i18n="chat.note">Antworten von einer KI, gebaut auf den GLAMOS Messwerten dieses Gletschers.</p>
+  </dialog>
 
-<!-- Compare mode: on = each click adds (or removes) a glacier; off = a click shows only that glacier -->
-<div class="compare">
-  <button class="btn" id="bCompare" type="button" aria-pressed="false" aria-describedby="compareHint">Vergleichen</button>
-  <p class="compare-hint" id="compareHint" hidden>Gletscher anklicken zum Hinzufügen oder Entfernen, bis <span id="maxCompare">4</span>.</p>
-</div>
-
-<!-- Admin panel (?admin or Shift+A), filled by js/admin.js -->
-<aside class="admin panel" id="admin" aria-label="Admin" hidden></aside>
-
-<p class="credit">Daten: GLAMOS (glamos.ch), Gletscherliste, Längen- und Volumenänderung 2025</p>
-
-<div class="tip" id="tip" role="status"></div>
-<div class="cursor" id="cursor"></div>
-<div class="status" id="status">Daten werden geladen …</div>
-<noscript><div class="status">Gletscherli braucht JavaScript, um die Karte zu zeichnen.</div></noscript>
-
-<script>
-// Opened by double-click? Modules and data cannot load from file://.
-if (location.protocol === 'file:') {
-  const s = document.getElementById('status');
-  s.classList.add('error');
-  s.textContent = 'Bitte über einen lokalen Server öffnen, nicht per Doppelklick. Anleitung in README.md.';
-}
-</script>
-<!-- Libraries (global builds): THREE, THREE.OrbitControls, d3 -->
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-<script type="module" src="js/main.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

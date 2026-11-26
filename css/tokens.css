@@ -1,67 +1,33 @@
-/* Design tokens. Every colour and font in the app (CSS and the 3D scene) comes from here.
- * The 3D scene reads the --c-* values (js/tokens.js) and re-reads them when the theme
- * changes, so keep them as #rrggbb.
- * Dark is the default; [data-theme="light"] on <html> switches to the white mode. */
-:root{
+:root {
   color-scheme: dark;
-
-  /* Neutrals */
-  --c-bg:        #101113;   /* page and 3D background */
-  --c-plate:     #16171a;   /* the country shape, the baseplate */
-  --c-grid:      #26282c;   /* background dot grid on the plate */
-  --c-surface:   #18191c;   /* panels, popup */
-  --c-line:      #2b2d31;   /* hairlines, panel borders */
-  --c-outline:   #55585e;   /* country outline */
-  --c-mount:     #55585e;   /* triangles of glaciers without length data */
-  --c-glacier:   #8fd0ff;   /* triangles of selectable glaciers (lit face; the other face is darker) */
-  --c-ink:       #ececed;   /* text, 16.0:1 on --c-bg */
-  --c-ink-mute:  #9b9da2;   /* secondary text, 7.0:1 on --c-bg, 6.5:1 on --c-surface */
-
-  /* Primary: light blue, 11.4:1 on --c-bg, 10.6:1 on --c-surface (WCAG AA needs 4.5:1) */
-  --c-primary:   #8fd0ff;
-  /* Accent: red, only for selection, highlight, active state. 5.9:1 on --c-bg */
-  --c-accent:    #ff5247;
-  --shadow:      0 8px 28px rgb(0 0 0 / .45);
-  /* Graph blocks: each year gets its own hue, from old (bottom) to recent (top),
-   * interpolated in HCL on the shared time axis */
-  --c-ramp-old:  #a46bff;   /* purple, 5.5:1 on --c-bg */
-  --c-ramp-new:  #7ef2d2;   /* aqua, 14.0:1 on --c-bg */
-
-  --c-shade:     #000000;   /* mixed into a colour for the shaded face of a triangle */
-
-  /* Type: one family (mono only for the admin export box) */
-  --font: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, Consolas, monospace;
-  --fs-label: 0.875rem;     /* 14px */
-  --fs-body: 1rem;          /* 16px */
-  --fs-title: 1.25rem;      /* 20px, ratio 1.25 from body */
-  --lh: 1.45;
-
-  /* Shape and motion */
-  --radius: 8px;
-  --gap: 16px;
-  --dur-micro: 120ms;
-  --dur-short: 240ms;
-  --ease: cubic-bezier(.2,.7,.2,1);
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(72% 0.15 27); --color-success: oklch(76% 0.13 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --color-paper: oklch(13% 0.014 245); --color-paper-2: oklch(17.5% 0.018 243); --color-paper-3: oklch(22.5% 0.024 240);
+  --color-ink: oklch(95% 0.01 220); --color-ink-2: oklch(85% 0.018 225); --color-muted: oklch(68% 0.025 232);
+  --color-rule: oklch(30% 0.024 238);
+  --color-accent: oklch(74% 0.14 245); --color-accent-2: oklch(83% 0.095 240); --color-accent-ink: oklch(13% 0.014 245); --color-focus: oklch(83% 0.095 240);
+  --font-display: "Young Serif", Georgia, serif; --font-body: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 14px; --radius-pill: 999px; --rule-hair: 1px;
+  --shadow-card: 0 16px 40px oklch(8% 0.012 245 / 0.4);
+  --tracking-display: -0.012em;
+  --grain: 0.15; --display-weight: 400;
 }
-
-/* White mode. Light blue on white fails AA, so the primary is the lightest blue
- * that passes: #1971c2 is 4.6:1 on --c-bg and 5.0:1 on white. */
-:root[data-theme="light"]{
-  color-scheme: light;
-  --c-bg:        #f4f4f2;
-  --c-plate:     #ffffff;
-  --c-grid:      #e2e3e5;
-  --c-surface:   #ffffff;
-  --c-line:      #dcdddf;
-  --c-outline:   #9a9ca1;
-  --c-mount:     #b5b8be;
-  --c-glacier:   #3b8fd8;   /* 3.4:1 on white (graphics need 3:1) */
-  --c-ink:       #17181b;   /* 16.1:1 on --c-bg */
-  --c-ink-mute:  #5b5e64;   /* 5.9:1 on --c-bg */
-  --c-primary:   #1971c2;
-  --c-accent:    #d0342a;   /* 4.5:1 on --c-bg, 5.0:1 on white */
-  --shadow:      0 8px 28px rgb(0 0 0 / .12);
-  --c-ramp-old:  #7a3fd0;   /* 5.5:1 on --c-bg */
-  --c-ramp-new:  #0f8f7c;   /* 3.6:1 on --c-bg (graphics need 3:1) */
+/* Seite: kalte Palette (auf Wunsch statt der warmen Spore-Farben). Eis, Wasser, Objekte im Massstab */
+:root {
+  --color-ice-1: oklch(96% 0.02 215); --color-ice-2: oklch(89% 0.045 215); --color-ice-3: oklch(76% 0.06 220); --color-ice-4: oklch(62% 0.065 226);
+  --color-water: oklch(48% 0.07 222); --color-water-2: oklch(30% 0.045 228); --color-water-ink: oklch(89% 0.055 213);
+  --color-object: oklch(33% 0.026 245); --color-object-2: oklch(43% 0.03 242); --color-object-3: oklch(22% 0.022 248); --color-object-lit: oklch(88% 0.065 205);
+  --color-loss: oklch(54% 0.035 238);
+  --color-scrim: oklch(13% 0.014 245 / 0.92);
+  --font-ticker: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  --nav-h: 64px;
+  --ticker-size: clamp(2.6rem, 9.4vw, 9.5rem);
 }

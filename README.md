@@ -1,68 +1,104 @@
-# GLETSCHERLI
+# Gletscher V2: Scrollytelling
 
-Prototype specification: Swiss Glaciers
+Eine vertikal scrollende Seite über den Verlust der Schweizer Gletscher, gebaut nach dem Dokument «Gletscher Scrollytelling: Konzept und Umsetzungsplan» und mit dem Hallmark-Skill überarbeitet (Aufbau und Schriften aus dem Theme «Spore», Farben auf Wunsch kalt statt warm).
 
-## General
+Kapitel: Ticker im Schmelzwasser · Massstab (Würfel neben Mensch, Auto, Bus, Haus, Wohnblock, Fussballfeld, Prime Tower, Grande Dixence) · Kurve seit 1914 · Jedes Jahr ein Balken · Der Winter ist nicht schuld · Die Schneegrenze klettert · Die Zunge zieht sich zurück · Vier Gletscher · Gespräch · Abspann.
 
-- **Project:** GLETSCHERLI, an interactive visualization of the glaciers in the Swiss Alps. A static dot map of Switzerland shows the GLAMOS glaciers; selecting one tilts the map back into a baseplate and the glacier's record grows upward out of it, plate by plate: width = length, depth (revealed by rotating) = ice volume lost. Two glaciers can be compared side by side.
-- **Technology:** Web prototype using **d3.js** (plain HTML, CSS and JavaScript, no build tools). d3 loads the data; **three.js r128** renders the map and the 3D graphs. Libraries come from a CDN, so no install is needed.
-- **Data:** Only the GLAMOS files in `data/GLAMOS/`, read as they are. Do not invent values. How they are used: `data/README.md`.
-
-## Running the prototype
-
-The page loads its data and JS modules with `fetch`/`import`, which browsers block when opening `index.html` by double-click. Start a local server in this folder instead:
+## Starten
 
 ```
-python -m http.server 8000
+cd V2
+npm install
+cp .env.example .env      # API Schlüssel eintragen (nur für den Chat nötig)
+npm start
 ```
 
-Then open http://localhost:8000. In VS Code, the "Live Server" extension works too (right-click `index.html` → *Open with Live Server*).
-The URL holds the selection: http://localhost:8000/#B36-26 opens Grosser Aletschgletscher, http://localhost:8000/#B36-26+B43-03 compares it with the Rhonegletscher (up to four ids joined with `+`).
+Dann http://localhost:8000 öffnen. Ohne Schlüssel läuft alles ausser dem Chat; der Chat zeigt dann einen Hinweis.
 
-## Admin panel
+`python -m http.server` reicht für Kapitel 1 bis 4, aber nicht für den Chat, weil der Chat den kleinen Server in `server.js` braucht.
 
-Open http://localhost:8000/?admin (shows an "Admin" button top right) or press **Shift+A**. It changes colours (per mode) and sizes live, shows whether the colours still meet the AA contrast rule, and keeps the changes in this browser. **Werte kopieren** prints the changed values in the format of `css/tokens.css` and `js/config.js`; paste them there to make them permanent for everyone. **Alles zurücksetzen** returns to the values in the code.
+## Sprachen
 
-## Design rules (from the brief)
+Deutsch (Standard) und Englisch, umschaltbar mit dem Knopf DE / EN oben rechts, ohne Neuladen. Die Wahl bleibt im Browser gespeichert; `?lang=en` am Ende der Adresse öffnet die Seite direkt auf Englisch.
 
-- Map: each glacier is a small blue triangle with a lit and a shaded face (height from the glacier's area); grey for glaciers without length data. Triangles may overlap. A fine dot grid gives the plate texture.
-- Graph: floats above the map (a stem leads down to the glacier) so the x-axis stays readable. Each year step is a solid block in its own hue, purple (old, bottom) to aqua (recent, top), the same hue for the same year in every glacier. The middle line is the time axis ("Jahr"); the x-axis below has metre ticks and says what the width means; rotating opens the depth (ice volume lost).
-- Comparing: the "Vergleichen" button on the left. On: each click on a glacier adds it (or removes a shown one), up to four. Two share the middle line, one on each side; three or four stand in a row, west to east. All on the same scale. Off: clicking another glacier shows only that one.
-- Map shape: `assets/map_switzerland.svg`.
-- Clean, precise geometry; no hand-drawn look.
-- Colours: light blue primary (AA contrast on the background), red accent only for selection, highlight and active state, otherwise neutrals. Dark and white mode (button top right, remembered per browser). All colours are tokens in `css/tokens.css`; the 3D scene reads them from there. In white mode the primary is a deeper blue (`#1971c2`), the lightest blue that still meets AA on white.
-- Minimal chrome: the map and the graphs are the focus.
+Neue oder geänderte Texte immer in beiden Sprachen pflegen: feste Texte stehen auf Deutsch in `index.html` (mit `data-i18n`) und auf Englisch in `js/en.js`; Texte aus Scripts stehen dort als `L('Deutsch', 'English')`. Der Chat antwortet in der gewählten Sprache.
 
-## Code structure
+## Daten
+
+Die Seite liest nur JSON Dateien, die ein Skript aus den GLAMOS CSVs erzeugt:
 
 ```
-index.html            markup: header + theme button, legend (map), detail panel, popup, cursor, pins, tooltip
-assets/
-  map_switzerland.svg the outline of Switzerland the map is drawn from
-css/
-  tokens.css          colours (dark + white mode), font, sizes, durations
-  style.css           all styles
-data/
-  GLAMOS/             the GLAMOS files (see data/README.md)
-js/
-  main.js             app flow: goTo([...glaciers]) for map, one glacier, or two; popup; pointer, keyboard, URL, theme
-  config.js           settings: files, map projection, sizes, graph, camera, timing
-  tokens.js           colour tokens for three.js, theme switch
-  data.js             reads the GLAMOS CSVs + SVG outline, builds length and volume series and the plates
-  map.js              plate, dot grid, outline, solid mountain triangles (stand up as the map tilts), dots
-  graph.js            one glacier's graph: axis, plates (width = length, depth = volume), growth, hover
-  camera.js           camera rig: top view <-> tilted view <-> compare view, orbit controls
-  overlay.js          HTML layer: custom cursor, pins, tooltip, labels
-  admin.js            admin panel: colours and sizes, saved per browser, export
-archive/
-  onion-test/         the first 3D "onion" test prototype, kept for reference (runs on its own)
-screens/              paper-prototype spec, one folder per screen
+npm run data              # = python3 scripts/build_data.py
 ```
 
-Typical changes: colours or font → `css/tokens.css`; sizes, timing, camera angle → `js/config.js`; new GLAMOS release → replace the file in `data/GLAMOS/`.
+| Datei | Inhalt | Verwendet in |
+| --- | --- | --- |
+| `data/GLAMOS/*.csv` | Originaldateien GLAMOS (Release 2025), kopiert aus V1 | Skript |
+| `data/curve.json` | Mittlere kumulierte Massenbilanz von Aletsch, Clariden, Silvretta (die drei Reihen seit 1914) | Kapitel 3 |
+| `data/glaciers/<slug>.json` | Faktenblatt pro Gletscher: Massenbilanz (inkl. Schneegrenze, Schneeanteil, Höhen), Länge, Volumen, Fläche, Eckwerte | Vier Gletscher, Chat |
+| `data/story.json` | Abgeleitete Fakten: Plusjahre pro Jahrzehnt, Winter- und Sommerbilanz früher/heute, Schneegrenze, Gries-Sommer ohne Schnee, Aletsch-Zunge | Kapitel 4 bis 7 |
 
-## How this specification is organized
+Zahlen, die **nicht** aus GLAMOS kommen (Ticker: 32.5 km³ seit 2000, 79 m³/s, Sommerrate 277 m³/s), stehen mit Quelle in `js/config.js`. Wenn der GLAMOS Bericht 2026 erscheint, dort abgleichen. Dort stehen auch die Volumen der Vergleichsobjekte in Kapitel 2 (Bus, Haus und Wohnblock sind grob gerechnet; Staumauer und Stausee Grande Dixence mit Quelle).
 
-- Every screen of the prototype has its own folder in `screens/`, numbered in the order a user sees them (`01_overview`, `02_glacier_selected`, …).
-- Each screen folder contains a `README.md` with the description of that screen, plus one or more photos of the paper prototype.
-- **All images in a screen folder belong to that screen.** `screen.jpg` is the main photo; additional photos show other states of the same screen (e.g. `state_no-data.jpg`).
+## Aufbau
+
+```
+index.html          alle sechs Kapitel, Chat-Dialog
+css/tokens.css      Farben (kalt), Schrift, Abstände (Hallmark-Scaffold) + Eis- und Wassertöne
+css/base.css        Grundregeln aus dem Hallmark-Scaffold (nicht von Hand ändern)
+css/style.css       Seite; die ersten Zeilen sind der Hallmark-Stempel mit allen Entscheiden
+js/config.js        Ticker-Zahlen mit Quellen, Referenzobjekte, Gletscherauswahl
+js/main.js          Einstieg: lädt Daten, startet die Kapitel
+js/i18n.js          Sprachumschalter Deutsch / Englisch
+js/en.js            englische Fassung der festen Texte aus index.html
+js/ticker.js        Kapitel 1: Zähler, Wassereffekt, «seit du hier bist»
+js/scene.js         Grössenvergleich: Eiswürfel neben Objekten, einmal in Metern gezeichnet (Kante = ∛Volumen)
+js/scale.js         Kapitel 2: Zeit von 1 Sekunde bis 1 Jahr, per Scroll
+js/curve.js         Kapitel 3: Kurve, die beim Scrollen gezeichnet wird; Texte aus den Daten berechnet
+js/story.js         Balken pro Jahr, Winter/Sommer, Schneegrenze, Aletsch-Zunge (alles aus story.json)
+js/four.js          Vier Gletscher (gleiche Achsen) und die Liste zum Chat
+js/chat.js          Chat im Browser: Streaming, Einstiegsfragen, Mini-Charts, Mini-Ticker pro Gletscher
+js/util.js          Zahlenformat (de-CH / en-GB), SVG-Helfer, Scroll-Fortschritt
+api/chat.js         Serverfunktion: prüft die Anfrage, ruft Claude auf, streamt die Antwort
+api/personas.js     System Prompts der vier Gletscher (Rolle, Ton, Regeln, Faktenblatt)
+server.js           lokaler Server: statische Dateien + /api/chat
+scripts/build_data.py   GLAMOS CSV → JSON
+vercel.json         Deployment: api/chat.js als Serverless Funktion
+```
+
+Rechenleistung: Der Ticker zählt 10× pro Sekunde (nicht 60×), die Wellen laufen mit 20 Bildern pro Sekunde, die Verzerrung unter Wasser ist ein fester (nicht animierter) SVG-Filter, ausserhalb des Bildschirms und mit dem Pause-Knopf unten rechts steht alles still. Gemessen in Chrome ohne Fenster, 1440 × 900, im Hero: rund 23 % eines CPU-Kerns mit Wellen, rund 13 % angehalten.
+
+Scroll-Mechanik: Jedes Kapitel ist mehrere Bildschirme hoch, die Bühne darin ist `position: sticky`. `onScrollProgress()` in `util.js` liefert pro Kapitel einen Wert von 0 bis 1. Keine externe Animationsbibliothek; GSAP ScrollTrigger kann später dazukommen, falls nötig.
+
+## Chat
+
+- Modell: `claude-opus-5-5`, Aufwand `low`, Antworten gestreamt. Anderes Modell über `CHAT_MODEL` in `.env`, z. B. `claude-haiku-5-5` (deutlich günstiger, Qualität vorher testen).
+- System Prompt und Faktenblatt sind pro Gletscher gleich und werden gecacht.
+- Regeln im Prompt: Zahlen nur aus dem Faktenblatt und mit Jahr, «Das weiss ich nicht, das wurde bei mir nicht gemessen», keine Prognosen, freundlich zurück zum Thema, keine Witze über den Verlust.
+- Der Gletscher kann `[[kurve 1990-2025]]` schreiben; der Browser zeichnet daraus ein Mini-Chart aus den echten Daten.
+- Schutz: 12 Fragen pro Gletscher und Besuch (Browser), 40 Anfragen pro IP und Stunde (Server), Fragen höchstens 600 Zeichen.
+- Lehnt das Modell eine Frage aus Sicherheitsgründen ab, übernimmt serverseitig ein Ersatzmodell (`fallbacks: "default"`).
+
+## Deployment (Vercel)
+
+Ordner `V2` als Projekt importieren, `ANTHROPIC_API_KEY` als Environment Variable setzen. `api/chat.js` wird automatisch zur Funktion, alles andere ist statisch.
+
+## Abweichungen vom Konzept (aus den Daten)
+
+- **Rekordjahre:** Im Mittel der drei langen Reihen sind es 2022, 1947, 1921 und 2023, nicht 2003. 2026 ist noch nicht im GLAMOS Release 2025.
+- **Clariden «ununterbrochen seit 1914»:** Im Datensatz fehlen bei Clariden zwei Jahre (109 von 111). Der Prompt sagt darum «eine der längsten Messreihen der Welt».
+- **Griessfirn:** Massenbilanz nur 1948 bis 1985; Fläche und Volumen bis 2022, Länge bis 2024. «Verschwunden 2026» stammt aus blue News und ist so gekennzeichnet.
+- **Clariden Länge:** Die Längenreihe endet 1942. Die Karte zeigt darum den Zeitraum (1893–1942).
+- **Restlebenszeit:** Im Datensatz gibt es keine Prognose, darum fehlt diese Achse im Vergleich und der Chat nennt keine Jahreszahl für das Ende.
+- **Fläche statt Umriss:** GLAMOS liefert keine Umrisse. Kapitel 4 zeigt die Fläche als Quadrat, erste Messung gestrichelt, heute gefüllt.
+
+- **Schneegrenze und Jahreszeiten:** Nur Aletsch und Clariden haben Winter- und Sommerbilanzen seit 1915; die Vergleiche nutzen 1915 bis 1944 gegen 1996 bis 2025.
+
+## Noch offen
+
+- Eigene Fotos der vier Gletscher (die Hallmark-Bibliothek hat keine Schweizer Gletscher). Ein Foto pro Karte oder ein grosses beim Aletsch würde die Seite stark machen.
+
+- Belegte Zahl zu Wasserkraft / Strom für den Abspann (`TODO Daten` in `index.html`).
+- Teamnamen im Abspann.
+- Test mit 30 Standardfragen pro Gletscher, sobald ein API Schlüssel da ist.
+- Frage an die Glaziologin zur gleichmässigen Rate (Konzept).

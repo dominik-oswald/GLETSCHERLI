@@ -1,0 +1,16 @@
+{
+  "name": "gletscher-v2",
+  "private": true,
+  "type": "module",
+  "description": "Scrollytelling zu den Schweizer Gletschern: Live Ticker, Vergleich, Chat mit den Gletschern",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "data": "python3 scripts/build_data.py"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "latest"
+  }
+}

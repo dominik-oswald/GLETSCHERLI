@@ -1,58 +1,55 @@
-// Central settings. Change values here, not inside the modules.
-// MAP, MOUNT and GRAPH can also be changed live in the admin panel (js/admin.js);
-// its "Werte kopieren" button prints them in this format.
+// Alle Zahlen, die NICHT aus den GLAMOS Dateien kommen, stehen hier, jede mit Quelle.
+// Wenn der offizielle GLAMOS Bericht 2026 erscheint: Werte hier abgleichen (offene Frage im Konzept).
 
-// All data comes from the GLAMOS files in data/GLAMOS (read as they are).
-export const FILES = {
-  list: 'data/GLAMOS/glacier_list.csv',      // glaciers, LV95 position, area, available data
-  length: 'data/GLAMOS/lengthchange.csv',    // yearly length change at the tongue
-  volume: 'data/GLAMOS/volumechange.csv',    // geodetic volume change between surveys
-  map: 'assets/map_switzerland.svg',         // stylised outline of Switzerland
+export const TICKER = {
+  // Verlust seit 2000 am Stichtag: 75.1 km³ (2000) − 45.1 km³ (Ende 2025) = 30 km³, plus rund 2.5 km³ im Jahr 2026
+  startLossM3: 32.5e9,
+  startDate: '2026-09-30T23:59:59+02:00',
+  // 2.5 Mrd. m³ / 31.5 Mio. s ≈ 79 m³/s (Jahresmittel, Hochrechnung, kein Messwert)
+  rateM3PerSecond: 79,
+  // Juli–September 2026: rund 2200 Mrd. Liter Schmelzwasser ≈ 277 m³/s
+  summerRateM3PerSecond: 277,
+  sources: [
+    { label: 'GLAMOS Zahlen 2025 (AFP)', labelEn: 'GLAMOS figures 2025 (AFP)', url: 'https://www.spacedaily.com/reports/Swiss_glaciers_shrank_by_a_quarter_in_past_decade_study_999.html' },
+    { label: 'GLAMOS 2026 (Südostschweiz)', url: 'https://www.suedostschweiz.ch/schweiz-und-welt/hitzesommer-wieder-verheerendes-jahr-fuer-alpengletscher-2-2181453' },
+    { label: 'Uni Freiburg, Gletscherjahr 2026', labelEn: 'University of Fribourg, glacier year 2026', url: 'https://www.unifr.ch/unicom/de/news-events/news/35266/die-schweizer-gletscher-verlieren-weitere-funf-prozent-ihres-volumens' },
+  ],
 };
 
-// The outline in the SVG is stylised, not georeferenced. Its bounding box is
-// stretched onto Switzerland's extent in LV95 (EPSG:2056) so the glacier
-// points (LV95 metres) land on it. Values: swisstopo national boundary extent.
-export const LV95_EXTENT = { e0: 2485410, e1: 2833858, n0: 1075269, n1: 1295934 };
+// Referenzobjekte für den Eiswürfel, in Metern. w = Breite im Bild, h = Höhe für den Vergleich,
+// show = ab welcher Würfelkante (m) das Objekt einblendet. Masse gerundet, Fussballfeld nach FIFA 105 × 68 m.
+export const REFERENCES = [
+  { key: 'person', label: 'Mensch', labelEn: 'Person', w: 0.6, h: 1.75, show: 0, phrase: 'höher als ein Mensch', phraseEn: 'taller than a person' },
+  { key: 'car', label: 'Auto', labelEn: 'Car', w: 4.5, h: 1.5, show: 0, phrase: 'höher als ein Auto', phraseEn: 'taller than a car' },
+  { key: 'bus', label: 'Bus', labelEn: 'Bus', w: 12, h: 3.2, show: 2.5, phrase: 'höher als ein Bus', phraseEn: 'taller than a bus' },
+  { key: 'house', label: 'Einfamilienhaus', labelEn: 'Detached house', w: 10, h: 9, show: 5.5, phrase: 'höher als ein Einfamilienhaus', phraseEn: 'taller than a detached house' },
+  { key: 'block', label: 'Wohnblock, 5 Stockwerke', labelEn: 'Apartment block, 5 storeys', w: 22, h: 16, show: 9, phrase: 'höher als ein fünfstöckiger Wohnblock', phraseEn: 'taller than a five-storey apartment block' },
+  { key: 'field', label: 'Fussballfeld', labelEn: 'Football pitch', w: 105, h: 0.4, show: 18, phrase: null },
+  { key: 'tower', label: 'Prime Tower', labelEn: 'Prime Tower', w: 38, h: 126, show: 55, phrase: 'höher als der Prime Tower in Zürich (126\u00a0m)', phraseEn: 'taller than the Prime Tower in Zurich (126\u00a0m)' },
+  { key: 'dam', label: 'Staumauer Grande Dixence', labelEn: 'Grande Dixence dam', w: 935, h: 285, show: 130, phrase: 'höher als die Staumauer der Grande Dixence (285\u00a0m)', phraseEn: 'taller than the Grande Dixence dam (285\u00a0m)' },
+];
 
-// World units (three.js). The map lies on the ground plane (x = east, -z = north).
-export const MAP_WIDTH = 10;
-
-export const MAP = {
-  gridKm: 5,          // spacing of the background dot grid (km)
-  gridDot: 0.12,      // grid dot radius, as a share of the spacing
-  showDots: false,    // extra dot at the foot of each glacier triangle
-  dotR: 0.04,         // that dot's radius
+// Vergleichsgrössen für den Text in Kapitel 2, in m³ (gleiche Objekte wie in der Grafik)
+export const VOLUMES = {
+  car: 12,            // Quader 4.5 × 1.8 × 1.5 m (Konzept)
+  bus: 100,           // grob gerechnet: 12 × 2.55 × 3.2 m
+  house: 600,         // grob gerechnet: Einfamilienhaus mit Satteldach, 10 × 8 m Grundfläche
+  block: 4200,        // grob gerechnet: 22 × 12 × 16 m
+  fieldArea: 105 * 68, // m², Fussballfeld
+  towerHeight: 126,   // m, Prime Tower
+  damConcrete: 6e6,   // Beton in der Staumauer Grande Dixence
+  lake: 400e6,        // Speichervolumen Lac des Dix
 };
 
-// Glacier triangles: one per glacier, height from its area (km²)
-// standScale: size once the map is tilted into the baseplate (share of the map size),
-// so standing triangles don't crowd the graph
-export const MOUNT = { base: 0.26, hMin: 0.14, hMax: 0.46, areaMax: 80, standScale: 0.5 };
+export const SCALE_SOURCES = [
+  { label: 'Grande Dixence, technische Broschüre', labelEn: 'Grande Dixence, technical brochure (in German)', url: 'https://grande-dixence.ch/files/GD_Brochure_technique_A5_DE_BD.pdf' },
+  { label: 'Historisches Lexikon, Grande Dixence', labelEn: 'Historical Dictionary of Switzerland, Grande Dixence (in German)', url: 'https://hls-dhs-dss.ch/de/articles/041946/' },
+];
 
-// Graphs
-export const GRAPH = {
-  lift: 0.45,         // the graph floats this high above the map (x-axis readable above the triangles)
-  height: 3.2,        // world height of the time axis
-  width: 1.1,         // half width of the widest plate (length)
-  depth: 1.6,         // depth of the deepest plate (volume), reaching back
-  edge: 0.007,        // plate edge thickness
-  yearFrom: 1845,     // shared time axis, so heights compare across glaciers
-  yearTo: 2025,
-  step: 5,            // a plate every 5 years (plus first and last measurement)
-  tickYears: [1850, 1900, 1950, 2000],
-  joinDays: 400,      // length surveys this close count as continuous
-};
+// Zeitstufen für Kapitel 2 (Sekunden). Der Scroll läuft logarithmisch durch diese Spanne.
+export const SCALE_SPAN = { from: 1, to: 365.25 * 24 * 3600 };
 
-// Comparing: how many glaciers at once (two share one axis, more stand in a row)
-export const MAX_COMPARE = 4;
+export const GLACIER_ORDER = ['aletsch', 'clariden', 'gries', 'griessfirn'];
 
-// Camera
-export const FOV = 30;
-export const DETAIL_POLAR = 72 * Math.PI / 180;   // 0 = straight down, 90° = eye level
-
-// Timing (ms). Set to 0 automatically with prefers-reduced-motion.
-export const TIMING = { tilt: 1400, grow: 1800, depth: 700, close: 1100, shrink: 450 };
-
-// Pointer
-export const HOVER_PX = 18;   // how close (px) the pointer must be to a glacier
+// Was der Chat-Server ist. Leer = gleiche Herkunft wie die Seite (node server.js).
+export const CHAT_ENDPOINT = '/api/chat';
