@@ -8,7 +8,7 @@
 
 import { EN } from './en.js';
 
-const STORE = 'gletscherli-lang';
+const STORE = 'zwei-gletscher-lang';
 const LANGS = ['de', 'en'];
 
 function initialLang() {
@@ -31,13 +31,6 @@ export const L = (de, en) => (lang === 'en' ? en : de);
 /** fn wird nach jedem Sprachwechsel aufgerufen */
 export function onLang(fn) { listeners.push(fn); }
 
-// Gletschernamen aus den Daten, auf Englisch
-const NAMES_EN = {
-  'Grosser Aletschgletscher': 'Great Aletsch Glacier',
-  Griesgletscher: 'Gries Glacier',
-  Silvrettagletscher: 'Silvretta Glacier',
-};
-export const glacierName = (name) => L(name, NAMES_EN[name] || name);
 
 // ---------- Feste Texte aus index.html
 const original = new Map(); // Element -> deutsches Original

@@ -3,255 +3,461 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-i18n="meta.title">Gletscherli: Seit du hier bist, schmilzt Eis</title>
-  <meta name="description" data-i18n-attr="content:meta.description" content="Wie viel Eis die Schweizer Gletscher verlieren, während du diese Seite liest. Erzählt mit den Messdaten von GLAMOS.">
+  <title>Zwei Gletscher, ein Klima</title>
+  <meta name="description" content="Der Aletsch und der Pizol erzählen ihre eigenen GLAMOS-Messdaten: dasselbe Klima, zwei völlig verschiedene Reaktionen.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='9' width='14' height='14' fill='%231A47AA'/%3E%3Crect x='20' y='16' width='7' height='7' fill='%23ED5217'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500&family=Young+Serif&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
-  <script>document.documentElement.classList.add('js');</script>
+  <script>document.documentElement.classList.add('js')</script>
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
-
-  <!-- Wasser-Verzerrung für den Ticker -->
-  <svg class="defs" aria-hidden="true" focusable="false">
-    <filter id="ripple" x="-5%" y="-20%" width="110%" height="140%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.06" numOctaves="2" seed="4" result="noise" />
-      <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" xChannelSelector="R" yChannelSelector="G" />
-    </filter>
-  </svg>
+  <a class="skip" href="#main" data-i18n="skip">Zum Inhalt</a>
 
   <header class="nav">
     <div class="container nav-in">
-      <a class="wordmark" href="#top" data-i18n-attr="aria-label:nav.home" aria-label="Gletscherli, zum Anfang">Gletscherli</a>
-      <nav data-i18n-attr="aria-label:nav.chapters" aria-label="Kapitel">
-        <ul class="nav-links">
-          <li><a href="#scale" data-i18n="nav.scale">Massstab</a></li>
-          <li><a href="#curve" data-i18n="nav.curve">Hundert Jahre</a></li>
-          <li><a href="#four" data-i18n="nav.four">Vier Gletscher</a></li>
-        </ul>
+      <a class="wordmark" href="#top"><span class="mark mark--a" aria-hidden="true"></span><span class="mark mark--p" aria-hidden="true"></span><span data-i18n="wordmark">Zwei Gletscher</span></a>
+      <nav aria-label="Kapitel" data-i18n-attr="aria-label:navLabel">
+        <ol class="nav-links">
+          <li><a href="#einstieg"><span class="num">01</span> <span data-i18n="nav1">Einstieg</span></a></li>
+          <li><a href="#messreihe"><span class="num">02</span> <span data-i18n="nav2">Messreihe</span></a></li>
+          <li><a href="#auffaelligkeiten"><span class="num">03</span> <span data-i18n="nav3">Auffälligkeiten</span></a></li>
+          <li><a href="#vergleich"><span class="num">04</span> <span data-i18n="nav4">Vergleich</span></a></li>
+          <li><a href="#ausblick"><span class="num">05</span> <span data-i18n="nav5">Ausblick</span></a></li>
+          <li><a href="#gespraech"><span class="num">06</span> <span data-i18n="nav6">Gespräch</span></a></li>
+        </ol>
       </nav>
-      <div class="nav-end">
-        <div class="lang" role="group" data-i18n-attr="aria-label:nav.lang" aria-label="Sprache">
-          <button type="button" data-lang="de" lang="de" aria-label="Deutsch" aria-pressed="true">DE</button>
-          <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
-        </div>
-        <a class="btn btn--secondary btn--nav" href="#talk" data-i18n="nav.ask">Gletscher fragen</a>
+      <div class="lang" role="group" aria-label="Sprache" data-i18n-attr="aria-label:langLabel">
+        <button type="button" data-lang="de" aria-pressed="true">DE</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
       </div>
     </div>
   </header>
 
   <main id="main">
 
-    <!-- 1 Hero: die Zahl im Schmelzwasser -->
+    <!-- 01 · Einstieg -->
     <section id="top" class="hero" aria-labelledby="hero-title">
-      <figure class="ticker" data-ticker aria-labelledby="hero-title">
-        <p class="ticker-dry" data-digits aria-hidden="true"></p>
-        <div class="ticker-below" aria-hidden="true"><p class="ticker-wet" data-digits-wet></p></div>
-        <div class="ticker-glass" aria-hidden="true"></div>
-        <svg class="ticker-line" aria-hidden="true"><path /></svg>
-        <p class="visually-hidden" data-ticker-text></p>
+      <figure class="hero-photo">
+        <img src="assets/photos/aletsch-lang.jpg" width="2400" height="1600" fetchpriority="high" alt="Der Grosse Aletschgletscher an einem hellen Tag: ein breiter Eisstrom zwischen Bergen, vorne Felsen und Gras." data-i18n-attr="alt:heroAlt">
+        <figcaption><span data-i18n="heroCaption">Grosser Aletschgletscher, Fieschertal</span></figcaption>
       </figure>
-      <div class="container">
-        <p class="ticker-unit" data-i18n="hero.unit">Kubikmeter</p>
-
-        <div class="hero-grid">
-          <div class="hero-text">
-            <h1 id="hero-title" data-i18n="hero.title">So viel Eis ist seit 2000 geschmolzen.</h1>
-            <p class="lead" data-i18n="hero.lead">Hochgerechnet aus den Messungen. Jede Sekunde kommen rund 79&nbsp;m³ dazu.</p>
-            <div class="actions">
-              <a class="btn btn--primary" href="#talk" data-i18n="hero.cta">Mit einem Gletscher sprechen</a>
-            </div>
-          </div>
-          <figure class="hero-cube">
-            <svg class="diagram" data-scene="live" role="img" data-i18n-attr="aria-label:hero.cube" aria-label="Grössenvergleich: das Eis, das seit deinem Besuch geschmolzen ist, als Würfel neben einem Auto und einem Menschen."></svg>
-            <figcaption data-scene-caption><span data-i18n="visit.pre">Seit du hier bist:</span> <strong data-visit>0</strong>&nbsp;<span data-i18n="visit.post">m³ Eis.</span><span data-cars></span></figcaption>
-            <details class="read">
-              <summary data-i18n="hero.source.q">Woher kommt diese Zahl?</summary>
-              <div class="read-body">
-                <p data-i18n="hero.source.p1">Ende 2025 lagen in den Schweizer Gletschern noch 45.1&nbsp;km³ Eis, 30&nbsp;km³ weniger als im Jahr 2000. 2026 kamen rund 2.5&nbsp;km³ dazu. Verteilt aufs Jahr sind das rund 79&nbsp;m³ pro Sekunde.</p>
-                <p data-i18n="hero.source.p2">Eine Hochrechnung, kein Messwert: Im Sommer schmilzt viel mehr, im Winter fast nichts.</p>
-                <label class="switch">
-                  <input type="checkbox" data-summer>
-                  <span data-i18n="hero.summer">Sommerrate zeigen (Juli bis September 2026, rund 277&nbsp;m³/s)</span>
-                </label>
-                <ul class="sources" data-ticker-sources></ul>
-              </div>
-            </details>
-          </figure>
+      <div class="container hero-grid">
+        <p class="hero-figure" aria-describedby="hero-lead"><span class="num">66</span><span class="unit">m</span></p>
+        <div class="hero-text">
+          <h1 id="hero-title" data-i18n="heroTitle">Zwei Gletscher, ein Klima</h1>
+          <p id="hero-lead" class="lead" data-i18n="heroLead">So viel dünner ist der Grosse Aletschgletscher seit 1927 geworden, im Mittel über seine ganze Fläche.</p>
         </div>
       </div>
     </section>
 
-    <!-- 2 Massstab -->
-    <section id="scale" class="chapter chapter-scale" aria-labelledby="scale-title">
-      <div class="stage">
-        <div class="container stage-grid">
-          <div class="stage-text">
-            <h2 id="scale-title" data-i18n="scale.title">Aus einer Sekunde wird ein Jahr.</h2>
-            <p class="readout" data-scale-readout aria-live="polite"></p>
-            <details class="read">
-              <summary data-i18n="scale.q">Wie gross sind die Objekte?</summary>
-              <div class="read-body">
-                <p data-i18n="scale.p1">Grob gerechnet: Auto 12&nbsp;m³, Bus 100&nbsp;m³, Einfamilienhaus 600&nbsp;m³, Wohnblock 4200&nbsp;m³. Fussballfeld 105 mal 68&nbsp;m, Prime Tower 126&nbsp;m hoch.</p>
-                <p data-i18n="scale.p2">Staumauer Grande Dixence: 6&nbsp;Millionen&nbsp;m³ Beton, der Stausee dahinter fasst 400&nbsp;Millionen&nbsp;m³.</p>
-                <ul class="sources" data-scale-sources></ul>
-              </div>
-            </details>
-          </div>
-          <figure class="scene-scale">
-            <svg class="diagram" data-scene="scroll" role="img" data-i18n-attr="aria-label:scale.alt" aria-label="Grössenvergleich im Massstab: Eiswürfel neben Mensch, Auto, Bus, Haus, Wohnblock, Fussballfeld, Prime Tower und Staumauer Grande Dixence."></svg>
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3 Die Kurve -->
-    <section id="curve" class="chapter chapter-curve" aria-labelledby="curve-title">
-      <div class="stage">
-        <div class="container stage-grid">
-          <div class="stage-text">
-            <h2 id="curve-title" data-i18n="curve.title">Hundert Jahre Buchhaltung.</h2>
-            <ol class="steps" data-curve-steps></ol>
-            <details class="read">
-              <summary data-i18n="curve.q">Was zeigt die Kurve?</summary>
-              <div class="read-body" data-curve-read></div>
-            </details>
-          </div>
-          <figure class="chart" data-curve>
-            <svg class="diagram" role="img" data-i18n-attr="aria-label:curve.alt" aria-label="Linie: aufsummierte Massenbilanz von Aletsch, Clariden und Silvretta, 1914 bis 2025."></svg>
-            <div class="tooltip" role="status" hidden></div>
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4 Jedes Jahr ein Balken -->
-    <section id="years" class="section" aria-labelledby="years-title">
-      <div class="container">
-        <div class="head-split">
-          <h2 id="years-title" data-years-title data-i18n="years.title">Das letzte Plusjahr war 2001.</h2>
-          <p class="lead" data-i18n="years.lead">Jeder Balken ist ein Jahr. Nach oben hat das Eis zugenommen, nach unten abgenommen.</p>
-        </div>
-        <figure class="bars" data-bars>
-          <svg class="diagram" role="img" data-i18n-attr="aria-label:years.alt" aria-label="Balken: jährliche Massenbilanz 1915 bis 2025, Mittel von Aletsch, Clariden und Silvretta."></svg>
-          <div class="tooltip" role="status" hidden></div>
-          <figcaption class="legend"><span class="key key-plus" data-i18n="legend.plus">Jahr mit Zuwachs</span><span class="key key-minus" data-i18n="legend.minus">Jahr mit Verlust</span><span class="key key-record" data-i18n="legend.record">Die vier schlimmsten Jahre</span><span data-i18n="legend.decade">Unter jedem Jahrzehnt: Jahre mit Zuwachs</span></figcaption>
+    <section id="einstieg" class="section intro" aria-labelledby="intro-title">
+      <div class="container hero-pizol">
+        <p class="hero-pizol-text" data-i18n="heroPizol">Der Pizolgletscher hat seit 1961 86 Prozent seiner Fläche verloren. 1961 war er so gross wie rund 36 Fussballfelder, 2022 noch wie fünf.</p>
+        <figure class="pizol-area" aria-labelledby="pizol-area-cap">
+          <div class="pa-frame"><div class="pa-now"></div><p class="pa-year pa-year--then num">1961</p><p class="pa-year pa-year--now num">2022</p></div>
+          <figcaption id="pizol-area-cap" class="small" data-i18n="heroPizolCap">Pizolgletscher, Fläche laut Vermessung 1961 (0.259 km², gestrichelt) und 2022 (0.035 km², gefüllt), im richtigen Verhältnis (GLAMOS).</figcaption>
         </figure>
       </div>
-    </section>
-
-    <!-- 5 Winter und Sommer -->
-    <section id="seasons" class="section section-seasons" aria-labelledby="seasons-title">
-      <div class="container seasons" data-seasons>
-        <div class="seasons-head">
-          <h2 id="seasons-title" data-i18n="seasons.title">Der Winter ist nicht schuld.</h2>
-          <p class="lead" data-i18n="seasons.lead">Es schneit so viel wie vor hundert Jahren. Aber der Sommer nimmt mehr.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 6 Schneegrenze -->
-    <section id="snowline" class="section" aria-labelledby="snowline-title">
-      <div class="container snowline" data-snowline>
-        <div class="snowline-text">
-          <h2 id="snowline-title" data-i18n="snow.title">Die Schneegrenze klettert.</h2>
-          <p class="lead" data-i18n="snow.lead">Nur oberhalb dieser Linie übersteht Schnee den Sommer und wird zu neuem Eis.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 7 Aletsch-Zunge -->
-    <section id="tongue" class="section section-band" aria-labelledby="tongue-title">
-      <div class="container" data-tongue>
-        <div class="head-split">
-          <h2 id="tongue-title" data-i18n="tongue.title">Die Zunge zieht sich zurück.</h2>
-          <p class="lead" data-i18n="tongue.lead">Das untere Ende des Grossen Aletschgletschers, gemessen seit 1870.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 8 Vier Gletscher -->
-    <section id="four" class="section" aria-labelledby="four-title">
       <div class="container">
-        <div class="head-split">
-          <h2 id="four-title" data-i18n="four.title">Vier Gletscher, vier Schicksale.</h2>
-          <p class="lead" data-i18n="four.lead">Gleiche Achsen, gleicher Massstab. Der Unterschied ist echt.</p>
+        <header class="ch-head">
+          <p class="ch-num num">01</p>
+          <h2 id="intro-title" data-i18n="introTitle">Zwei Gletscher stellen sich vor</h2>
+          <p class="lead ch-lead" data-i18n="introLead">Beide werden seit über hundert Jahren gemessen. Sie erzählen dir selbst, was in ihren Daten steht.</p>
+        </header>
+        <div class="intro-grid">
+          <article class="profile profile--aletsch" aria-labelledby="pa-name">
+            <blockquote class="voice voice--aletsch">
+              <p class="voice-name">Aletsch</p>
+              <p data-i18n="introAletsch">Grüss dich. Ich bin der Aletsch, der grösste Gletscher der Alpen: 75.8 Quadratkilometer, von 1’646 bis 4’113 Meter über Meer. Das Eis, das ich seit 1927 verloren habe, würde einen Würfel mit 1.8 Kilometern Kantenlänge füllen. Ich bin langsam. Das wirst du gleich sehen.</p>
+            </blockquote>
+            <h3 id="pa-name" class="profile-name">Grosser Aletschgletscher <span class="profile-role" data-i18n="roleAletsch">der Archivar</span></h3>
+            <dl class="facts">
+              <div><dt data-i18n="fCanton">Lage</dt><dd data-i18n="fAletschCanton">Kanton Wallis, Berner Alpen</dd></div>
+              <div><dt data-i18n="fHeight">Höhe</dt><dd class="num">1’646 bis 4’113 m ü. M. (2025)</dd></div>
+              <div><dt data-i18n="fArea">Fläche</dt><dd class="num" data-i18n="fAletschArea">75.8 km² (2023), 1927: 92.1 km²</dd></div>
+              <div><dt data-i18n="fSince">Messbeginn</dt><dd data-i18n="fAletschSince">Länge seit 1870, Massenbilanz seit 1914/15, Volumen seit 1927</dd></div>
+            </dl>
+          </article>
+          <article class="profile profile--pizol" aria-labelledby="pp-name">
+            <blockquote class="voice voice--pizol">
+              <p class="voice-name">Pizol</p>
+              <p data-i18n="introPizol">Und ich bin der Pizol. St. Galler Oberland, zuletzt 2’646 bis 2’729 Meter. Ich bin ungefähr viertausendmal kleiner als er. Dafür schnell. Leider auch im Verschwinden.</p>
+            </blockquote>
+            <h3 id="pp-name" class="profile-name">Pizolgletscher <span class="profile-role" data-i18n="rolePizol">der Seismograf</span></h3>
+            <dl class="facts">
+              <div><dt data-i18n="fCanton">Lage</dt><dd data-i18n="fPizolCanton">Kanton St. Gallen</dd></div>
+              <div><dt data-i18n="fHeight">Höhe</dt><dd class="num">2’646 bis 2’729 m ü. M. (2021)</dd></div>
+              <div><dt data-i18n="fArea">Fläche</dt><dd class="num" data-i18n="fPizolArea">0.014 km² (Gletscherliste 2022), 1961: 0.26 km²</dd></div>
+              <div><dt data-i18n="fSince">Messbeginn</dt><dd data-i18n="fPizolSince">Länge seit 1893/94, Massenbilanz 2007 bis 2021, Volumen 1961 bis 2022</dd></div>
+            </dl>
+          </article>
         </div>
-        <ul class="cards" data-cards></ul>
       </div>
     </section>
 
-    <!-- 9 Sprich mit ihnen -->
-    <section id="talk" class="section section-talk grained" aria-labelledby="talk-title">
-      <div class="container talk">
-        <div class="talk-head">
-          <h2 id="talk-title" data-i18n="talk.title">Frag sie selbst.</h2>
-          <p class="lead" data-i18n="talk.lead">Jeder Gletscher antwortet in der Ich-Form und kennt nur seine eigenen Messwerte.</p>
+    <!-- 02 · Die lange Messreihe -->
+    <section id="messreihe" class="section" aria-labelledby="mr-title">
+      <div class="container">
+        <header class="ch-head">
+          <p class="ch-num num">02</p>
+          <h2 id="mr-title" data-i18n="mrTitle">Die lange Messreihe</h2>
+          <p class="lead ch-lead" data-i18n="mrLead">Gletscher werden auf drei Arten vermessen. Hier steht nur so viel Methode, wie die Geschichte braucht.</p>
+        </header>
+        <dl class="method">
+          <div><dt data-i18n="mLength">Länge</dt><dd data-i18n="mLengthDd">Wie weit ist die Zunge vorgerückt oder zurückgewichen? Meist einmal im Herbst gemessen, an festen Punkten vor dem Eis.</dd></div>
+          <div><dt data-i18n="mBalance">Massenbilanz</dt><dd data-i18n="mBalanceDd">Wie viel Schnee kommt im Winter dazu, wie viel schmilzt im Sommer weg? Winter plus Sommer ergibt das Jahr. Ein Minus heisst: mehr verloren als bekommen.</dd></div>
+          <div><dt data-i18n="mVolume">Volumen</dt><dd data-i18n="mVolumeDd">Alle paar Jahre wird der ganze Gletscher aus der Luft vermessen. Daraus folgen Fläche und Dickenänderung.</dd></div>
+        </dl>
+        <div class="voices-pair">
+          <blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="mAletsch">Im Frühling graben die Messteams Schächte in meinen Schnee und wiegen ihn. Das ist meine Winterbilanz. Im Herbst lesen sie an Stangen im Eis ab, wie viel weggeschmolzen ist. Das ist meine Sommerbilanz.</p></blockquote>
+          <blockquote class="voice voice--pizol"><p class="voice-name">Pizol</p><p data-i18n="mPizol">Bei mir genau gleich. Nur kürzer: Meine Massenbilanz gibt es von 2007 bis 2021. Meine Länge messen sie dafür seit 1894.</p></blockquote>
         </div>
-        <ul class="talk-list" data-talk-list></ul>
+      </div>
+
+      <!-- Szene: Länge -->
+      <div class="scene" data-scene="length">
+        <div class="scene-stage" aria-hidden="false">
+          <figure class="stage-fig">
+            <figcaption class="stage-cap">
+              <span class="stage-title" data-i18n="lenTitle">Jede Messung der Gletscherzunge ein Quadrat</span>
+              <span class="legend">
+                <span class="key"><i class="sw sw--fill-a"></i><i class="sw sw--fill-p"></i><span data-i18n="lenKeyBack">zurückgegangen</span></span>
+                <span class="key"><i class="sw sw--hollow"></i><span data-i18n="lenKeyFwd">vorgestossen</span></span>
+                <span class="key"><i class="sw sw--zero"></i><span data-i18n="lenKeyZero">unverändert</span></span>
+              </span>
+            </figcaption>
+            <div class="grid-block">
+              <p class="grid-label"><span class="mark mark--a"></span><span>Aletsch</span> <span class="grid-sub num" data-len-sum="aletsch"></span></p>
+              <svg class="units" data-grid="len-aletsch" role="img"></svg>
+            </div>
+            <div class="grid-block">
+              <p class="grid-label"><span class="mark mark--p"></span><span>Pizol</span> <span class="grid-sub num" data-len-sum="pizol"></span></p>
+              <svg class="units" data-grid="len-pizol" role="img"></svg>
+            </div>
+          </figure>
+        </div>
+        <div class="scene-text">
+          <div class="step" data-step="0"><p data-i18n="len0">Seit 1894 hat sich die Zunge des Aletsch um 3.2 Kilometer zurückgezogen, die des Pizol um rund 500 Meter. Aufschlussreicher als die Distanz ist der Weg dorthin.</p></div>
+          <div class="step" data-step="1"><blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="len1">Schau dir meine Quadrate an. 133 Mal wurde meine Zunge gemessen, 132 Mal war sie kürzer als im Jahr davor.</p></blockquote></div>
+          <div class="step" data-step="2"><blockquote class="voice voice--pizol"><p class="voice-name">Pizol</p><p data-i18n="len2">Und meine zappeln. 37 Mal bin ich vorgestossen. 1947 minus 74 Meter, 1948 plus 53, 1949 minus 80. Ich reagiere halt.</p></blockquote></div>
+          <div class="step" data-step="3"><p data-i18n="len3">Hervorgehoben: alle Messungen, bei denen die Zunge länger wurde. Beim Pizol sind es 37, beim Aletsch eine einzige, 2019. Dazu später mehr.</p>
+            <p class="step-actions"><button type="button" class="link-btn" data-bg="1948" data-i18n="bgOpen">Hintergrund: 1948</button></p></div>
+        </div>
+      </div>
+
+      <!-- Szene: Massenbilanz und Schneegrenze -->
+      <div class="scene" data-scene="balance">
+        <div class="scene-stage">
+          <figure class="stage-fig">
+            <figcaption class="stage-cap">
+              <span class="stage-title" data-balance-title data-i18n="balTitle">Massenbilanz: ein Quadrat pro Jahr</span>
+              <span class="legend" data-legend="balance"></span>
+            </figcaption>
+            <div class="layer" data-layer="grid">
+              <svg class="units units--decades" data-grid="decades" role="img"></svg>
+            </div>
+            <div class="layer" data-layer="periods" hidden>
+              <svg class="periods" data-chart="periods" role="img"></svg>
+            </div>
+          </figure>
+        </div>
+        <div class="scene-text">
+          <div class="step" data-step="0"><p data-i18n="bal0">Die Massenbilanz des Aletsch reicht lückenlos bis 1915 zurück, das ist die längste Reihe der Schweiz. Eine Zeile ist ein Jahrzehnt. Je dunkler ein Quadrat, desto mehr hat er in jenem Jahr verloren.</p></div>
+          <div class="step" data-step="1"><p data-i18n="bal1a">In 18 von 111 Jahren hat er mehr Schnee bekommen, als geschmolzen ist. Diese Jahre sind hohl.</p><blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="bal1">In den 1910er Jahren waren vier von fünf Jahren im Plus. In den Siebzigern und Achtzigern noch sieben. Seit 1990: keines mehr.</p></blockquote></div>
+          <div class="step" data-step="2"><p data-i18n="bal2">Über 30 Jahre gemittelt hat sich der Winter kaum verändert. Der Sommer schon.</p></div>
+          <div class="step" data-step="3"><blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="bal3">Ich bekomme heute im Mittel sogar ein wenig mehr Schnee als vor hundert Jahren. Aber im Sommer schmilzt 61 Prozent mehr weg. Am Winter liegt es nicht.</p></blockquote></div>
+          <div class="step" data-step="4"><blockquote class="voice voice--pizol"><p class="voice-name">Pizol</p><p data-i18n="bal4">Ich kann da nur fünfzehn Jahre mitreden, rechts neben ihm. In keinem davon war ich im Plus. Kein einziges. Und ab 2022 hat mich niemand mehr gewogen.</p></blockquote></div>
+          <div class="step" data-step="5"><p data-i18n="bal5">Am Ende des Sommers gibt es auf jedem Gletscher eine Linie: Darüber liegt noch Schnee vom letzten Winter, darunter blankes Eis. Nur oberhalb dieser Schneegrenze kann neues Eis entstehen. Jetzt zeigen die Quadrate: Lag die Schneegrenze über dem höchsten Punkt des Gletschers?</p></div>
+          <div class="step" data-step="6"><blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="bal6">Bei mir nie. Meine Schneegrenze lag 1915 bis 1944 im Mittel auf 2’932 Metern, in den letzten dreissig Jahren auf 3’083. Ich reiche bis über 4’000 Meter. Oben habe ich noch Platz.</p></blockquote></div>
+          <div class="step" data-step="7"><blockquote class="voice voice--pizol"><p class="voice-name">Pizol</p><p data-i18n="bal7">Ich nicht. In elf von fünfzehn Jahren lag die Schneegrenze über meinem Gipfel. Dann hatte ich im Herbst keinen Quadratmeter Altschnee mehr.</p></blockquote>
+            <p class="step-actions"><button type="button" class="link-btn" data-bg="2011" data-i18n="bgOpen2011">Hintergrund: 2011</button></p></div>
+        </div>
+      </div>
+      <div class="container">
+        <details class="table-view">
+          <summary data-i18n="tableBalance">Massenbilanz und Länge als Tabelle</summary>
+          <div data-table="balance"></div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 03 · Auffälligkeiten -->
+    <section id="auffaelligkeiten" class="section" aria-labelledby="au-title">
+      <div class="container">
+        <header class="ch-head">
+          <p class="ch-num num">03</p>
+          <h2 id="au-title" data-i18n="auTitle">Auffälligkeiten</h2>
+          <p class="lead ch-lead" data-i18n="auLead">Die Jahre, die in den Daten herausstechen. Zu jedem gibt es einen Hintergrund, und du kannst die Gletscher direkt dazu fragen.</p>
+        </header>
+      </div>
+      <div class="scene scene--events" data-scene="events">
+        <div class="scene-stage">
+          <figure class="stage-fig">
+            <figcaption class="stage-cap">
+              <span class="stage-title" data-i18n="evTitle">Massenbilanz, ein Quadrat pro Jahr</span>
+              <span class="legend" data-legend="events"></span>
+            </figcaption>
+            <svg class="units units--decades" data-grid="events" role="img"></svg>
+          </figure>
+        </div>
+        <div class="scene-text">
+          <article class="step event" data-step="0">
+            <p class="event-year num">1921</p>
+            <h3 data-i18n="e1921t">Der Winter, der fehlte</h3>
+            <p data-i18n="e1921n">1921 bekam der Aletsch so wenig Schnee wie in keinem anderen gemessenen Jahr: 261 Millimeter. Das Jahr endete mit −2’170 Millimetern. 96 Jahre lang blieb das sein Rekordverlust.</p>
+            <blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="e1921v">Damals war es nicht die Hitze. Es war der fehlende Schnee. Das ist bis heute mein Jahr mit dem wenigsten Winter.</p></blockquote>
+            <p class="event-actions"><button type="button" class="link-btn" data-bg="1921" data-i18n="bg">Hintergrund</button><button type="button" class="btn" data-ask='{"glacier":"aletsch","series":"massenbilanz","year":1921}' data-q="Was war 1921 los?" data-i18n-attr="data-q:q1921" data-i18n="ask">Frag nach</button></p>
+          </article>
+          <article class="step event" data-step="1">
+            <p class="event-year num">1960 bis 1999</p>
+            <h3 data-i18n="e60t">Der Kleine stösst vor</h3>
+            <p data-i18n="e60n">Zwischen 1960 und 1999 stiess der Pizol zwölfmal vor, einmal um 161 Meter in zwei Jahren (1964 bis 1966). Der Aletsch hatte in dieser Zeit neun Jahre mit positiver Massenbilanz, hier hervorgehoben. Seine Zunge ging trotzdem in jeder einzelnen Messung zurück.</p>
+            <blockquote class="voice voice--pizol"><p class="voice-name">Pizol</p><p data-i18n="e60p">Meine Massenbilanz hat damals noch niemand gemessen. Aber beim Aletsch sieht man: In diesen Jahrzehnten schmolz im Sommer weniger. Mir hat das gereicht, und zack, ich wurde länger.</p></blockquote>
+            <blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="e60a">1965 hatte ich plus 801 Millimeter. Meine Zunge: minus 63 Meter. Was oben dazukommt, braucht sehr lange, bis es unten ankommt. So erkläre ich es mir jedenfalls.</p></blockquote>
+            <p class="event-actions"><button type="button" class="link-btn" data-bg="1960er" data-i18n="bg">Hintergrund</button><button type="button" class="btn" data-ask='{"glacier":"pizol","series":"laenge","year":1966}' data-q="Warum bist du in den 60ern gewachsen?" data-i18n-attr="data-q:q1960" data-i18n="ask">Frag nach</button></p>
+          </article>
+          <article class="step event" data-step="2">
+            <p class="event-year num">1987</p>
+            <h3 data-i18n="e1987t">Das letzte Plus</h3>
+            <p data-i18n="e1987n">1987 war das letzte Jahr, in dem der Aletsch zulegte: plus 25 Millimeter, knapp. Seit 1988 ist jedes Jahr negativ, 38 Jahre in Folge.</p>
+            <blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="e1987v">Plus 25 Millimeter. Das sind zweieinhalb Zentimeter Wasser. Ich wusste damals nicht, dass es das letzte Mal sein würde.</p></blockquote>
+            <p class="event-actions"><button type="button" class="link-btn" data-bg="1987" data-i18n="bg">Hintergrund</button><button type="button" class="btn" data-ask='{"glacier":"aletsch","series":"massenbilanz","year":1987}' data-q="Was hat sich nach 1987 verändert?" data-i18n-attr="data-q:q1987" data-i18n="ask">Frag nach</button></p>
+          </article>
+          <article class="step event" data-step="3">
+            <p class="event-year num">2003</p>
+            <h3 data-i18n="e2003t">Der Hitzesommer</h3>
+            <p data-i18n="e2003n">Im Hitzesommer 2003 verlor der Aletsch 2’015 Millimeter, damals der zweitgrösste Verlust seit 1915. Heute steht 2003 nur noch auf Platz vier. Beide Zungen zogen sich etwa gleich weit zurück: Aletsch 28 Meter, Pizol 30 Meter.</p>
+            <blockquote class="voice voice--pizol"><p class="voice-name">Pizol</p><p data-i18n="e2003v">Gleich viel wie der Grosse. Nur dass meine 30 Meter ein ordentliches Stück von mir waren.</p></blockquote>
+            <p class="event-actions"><button type="button" class="link-btn" data-bg="2003" data-i18n="bg">Hintergrund</button><button type="button" class="btn" data-ask='{"glacier":"aletsch","series":"massenbilanz","year":2003}' data-q="Was war 2003 los?" data-i18n-attr="data-q:q2003" data-i18n="ask">Frag nach</button></p>
+          </article>
+          <article class="step event" data-step="4">
+            <p class="event-year num">2006</p>
+            <h3 data-i18n="e2006t">Der grösste Sprung</h3>
+            <p data-i18n="e2006n">2006 zog sich die Aletschzunge um 114.6 Meter zurück, so weit wie in keinem anderen gemessenen Jahr. Die Massenbilanz war schlecht, aber kein Rekord: Platz 12.</p>
+            <blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="e2006v">Meine Zunge rechnet nicht mit dem Kalender. Was 2006 abbrach, war über viele Jahre vorbereitet. Mehr kann ich aus meinen Messungen dazu nicht sagen.</p></blockquote>
+            <p class="event-actions"><button type="button" class="link-btn" data-bg="2006" data-i18n="bg">Hintergrund</button><button type="button" class="btn" data-ask='{"glacier":"aletsch","series":"laenge","year":2006}' data-q="Warum ist deine Zunge 2006 so weit zurückgegangen?" data-i18n-attr="data-q:q2006" data-i18n="ask">Frag nach</button></p>
+          </article>
+          <article class="step event" data-step="5">
+            <p class="event-year num">2009</p>
+            <h3 data-i18n="e2009t">Rekordschnee, trotzdem Verlust</h3>
+            <p data-i18n="e2009n">2009 bekam der Aletsch den meisten Winterschnee seiner ganzen Reihe: 1’987 Millimeter. Im Sommer schmolz dann fast doppelt so viel weg (−3’667 Millimeter), die zweitstärkste Schmelze überhaupt. Der Pizol verlor im selben Jahr weniger als der Aletsch.</p>
+            <blockquote class="voice voice--pizol"><p class="voice-name">Pizol</p><p data-i18n="e2009v">Ausnahmsweise war ich mal besser dran. Minus 1’313 gegen minus 1’680. Ich nehme, was ich kriegen kann.</p></blockquote>
+            <p class="event-actions"><button type="button" class="link-btn" data-bg="2009" data-i18n="bg">Hintergrund</button><button type="button" class="btn" data-ask='{"glacier":"aletsch","series":"massenbilanz","year":2009}' data-q="Wer von euch hat 2009 mehr verloren, und warum?" data-i18n-attr="data-q:q2009" data-i18n="ask">Frag nach</button></p>
+          </article>
+          <article class="step event" data-step="6">
+            <p class="event-year num">2019</p>
+            <h3 data-i18n="e2019t">Ein Plus, das keines ist</h3>
+            <p data-i18n="e2019n">In 133 Messungen ist die Aletschzunge genau einmal vorgestossen: 2019, um 5.5 Meter. Ausgerechnet in einem Jahr mit −1’708 Millimetern Massenbilanz.</p>
+            <blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="e2019v">Ich weiss nicht, warum. Meine Daten erklären es nicht. Ein Wachstum war es jedenfalls nicht, dafür habe ich in diesem Jahr zu viel verloren.</p></blockquote>
+            <p class="event-actions"><button type="button" class="link-btn" data-bg="2019" data-i18n="bg">Hintergrund</button><button type="button" class="btn" data-ask='{"glacier":"aletsch","series":"laenge","year":2019}' data-q="Wie kann deine Zunge 2019 länger geworden sein?" data-i18n-attr="data-q:q2019" data-i18n="ask">Frag nach</button></p>
+          </article>
+          <article class="step event" data-step="7">
+            <p class="event-year num">2022</p>
+            <h3 data-i18n="e2022t">Das Rekordjahr</h3>
+            <p data-i18n="e2022n">2022 verlor der Aletsch 2’866 Millimeter, so viel wie nie seit 1915. Die Sommerschmelze war Rekord, die Schneegrenze lag mit 3’545 Metern so hoch wie nie, und nur 15 Prozent seiner Fläche hatten im Herbst noch Schnee vom Winter.</p>
+            <blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="e2022a">Meine Zunge hat es erst später gezeigt: minus 17 Meter bis Juli 2022, minus 37 im Jahr darauf, minus 64 im Jahr danach. Ich bin langsam. Aber ich vergesse nichts.</p></blockquote>
+            <blockquote class="voice voice--pizol"><p class="voice-name">Pizol</p><p data-i18n="e2022p">Bei mir gibt es für 2022 keine Massenbilanz mehr. Nur noch die Zunge: minus 8.1 Meter. Dazu gleich mehr.</p></blockquote>
+            <p class="event-actions"><button type="button" class="link-btn" data-bg="2022" data-i18n="bg">Hintergrund</button><button type="button" class="btn" data-ask='{"glacier":"aletsch","series":"massenbilanz","year":2022}' data-duo="1" data-q="Was war 2022 los?" data-i18n-attr="data-q:q2022" data-i18n="askBoth">Beide fragen</button></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · Der Vergleich -->
+    <section id="vergleich" class="section" aria-labelledby="vg-title">
+      <div class="container">
+        <header class="ch-head">
+          <p class="ch-num num">04</p>
+          <h2 id="vg-title" data-i18n="vgTitle">Dasselbe Klima, zwei Reaktionen</h2>
+          <p class="lead ch-lead" data-i18n="vgLead">Von 2007 bis 2021 wurden beide Gletscher jedes Jahr gemessen. Diese fünfzehn Jahre lassen sich direkt vergleichen.</p>
+        </header>
+      </div>
+      <div class="scene" data-scene="compare">
+        <div class="scene-stage">
+          <figure class="stage-fig compare-fig">
+            <figcaption class="stage-cap">
+              <span class="stage-title" data-compare-title></span>
+              <span class="scale-toggle" role="group" aria-label="Darstellung" data-i18n-attr="aria-label:scaleLabel" data-scale-toggle>
+                <button type="button" data-scale="equal" aria-pressed="true" data-i18n="scaleEqual">Gleich gross</button>
+                <button type="button" data-scale="area" aria-pressed="false" data-i18n="scaleArea">Echte Fläche</button>
+              </span>
+            </figcaption>
+            <div class="layer cmp-squares" data-layer="squares">
+              <div class="sq-wrap"><div class="sq-box"><div class="sq sq--a" data-sq="aletsch"></div></div><p class="sq-label"><span class="mark mark--a"></span>Aletsch <span class="num" data-sq-val="aletsch"></span></p></div>
+              <div class="sq-wrap"><div class="sq-box"><div class="sq sq--p" data-sq="pizol"></div></div><p class="sq-label"><span class="mark mark--p"></span>Pizol <span class="num" data-sq-val="pizol"></span></p></div>
+            </div>
+            <div class="layer cmp-hundreds" data-layer="hundreds" hidden>
+              <div class="grid-block"><p class="grid-label"><span class="mark mark--a"></span>Aletsch <span class="grid-sub num" data-h-sum="aletsch"></span></p><svg class="units" data-grid="h-aletsch" role="img"></svg></div>
+              <div class="grid-block"><p class="grid-label"><span class="mark mark--p"></span>Pizol <span class="grid-sub num" data-h-sum="pizol"></span></p><svg class="units" data-grid="h-pizol" role="img"></svg></div>
+            </div>
+            <div class="layer" data-layer="pairs" hidden>
+              <svg class="pairs" data-chart="pairs" role="img"></svg>
+            </div>
+          </figure>
+        </div>
+        <div class="scene-text">
+          <div class="step" data-step="0"><p data-i18n="cmp0">Pro Quadratmeter verloren sie im Mittel fast gleich viel: der Aletsch 1’252 Millimeter pro Jahr, der Pizol 1’188.</p><blockquote class="voice voice--pizol"><p class="voice-name">Pizol</p><p data-i18n="cmp0v">Siehst du? Ich bin gar nicht schlechter im Gletschersein. Pro Quadratmeter.</p></blockquote></div>
+          <div class="step" data-step="1"><p data-i18n="cmp1">Gleich gross gezeichnet, sehen sie gleich aus. In echter Fläche war der Aletsch 2021 rund 4’100-mal grösser: 78 Quadratkilometer gegen 0.019. Der Pizol ist ein Punkt.</p></div>
+          <div class="step" data-step="2"><p data-i18n="cmp2">Ein Quadrat ist ein Prozent der Fläche von 2007. In denselben fünfzehn Jahren schrumpfte der Aletsch um 1.4 Prozent. Der Pizol um 77 Prozent.</p><blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="cmp2v">Für mich war das ein Rand. Für ihn war es fast alles.</p></blockquote>
+            <p class="step-actions"><button type="button" class="link-btn" data-bg="2017-2018" data-i18n="bgOpen2017">Hintergrund: 2016 bis 2019</button></p></div>
+          <div class="step" data-step="3"><p data-i18n="cmp3">Jetzt zeigt ein gefülltes Quadrat ein Prozent Fläche, auf dem im Herbst noch Schnee vom Winter lag. Nur dort kann neues Eis entstehen. Beim Aletsch waren es im Mittel 54 Prozent, beim Pizol 4. Dabei bekam der Pizol im Winter sogar mehr Schnee (+1’467 gegen +1’345 Millimeter).</p><blockquote class="voice voice--pizol"><p class="voice-name">Pizol</p><p data-i18n="cmp3v">Mehr Schnee als der Grosse. Und alles weggeschmolzen. Ich liege einfach zu tief für dieses Klima. Ich habe kein Oben mehr.</p></blockquote></div>
+          <div class="step" data-step="4"><p data-i18n="cmp4">Jahr für Jahr nebeneinander. 2014 und 2021 waren für den Aletsch milde Jahre: −386 und −183 Millimeter. Der Pizol verlor in denselben Jahren 3.2- und 3.3-mal so viel.</p><blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="cmp4v">In einem guten Jahr fülle ich oben etwas nach. Er hat kein Oben, wo er nachfüllen könnte.</p></blockquote>
+            <p class="step-actions"><button type="button" class="link-btn" data-bg="2014-2021" data-i18n="bgOpen2014">Hintergrund: 2014 und 2021</button></p></div>
+        </div>
+      </div>
+      <div class="container">
+        <div class="outro">
+          <p class="outro-text" data-i18n="cmpOutro">Der Pizol reagiert in einem Jahr. Der Aletsch in Jahrzehnten. Darum zeigt der Kleine heute deutlich, was beim Grossen erst langsam sichtbar wird. Das ist eine Deutung, keine Messung, aber alle Daten oben passen dazu.</p>
+          <div class="voices-pair">
+            <blockquote class="voice voice--pizol"><p class="voice-name">Pizol</p><p data-i18n="cmpOutroP">Ich bin der Seismograf. Er ist das Archiv.</p></blockquote>
+            <blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="cmpOutroA">Und das Archiv schreibt gerade sehr dicke Kapitel.</p></blockquote>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 · Ausblick -->
+    <section id="ausblick" class="section" aria-labelledby="ab-title">
+      <figure class="band-photo">
+        <img src="assets/photos/aletsch-bettmerhorn-ferrara.jpg" width="2400" height="1600" loading="lazy" alt="Der Grosse Aletschgletscher vom Bettmerhorn aus in der Abenddämmerung, er zieht in einem weiten Bogen durch die Berge." data-i18n-attr="alt:bandAlt">
+        <figcaption><span data-i18n="bandCaption">Grosser Aletschgletscher vom Bettmerhorn</span></figcaption>
+      </figure>
+      <div class="container">
+        <header class="ch-head">
+          <p class="ch-num num">05</p>
+          <h2 id="ab-title" data-i18n="abTitle">Ausblick und Einordnung</h2>
+          <p class="lead ch-lead" data-i18n="abLead">Was bedeuten die Daten für die Zukunft? Links steht, was gemessen ist. Rechts, was ein Modell rechnet.</p>
+        </header>
+        <div class="outlook">
+          <div class="outlook-measured">
+            <p class="col-label" data-i18n="abMeasured">Gemessen</p>
+            <p data-i18n="ab1">In den letzten 30 Jahren verlor der Aletsch im Mittel 1’228 Millimeter pro Jahr, dreimal so viel wie 1915 bis 1944. Seit 1988 hatte er kein Jahr im Plus. Seine Zunge ist seit 2000 um einen Kilometer kürzer geworden.</p>
+            <dl class="facts facts--tight">
+              <div><dt>1915 bis 1944</dt><dd class="num" data-i18n="ab1a">−418 mm pro Jahr</dd></div>
+              <div><dt>1955 bis 1984</dt><dd class="num" data-i18n="ab1b">−188 mm pro Jahr</dd></div>
+              <div><dt>1996 bis 2025</dt><dd class="num" data-i18n="ab1c">−1’228 mm pro Jahr</dd></div>
+            </dl>
+          </div>
+          <div class="outlook-model">
+            <p class="col-label col-label--model" data-i18n="abModel">Modell, keine Messung</p>
+            <p data-i18n="ab2">Eine Studie von 2019 hat den Aletsch mit den Schweizer Klimaszenarien bis 2100 durchgerechnet. Ein Quadrat ist ein Prozent seines Eisvolumens von heute.</p>
+            <div class="scenario" role="radiogroup" aria-label="Szenario" data-i18n-attr="aria-label:scenarioLabel" data-scenarios>
+              <button type="button" role="radio" aria-checked="true" data-sc="paris" data-i18n="scParis">Pariser Ziele</button>
+              <button type="button" role="radio" aria-checked="false" data-sc="mid" data-i18n="scMid">Mittlere Emissionen</button>
+              <button type="button" role="radio" aria-checked="false" data-sc="high" data-i18n="scHigh">Sehr hohe Emissionen</button>
+              <button type="button" role="radio" aria-checked="false" data-sc="now" data-i18n="scNow">Klima wie 2008 bis 2018</button>
+            </div>
+            <div class="scenario-fig">
+              <svg class="units" data-grid="scenario" role="img"></svg>
+              <p class="scenario-text" data-scenario-text aria-live="polite"></p>
+            </div>
+            <p class="small source" data-i18n="abSource">Quelle: Jouvet, G. &amp; Huss, M. (2019): Future retreat of Great Aletsch Glacier. Journal of Glaciology 65 (253), 869-872. Szenarien CH2018, Rechnung ab 2017.</p>
+          </div>
+        </div>
+        <div class="voices-pair">
+          <blockquote class="voice voice--aletsch"><p class="voice-name">Aletsch</p><p data-i18n="abAletsch">Ich lese aus diesen Rechnungen zwei Dinge. Einiges ist schon entschieden, weil meine Zunge noch auf vergangene Jahrzehnte reagiert. Und wie viel von mir bleibt, ist nicht entschieden. Zwischen 40 Prozent und fast nichts liegt eine Wahl.</p></blockquote>
+        </div>
+        <div class="pizol-status">
+          <h3 data-i18n="abPizolTitle">Der Pizol braucht kein Szenario mehr</h3>
+          <dl class="facts">
+            <div><dt data-i18n="mBalance">Massenbilanz</dt><dd data-i18n="abPizolMb">gemessen 2007 bis 2021, danach eingestellt</dd></div>
+            <div><dt data-i18n="mLength">Länge</dt><dd data-i18n="abPizolLen">weiter beobachtet, zuletzt 2024: −7.0 m</dd></div>
+            <div><dt data-i18n="mVolume">Volumen</dt><dd data-i18n="abPizolVol">letzte Vermessung Juli 2022: seit 1961 im Mittel 12.6 m dünner</dd></div>
+          </dl>
+          <p data-i18n="abPizolText">Fachleute haben 2019 entschieden, das Messprogramm auslaufen zu lassen; im selben Herbst gab es auf dem Gletscher eine öffentliche Abschiedsfeier. Das steht nicht in den Messdaten, sondern in Berichten von SRF und GLAMOS.</p>
+          <blockquote class="voice voice--pizol"><p class="voice-name">Pizol</p><p data-i18n="abPizolV">Ich gelte seit 2022 als erloschen, sagen die Fachleute. Gemessen werde ich trotzdem noch. Ich nehme das als Kompliment.</p></blockquote>
+          <p class="step-actions"><button type="button" class="link-btn" data-bg="2021-ende" data-i18n="bgOpenEnd">Hintergrund: Ende der Pizol-Messungen</button></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 · Gespräch -->
+    <section id="gespraech" class="section talk" aria-labelledby="tk-title">
+      <div class="container">
+        <header class="ch-head">
+          <p class="ch-num num">06</p>
+          <h2 id="tk-title" data-i18n="tkTitle">Frag die beiden selbst</h2>
+          <p class="lead ch-lead" data-i18n="tkLead">Du hast gesehen, was gemessen wurde. Vielleicht ist dir etwas aufgefallen, das wir nicht erklärt haben. Die beiden antworten aus ihren Messdaten. Und wenn sie etwas nicht wissen, sagen sie es.</p>
+        </header>
+        <div class="talk-grid" id="gespraech-log">
+          <div class="talk-col" data-col="aletsch">
+            <p class="talk-name"><span class="mark mark--a"></span>Aletsch <span class="profile-role" data-i18n="roleAletsch">der Archivar</span></p>
+            <ol class="log" data-log="aletsch" aria-live="polite">
+              <li class="turn turn--aletsch"><span class="who">Aletsch</span><p data-i18n="tkHelloA">Frag mich nach einem Jahr, irgendeinem seit 1915. Ich habe es aufgeschrieben.</p></li>
+            </ol>
+          </div>
+          <div class="talk-col" data-col="pizol">
+            <p class="talk-name"><span class="mark mark--p"></span>Pizol <span class="profile-role" data-i18n="rolePizol">der Seismograf</span></p>
+            <ol class="log" data-log="pizol" aria-live="polite">
+              <li class="turn turn--pizol"><span class="who">Pizol</span><p data-i18n="tkHelloP">Oder frag mich. Aber schnell.</p></li>
+            </ol>
+          </div>
+        </div>
+        <p class="reply-row" data-reply-row hidden><button type="button" class="btn btn--line" data-reply data-i18n="tkReply">Antwortet euch</button></p>
+        <form class="ask" data-ask-form>
+          <div class="ask-to" role="radiogroup" aria-label="An wen" data-i18n-attr="aria-label:tkToLabel">
+            <span class="ask-to-label" data-i18n="tkTo">An</span>
+            <button type="button" role="radio" aria-checked="false" data-to="aletsch">Aletsch</button>
+            <button type="button" role="radio" aria-checked="false" data-to="pizol">Pizol</button>
+            <button type="button" role="radio" aria-checked="true" data-to="both" data-i18n="tkBoth">beide</button>
+          </div>
+          <p class="ask-point" data-ask-point hidden><span data-ask-point-text></span> <button type="button" class="link-btn" data-ask-point-clear data-i18n="tkPointClear">entfernen</button></p>
+          <div class="ask-row">
+            <label class="visually-hidden" for="ask-input" data-i18n="tkLabel">Deine Frage</label>
+            <textarea id="ask-input" rows="1" maxlength="600" placeholder="Was war 2022 los?" data-i18n-attr="placeholder:tkPlaceholder"></textarea>
+            <button type="submit" class="btn" data-i18n="tkSend">Fragen</button>
+          </div>
+          <p class="ask-error" data-ask-error role="alert" hidden></p>
+        </form>
+        <div class="examples">
+          <p class="col-label" data-i18n="tkExamples">Zum Beispiel</p>
+          <ul class="example-list" data-examples></ul>
+        </div>
       </div>
     </section>
   </main>
 
-  <!-- Abspann -->
-  <footer id="end" class="footer">
-    <div class="container">
-      <p class="mast" aria-hidden="true">Gletscherli</p>
+  <footer class="footer">
+    <div class="container footer-in">
+      <p class="footer-mark"><span class="mark mark--a"></span><span class="mark mark--p"></span><span data-i18n="footerTitle">Zwei Gletscher, ein Klima</span></p>
       <div class="footer-cols">
         <div>
-          <h2 class="footer-head" data-i18n="foot.water.title">Was das Wasser bedeutet.</h2>
-          <p data-i18n="foot.water.p">Zwischen Juli und September 2026 gaben die Schweizer Gletscher rund 2200&nbsp;Milliarden Liter Wasser ab. Es füllt Flüsse und Stauseen im Spätsommer, wenn es sonst trocken ist.</p>
-          <!-- TODO Daten: belegte Zahl zu Wasserkraft / Strom ergänzen, mit Quelle -->
-        </div>
-        <div>
-          <h2 class="footer-head" data-i18n="foot.sources">Quellen</h2>
-          <ul class="sources" data-all-sources></ul>
-        </div>
-        <div>
-          <h2 class="footer-head" data-i18n="foot.team">Team</h2>
-          <ul class="team">
-            <li><span data-i18n="team.data">Daten:</span> <span class="fill" data-i18n="team.tbd">Name folgt</span></li>
-            <li><span data-i18n="team.design">Design:</span> <span class="fill" data-i18n="team.tbd">Name folgt</span></li>
-            <li><span data-i18n="team.frontend">Frontend:</span> <span class="fill" data-i18n="team.tbd">Name folgt</span></li>
-            <li><span data-i18n="team.chat">Chatbot:</span> <span class="fill" data-i18n="team.tbd">Name folgt</span></li>
+          <p class="col-label" data-i18n="fSources">Daten</p>
+          <ul class="sources">
+            <li>GLAMOS (2025). Swiss Glacier Mass Balance, release 2025. doi:10.18750/massbalance.2025.r2025</li>
+            <li>GLAMOS (2025). Swiss Glacier Length Change, release 2025. doi:10.18750/lengthchange.2025.r2025</li>
+            <li>GLAMOS (2024). Swiss Glacier Volume Change, release 2025. doi:10.18750/volumechange.2025.r2025</li>
+            <li>Jouvet, G. &amp; Huss, M. (2019). Future retreat of Great Aletsch Glacier. Journal of Glaciology 65 (253), 869-872.</li>
           </ul>
-          <p class="small">ZHdK, Data Visualization, 2026</p>
+        </div>
+        <div>
+          <p class="col-label" data-i18n="fPhotos">Fotos</p>
+          <ul class="sources">
+            <li>Meizhi Lang (Fieschertal) und Sam Ferrara (Bettmerhorn), Unsplash License</li>
+          </ul>
+          <p class="col-label" data-i18n="fNote">Hinweis</p>
+          <p class="small" data-i18n="fNoteText">Ein Jahr ist das hydrologische Jahr: 2022 heisst Oktober 2021 bis September 2022. Die Gespräche führt ein Sprachmodell (Claude) mit den Messdaten als Grundlage.</p>
         </div>
       </div>
+      <p class="small" data-i18n="fCredit">ZHdK, Data Visualization, 3. Semester. Die Daten sind frei verfügbar unter glamos.ch.</p>
     </div>
   </footer>
 
-  <!-- Kleiner Ticker, läuft unten mit -->
-  <div class="mini" data-mini aria-hidden="true">
-    <span data-i18n="visit.pre">Seit du hier bist:</span> <strong data-mini-visit>0</strong>&nbsp;<span data-i18n="visit.post.mini">m³ Eis</span>
+  <div class="tip" role="tooltip" data-tip hidden>
+    <p class="tip-title" data-tip-title></p>
+    <dl class="tip-rows" data-tip-rows></dl>
+    <button type="button" class="tip-ask" data-tip-ask data-i18n="ask">Frag nach</button>
   </div>
 
-  <!-- Wasser des Tickers anhalten: kleiner Knopf in der Ecke, nur solange das Wasser sichtbar ist -->
-  <button class="water-toggle" type="button" data-pause aria-pressed="false" data-i18n-attr="aria-label:water.pause" aria-label="Wasser anhalten">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-pause" d="M7 5h3v14H7zM14 5h3v14h-3z" /><path class="icon-play" d="M8 5l11 7-11 7z" /></svg>
-  </button>
-
-  <!-- Chat -->
-  <dialog class="chat" data-chat aria-labelledby="chat-name">
-    <header class="chat-head">
-      <div>
-        <h2 id="chat-name" data-chat-name></h2>
-        <p class="chat-role" data-chat-role></p>
-        <p class="chat-ticker" data-chat-ticker></p>
-      </div>
-      <button class="btn btn--secondary btn--small" type="button" data-chat-close data-i18n="chat.close">Schliessen</button>
-    </header>
-    <div class="chat-log" data-chat-log aria-live="polite"></div>
-    <div class="chat-chips" data-chat-chips></div>
-    <form class="chat-form" data-chat-form>
-      <label class="visually-hidden" for="chat-input" data-i18n="chat.label">Deine Frage</label>
-      <input id="chat-input" name="q" type="text" maxlength="500" autocomplete="off" data-i18n-attr="placeholder:chat.placeholder" placeholder="Frag mich etwas" required>
-      <button class="btn btn--primary" type="submit" data-i18n="chat.send">Fragen</button>
-    </form>
-    <p class="chat-note" data-i18n="chat.note">Antworten von einer KI, gebaut auf den GLAMOS Messwerten dieses Gletschers.</p>
+  <dialog class="bg-dialog" data-bg-dialog aria-labelledby="bg-title">
+    <form method="dialog" class="bg-close"><button type="submit" class="link-btn" data-i18n="close">Schliessen</button></form>
+    <p class="col-label" data-i18n="bg">Hintergrund</p>
+    <h2 id="bg-title" data-bg-title></h2>
+    <div class="bg-body" data-bg-body></div>
+    <p class="small" data-i18n="bgNote">[extern] heisst: nicht aus den GLAMOS-Messdaten, sondern aus einer anderen Quelle.</p>
   </dialog>
-
-  <script type="module" src="js/main.js"></script>
 </body>
 </html>

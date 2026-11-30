@@ -1,0 +1,66 @@
+{
+ "_hinweis": "Alles hier stammt NICHT aus den GLAMOS Messdateien. Jede Angabe hat eine Quelle und einen Status. 'geprüft' = Quelle gelesen (Abstract/Bericht); 'prüfen' = Allgemeinwissen, vor Veröffentlichung mit der genannten Quelle abgleichen. Die Website und das LLM müssen diese Angaben als Kontext kennzeichnen, nicht als Messung.",
+ "fakten": [
+  {
+   "id": "aletsch_szenarien",
+   "gletscher": "aletsch",
+   "text": "Modellrechnung (CH2018-Klimaszenarien, Start 2017): Bis 2100 verliert der Grosse Aletschgletscher bei RCP2.6 (Pariser Ziele eingehalten) rund 60 % seines Volumens und 36 % seiner Fläche; bei RCP4.5 im Median rund 75 % des Volumens (Spannweite 62–95 %); bei RCP8.5 bleiben nur kleine Eisreste in den höchsten Lagen. Selbst mit dem Klima von 2008–2018 ohne weitere Erwärmung ginge etwa die Hälfte des Volumens verloren.",
+   "art": "Szenario",
+   "quelle": "Jouvet, G. & Huss, M. (2019). Future retreat of Great Aletsch Glacier. Journal of Glaciology 65(253), 869–872. doi:10.1017/jog.2019.52",
+   "status": "geprüft (Abstract)"
+  },
+  {
+   "id": "pizol_abschied_2019",
+   "gletscher": "pizol",
+   "text": "Am 22. September 2019 fand auf dem Pizolgletscher eine öffentliche Abschiedsfeier («Begräbnis») mit rund 250 Teilnehmenden statt. 2019 wurde entschieden, das Messprogramm am Pizolgletscher auslaufen zu lassen, weil er zu klein und zerfallen war, um noch repräsentative Daten zu liefern.",
+   "art": "Ereignis",
+   "quelle": "SRF Wissen: «Zu klein für die Vermessung: Abschied vom Pizolgletscher» (2019); GLAMOS Jahresbericht «Die Gletscher der Schweizer Alpen 2018/19» (glamos.ch/assets/files/documents/alpen_18-19_de.pdf)",
+   "status": "geprüft (Suchergebnis), Datum vor Veröffentlichung im Bericht nachlesen"
+  },
+  {
+   "id": "pizol_erloschen",
+   "gletscher": "pizol",
+   "text": "Laut einer Fachpublikation von 2025 hat der Pizolgletscher in den letzten 18 Jahren 98 % seines Volumens verloren und gilt seit 2022 als erloschen; ein kleiner Eisrest liegt unter Schutt.",
+   "art": "Einordnung",
+   "quelle": "Huss, M. (2025). Continuous monitoring of a glacier's extinction. Annals of Glaciology. (Cambridge University Press)",
+   "status": "geprüft (Suchergebnis), Wortlaut im Artikel prüfen"
+  },
+  {
+   "id": "schweiz_2022",
+   "gletscher": "beide",
+   "text": "2022 verloren die Schweizer Gletscher insgesamt rund 6 % ihres Eisvolumens, so viel wie nie seit Messbeginn. Gründe: ein schneearmer Winter, Saharastaub im März (dunklere Oberfläche) und mehrere Hitzewellen im Sommer.",
+   "art": "Wetter/Einordnung",
+   "quelle": "GLAMOS/SCNAT Medienmitteilung vom 28.9.2022; MeteoSchweiz Klimabulletin Jahr 2022",
+   "status": "prüfen"
+  },
+  {
+   "id": "wetter_2003",
+   "gletscher": "beide",
+   "text": "Der Sommer 2003 war in der Schweiz der heisseste seit Messbeginn (bis dahin), mit einer langen Hitzewelle im Juni und August.",
+   "art": "Wetter",
+   "quelle": "MeteoSchweiz Klimabulletin Sommer 2003",
+   "status": "prüfen"
+  },
+  {
+   "id": "wetter_1921",
+   "gletscher": "aletsch",
+   "text": "1921 war in weiten Teilen Europas ein ausgeprägtes Trockenjahr mit sehr wenig Niederschlag.",
+   "art": "Wetter",
+   "quelle": "MeteoSchweiz, homogene Messreihen (Niederschlag 1921); Literatur zur Dürre 1921 in Europa",
+   "status": "prüfen"
+  },
+  {
+   "id": "messmethode",
+   "gletscher": "beide",
+   "text": "Massenbilanz: Im Frühling wird die Schneehöhe und -dichte gemessen (Winterbilanz), im Herbst an Pegelstangen im Eis abgelesen, wie viel geschmolzen ist (Sommerbilanz). GLAMOS rechnet die Punktmessungen mit einem Modell auf den ganzen Gletscher hoch und gleicht das Ergebnis alle paar Jahre mit Vermessungen aus der Luft ab. Die langen Reihen seit 1914 (z. B. Aletsch) stützen sich in den frühen Jahrzehnten auf wenige Messpunkte und sind deshalb unsicherer. Längenänderung: Abstand der Gletscherzunge zu festen Messpunkten, meist einmal im Herbst.",
+   "art": "Methode",
+   "quelle": "glamos.ch (Methoden); Huss, M. et al. (2015). Combined Swiss glacier mass balance time series from in situ measurements and remote sensing. Journal of Glaciology / Frontiers in Earth Science",
+   "status": "prüfen (Literaturangabe genau nachschlagen)"
+  }
+ ],
+ "steckbrief_offen": {
+  "_hinweis": "Die Gesamtlänge der Gletscher steht nicht in den GLAMOS CSVs. Vor Veröffentlichung aus dem Gletscherporträt auf glamos.ch übernehmen und hier mit Quelle eintragen.",
+  "aletsch_laenge_km": null,
+  "pizol_laenge_km": null
+ }
+}

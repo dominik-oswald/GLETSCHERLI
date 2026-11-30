@@ -1,104 +1,57 @@
-# Gletscher V2: Scrollytelling
+# V3 · Zwei Gletscher, ein Klima
 
-Eine vertikal scrollende Seite über den Verlust der Schweizer Gletscher, gebaut nach dem Dokument «Gletscher Scrollytelling: Konzept und Umsetzungsplan» und mit dem Hallmark-Skill überarbeitet (Aufbau und Schriften aus dem Theme «Spore», Farben auf Wunsch kalt statt warm).
+Scroll-Story aus dem Abstract «Story der Scroll-Webseite (Glacier)»: Zwei Schweizer Gletscher erzählen ihre eigenen GLAMOS-Messdaten und lassen sich per LLM befragen. Die Website folgt dem Moodboard im Figma-File «Gletscherli» (helle Palette «glacier», gepinnte Szenen, Daten als Einheiten).
 
-Kapitel: Ticker im Schmelzwasser · Massstab (Würfel neben Mensch, Auto, Bus, Haus, Wohnblock, Fussballfeld, Prime Tower, Grande Dixence) · Kurve seit 1914 · Jedes Jahr ein Balken · Der Winter ist nicht schuld · Die Schneegrenze klettert · Die Zunge zieht sich zurück · Vier Gletscher · Gespräch · Abspann.
+**Gewählt:** Grosser Aletschgletscher («der Archivar») und Pizolgletscher («der Seismograf»). Begründung in `01_Datenanalyse.md`.
 
-## Starten
+| Datei | Inhalt |
+|---|---|
+| `01_Datenanalyse.md` | Kandidatenvergleich, Begründung der Wahl, Kennzahlen, 13 Auffälligkeiten, Muster, Datenqualität |
+| `02_Persoenlichkeiten.md` | Steckbriefe, Charakter mit Datenbeleg, Sprechweise, Haltung, Beispielsätze |
+| `03_Story_Skript.md` | Kapitel 1–6 (Erzähler und Gletscherstimmen), Einstiegsfragen, 13 Hintergrundtexte (zweite Lesetiefe) |
+| `04_LLM_Prompt_und_Datenkontext.md` | Aufbau des Prompts, Datenkontext, Fragen am Datenpunkt, Duo-Modus, Testfälle |
+| `prompts/` | System Prompt: `basis.md` (gemeinsam) + `persona_aletsch.md` / `persona_pizol.md` + `sprache_en.md` |
+| `scripts/analyse.py` | rechnet alles aus den GLAMOS CSVs (`../V2/data/GLAMOS`), nur Python Standardbibliothek |
+| `data/*.json` | Ergebnisse: `kandidaten`, `aletsch`, `pizol`, `vergleich`, `auffaelligkeiten`, `llm_kontext` (alles erzeugt) |
+| `data/extern.json` | Fakten, die **nicht** aus GLAMOS stammen, mit Quelle und Prüfstatus (von Hand gepflegt) |
+
+## Website starten
 
 ```
-cd V2
+cd V3_Zwei_Gletscher
 npm install
-cp .env.example .env      # API Schlüssel eintragen (nur für den Chat nötig)
-npm start
+cp .env.example .env           # API-Schlüssel eintragen (nur für den Chat nötig)
+npm start                      # http://localhost:8000
 ```
 
-Dann http://localhost:8000 öffnen. Ohne Schlüssel läuft alles ausser dem Chat; der Chat zeigt dann einen Hinweis.
+Ohne Schlüssel läuft alles ausser dem Chat; der Chat zeigt dann einen Hinweis. Ein reiner Dateiserver reicht nicht für den Chat.
 
-`python -m http.server` reicht für Kapitel 1 bis 4, aber nicht für den Chat, weil der Chat den kleinen Server in `server.js` braucht.
+| Datei | Inhalt |
+|---|---|
+| `index.html` | alle Kapitel (Texte Deutsch, `data-i18n`) |
+| `css/tokens.css` | Farben und Schriften aus dem Moodboard (Werte aus den Screenshots nachgemessen) |
+| `css/style.css` | Layout: Haarlinien statt Karten, gepinnte Szenen, Einheiten, Protokoll-Chat |
+| `js/units.js` | Einheiten-Raster (SVG): Färben, Tooltip, Tastatur (Pfeiltasten, Enter = fragen), «Frag nach» |
+| `js/scene.js` | gepinnte Szene: Schritt aktiv in der Fenstermitte (Handy: unteres Drittel) |
+| `js/chapters/*.js` | Länge, Jahrzehnt-Raster (Massenbilanz, Schneegrenze, Auffälligkeiten), Vergleich, Szenarien |
+| `js/chat.js` | Gespräch: Aletsch, Pizol oder beide; Datenpunkt; «Antwortet euch»; Marker `[[zeige …]]` |
+| `js/en.js` | englische Fassung aller Texte, auch der Hintergründe |
+| `js/vendor/lenis.mjs` | weiches Scrollen (`npm run vendor` kopiert es aus node_modules); läuft nur während des Scrollens |
+| `api/chat.js`, `api/prompt.js` | Chat-Server: System Prompt aus `prompts/` + `data/llm_kontext.json`, Datenpunkte serverseitig nachgeschlagen |
+| `assets/photos/` | zwei Aletsch-Fotos von Unsplash (Meizhi Lang, Sam Ferrara), Unsplash License |
 
-## Sprachen
-
-Deutsch (Standard) und Englisch, umschaltbar mit dem Knopf DE / EN oben rechts, ohne Neuladen. Die Wahl bleibt im Browser gespeichert; `?lang=en` am Ende der Adresse öffnet die Seite direkt auf Englisch.
-
-Neue oder geänderte Texte immer in beiden Sprachen pflegen: feste Texte stehen auf Deutsch in `index.html` (mit `data-i18n`) und auf Englisch in `js/en.js`; Texte aus Scripts stehen dort als `L('Deutsch', 'English')`. Der Chat antwortet in der gewählten Sprache.
-
-## Daten
-
-Die Seite liest nur JSON Dateien, die ein Skript aus den GLAMOS CSVs erzeugt:
-
-```
-npm run data              # = python3 scripts/build_data.py
-```
-
-| Datei | Inhalt | Verwendet in |
-| --- | --- | --- |
-| `data/GLAMOS/*.csv` | Originaldateien GLAMOS (Release 2025), kopiert aus V1 | Skript |
-| `data/curve.json` | Mittlere kumulierte Massenbilanz von Aletsch, Clariden, Silvretta (die drei Reihen seit 1914) | Kapitel 3 |
-| `data/glaciers/<slug>.json` | Faktenblatt pro Gletscher: Massenbilanz (inkl. Schneegrenze, Schneeanteil, Höhen), Länge, Volumen, Fläche, Eckwerte | Vier Gletscher, Chat |
-| `data/story.json` | Abgeleitete Fakten: Plusjahre pro Jahrzehnt, Winter- und Sommerbilanz früher/heute, Schneegrenze, Gries-Sommer ohne Schnee, Aletsch-Zunge | Kapitel 4 bis 7 |
-
-Zahlen, die **nicht** aus GLAMOS kommen (Ticker: 32.5 km³ seit 2000, 79 m³/s, Sommerrate 277 m³/s), stehen mit Quelle in `js/config.js`. Wenn der GLAMOS Bericht 2026 erscheint, dort abgleichen. Dort stehen auch die Volumen der Vergleichsobjekte in Kapitel 2 (Bus, Haus und Wohnblock sind grob gerechnet; Staumauer und Stausee Grande Dixence mit Quelle).
-
-## Aufbau
+## Daten neu rechnen
 
 ```
-index.html          alle sechs Kapitel, Chat-Dialog
-css/tokens.css      Farben (kalt), Schrift, Abstände (Hallmark-Scaffold) + Eis- und Wassertöne
-css/base.css        Grundregeln aus dem Hallmark-Scaffold (nicht von Hand ändern)
-css/style.css       Seite; die ersten Zeilen sind der Hallmark-Stempel mit allen Entscheiden
-js/config.js        Ticker-Zahlen mit Quellen, Referenzobjekte, Gletscherauswahl
-js/main.js          Einstieg: lädt Daten, startet die Kapitel
-js/i18n.js          Sprachumschalter Deutsch / Englisch
-js/en.js            englische Fassung der festen Texte aus index.html
-js/ticker.js        Kapitel 1: Zähler, Wassereffekt, «seit du hier bist»
-js/scene.js         Grössenvergleich: Eiswürfel neben Objekten, einmal in Metern gezeichnet (Kante = ∛Volumen)
-js/scale.js         Kapitel 2: Zeit von 1 Sekunde bis 1 Jahr, per Scroll
-js/curve.js         Kapitel 3: Kurve, die beim Scrollen gezeichnet wird; Texte aus den Daten berechnet
-js/story.js         Balken pro Jahr, Winter/Sommer, Schneegrenze, Aletsch-Zunge (alles aus story.json)
-js/four.js          Vier Gletscher (gleiche Achsen) und die Liste zum Chat
-js/chat.js          Chat im Browser: Streaming, Einstiegsfragen, Mini-Charts, Mini-Ticker pro Gletscher
-js/util.js          Zahlenformat (de-CH / en-GB), SVG-Helfer, Scroll-Fortschritt
-api/chat.js         Serverfunktion: prüft die Anfrage, ruft Claude auf, streamt die Antwort
-api/personas.js     System Prompts der vier Gletscher (Rolle, Ton, Regeln, Faktenblatt)
-server.js           lokaler Server: statische Dateien + /api/chat
-scripts/build_data.py   GLAMOS CSV → JSON
-vercel.json         Deployment: api/chat.js als Serverless Funktion
+python3 scripts/analyse.py     # schreibt data/*.json und druckt einen Bericht
 ```
 
-Rechenleistung: Der Ticker zählt 10× pro Sekunde (nicht 60×), die Wellen laufen mit 20 Bildern pro Sekunde, die Verzerrung unter Wasser ist ein fester (nicht animierter) SVG-Filter, ausserhalb des Bildschirms und mit dem Pause-Knopf unten rechts steht alles still. Gemessen in Chrome ohne Fenster, 1440 × 900, im Hero: rund 23 % eines CPU-Kerns mit Wellen, rund 13 % angehalten.
+Das Skript liest die Hintergrundtexte aus `03_Story_Skript.md` (Marker `<!-- hintergrund:ID -->`) und baut sie in `data/llm_kontext.json` ein. Nach Textänderungen also neu laufen lassen.
 
-Scroll-Mechanik: Jedes Kapitel ist mehrere Bildschirme hoch, die Bühne darin ist `position: sticky`. `onScrollProgress()` in `util.js` liefert pro Kapitel einen Wert von 0 bis 1. Keine externe Animationsbibliothek; GSAP ScrollTrigger kann später dazukommen, falls nötig.
+## Vor der Veröffentlichung offen
 
-## Chat
-
-- Modell: `claude-opus-5-5`, Aufwand `low`, Antworten gestreamt. Anderes Modell über `CHAT_MODEL` in `.env`, z. B. `claude-haiku-5-5` (deutlich günstiger, Qualität vorher testen).
-- System Prompt und Faktenblatt sind pro Gletscher gleich und werden gecacht.
-- Regeln im Prompt: Zahlen nur aus dem Faktenblatt und mit Jahr, «Das weiss ich nicht, das wurde bei mir nicht gemessen», keine Prognosen, freundlich zurück zum Thema, keine Witze über den Verlust.
-- Der Gletscher kann `[[kurve 1990-2025]]` schreiben; der Browser zeichnet daraus ein Mini-Chart aus den echten Daten.
-- Schutz: 12 Fragen pro Gletscher und Besuch (Browser), 40 Anfragen pro IP und Stunde (Server), Fragen höchstens 600 Zeichen.
-- Lehnt das Modell eine Frage aus Sicherheitsgründen ab, übernimmt serverseitig ein Ersatzmodell (`fallbacks: "default"`).
-
-## Deployment (Vercel)
-
-Ordner `V2` als Projekt importieren, `ANTHROPIC_API_KEY` als Environment Variable setzen. `api/chat.js` wird automatisch zur Funktion, alles andere ist statisch.
-
-## Abweichungen vom Konzept (aus den Daten)
-
-- **Rekordjahre:** Im Mittel der drei langen Reihen sind es 2022, 1947, 1921 und 2023, nicht 2003. 2026 ist noch nicht im GLAMOS Release 2025.
-- **Clariden «ununterbrochen seit 1914»:** Im Datensatz fehlen bei Clariden zwei Jahre (109 von 111). Der Prompt sagt darum «eine der längsten Messreihen der Welt».
-- **Griessfirn:** Massenbilanz nur 1948 bis 1985; Fläche und Volumen bis 2022, Länge bis 2024. «Verschwunden 2026» stammt aus blue News und ist so gekennzeichnet.
-- **Clariden Länge:** Die Längenreihe endet 1942. Die Karte zeigt darum den Zeitraum (1893–1942).
-- **Restlebenszeit:** Im Datensatz gibt es keine Prognose, darum fehlt diese Achse im Vergleich und der Chat nennt keine Jahreszahl für das Ende.
-- **Fläche statt Umriss:** GLAMOS liefert keine Umrisse. Kapitel 4 zeigt die Fläche als Quadrat, erste Messung gestrichelt, heute gefüllt.
-
-- **Schneegrenze und Jahreszeiten:** Nur Aletsch und Clariden haben Winter- und Sommerbilanzen seit 1915; die Vergleiche nutzen 1915 bis 1944 gegen 1996 bis 2025.
-
-## Noch offen
-
-- Eigene Fotos der vier Gletscher (die Hallmark-Bibliothek hat keine Schweizer Gletscher). Ein Foto pro Karte oder ein grosses beim Aletsch würde die Seite stark machen.
-
-- Belegte Zahl zu Wasserkraft / Strom für den Abspann (`TODO Daten` in `index.html`).
-- Teamnamen im Abspann.
-- Test mit 30 Standardfragen pro Gletscher, sobald ein API Schlüssel da ist.
-- Frage an die Glaziologin zur gleichmässigen Rate (Konzept).
+- Gesamtlänge beider Gletscher für den Steckbrief (nicht in GLAMOS): aus glamos.ch, in `data/extern.json` → `steckbrief_offen`.
+- Einträge mit Status «prüfen» in `data/extern.json` (Wetter 1921, 2003, 2011, 2022; Methode) mit der Quelle abgleichen.
+- Chat mit echtem Schlüssel testen: die 14 Testfälle aus `04_LLM_Prompt_und_Datenkontext.md`.
+- Pizol-Foto: keines im Moodboard; die Seite zeigt den Pizol nur in Einheiten.
+- Pizolfläche 2021/22: Je nach Datei 0.014, 0.019 oder 0.035 km². Im Text immer mit Quelle nennen.

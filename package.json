@@ -1,16 +1,18 @@
 {
-  "name": "gletscher-v2",
+  "name": "gletscher-v3-zwei-gletscher",
   "private": true,
   "type": "module",
-  "description": "Scrollytelling zu den Schweizer Gletschern: Live Ticker, Vergleich, Chat mit den Gletschern",
+  "description": "Scroll-Story: Aletsch und Pizol erzählen ihre GLAMOS-Messdaten, mit Chat",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
-    "data": "python3 scripts/build_data.py"
+    "data": "python3 scripts/analyse.py",
+    "vendor": "cp node_modules/lenis/dist/lenis.mjs js/vendor/lenis.mjs"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "latest"
+    "@anthropic-ai/sdk": "latest",
+    "lenis": "^1.3.0"
   }
 }

@@ -10,7 +10,7 @@ import chatHandler from './api/chat.js';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 8000;
 const TYPES = {
-  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.woff2': 'font/woff2', '.csv': 'text/csv; charset=utf-8',
 };
@@ -44,6 +44,6 @@ createServer(async (req, res) => {
     res.writeHead(404).end('Nicht gefunden');
   }
 }).listen(PORT, () => {
-  console.log(`Gletscher V2 läuft auf http://localhost:${PORT}`);
+  console.log(`Zwei Gletscher (V3) läuft auf http://localhost:${PORT}`);
   if (!process.env.ANTHROPIC_API_KEY) console.log('Hinweis: ANTHROPIC_API_KEY fehlt. Die Seite läuft, der Chat nicht. Siehe README.');
 });

@@ -1,16 +1,21 @@
-// POST /api/chat  { glacier: "aletsch", lang: "de" | "en", messages: [{ role: "user", content: "…" }, …] }
-// Antwort: Text, gestreamt (text/plain), damit der Gletscher «tippt».
+// POST /api/chat
+// { glacier: "aletsch" | "pizol", lang: "de" | "en", messages: [{ role, content }, …],
+//   point?: { glacier, series, year },   // Frage an einem Datenpunkt der Story
+//   duo?: true,                           // dieselbe Frage geht gleichzeitig an den anderen Gletscher
+//   other?: "…" }                         // Antwort des anderen Gletschers (Knopf «Antwortet euch»)
+// Antwort: Text, gestreamt (text/plain).
 //
-// Läuft lokal über server.js und als Serverless Funktion auf Vercel (gleiche Signatur).
+// Läuft lokal über server.js und als Serverless Funktion (gleiche Signatur wie V2).
 // Der API Schlüssel kommt aus ANTHROPIC_API_KEY und verlässt den Server nie.
 
 import Anthropic from '@anthropic-ai/sdk';
-import { buildSystem, GLACIER_SLUGS } from './personas.js';
+import { buildSystem, datapointTag, GLACIER_SLUGS, NAMES } from './prompt.js';
 
 const MODEL = process.env.CHAT_MODEL || 'claude-opus-5-5';
 const MAX_TURNS = 24;          // Nachrichten pro Gespräch (Frage + Antwort)
-const MAX_CHARS = 600;         // pro Nachricht
-const LIMIT_PER_HOUR = 40;     // Anfragen pro IP und Stunde (Schutz vor Missbrauch)
+const MAX_CHARS = 600;         // pro Frage
+const MAX_OTHER = 1500;        // Antwort des anderen Gletschers
+const LIMIT_PER_HOUR = 40;     // Anfragen pro IP und Stunde
 
 let client;
 const hits = new Map(); // ip -> [timestamps]
@@ -29,7 +34,9 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-/** Prüft die Anfrage. Gibt eine Fehlermeldung oder null zurück. */
+/** Spitze Klammern aus Besuchertext entfernen: nur der Server setzt Tags wie <datenpunkt>. */
+const plain = (s) => s.replace(/[<>]/g, (c) => (c === '<' ? '‹' : '›'));
+
 function invalid(body, L) {
   if (!body || !GLACIER_SLUGS.includes(body.glacier)) return L('Unbekannter Gletscher.', 'Unknown glacier.');
   const m = body.messages;
@@ -40,7 +47,24 @@ function invalid(body, L) {
     if (m[i].role === 'user' && m[i].content.length > MAX_CHARS) return L(`Fragen dürfen höchstens ${MAX_CHARS} Zeichen lang sein.`, `Questions can be at most ${MAX_CHARS} characters long.`);
   }
   if (m[m.length - 1].role !== 'user') return L('Die letzte Nachricht muss eine Frage sein.', 'The last message must be a question.');
+  if (body.point != null && !datapointTag(body.point)) return L('Unbekannter Datenpunkt.', 'Unknown data point.');
+  if (body.other != null && (typeof body.other !== 'string' || !body.other.trim())) return L('Ungültige Antwort des anderen Gletschers.', 'Invalid answer from the other glacier.');
   return null;
+}
+
+/** Verlauf für das Modell: Besuchertext ohne Tags, die letzte Frage mit den Zusätzen des Servers. */
+function buildMessages(body) {
+  const msgs = body.messages.map(({ role, content }) => ({ role, content: role === 'user' ? plain(content) : content }));
+  const last = msgs[msgs.length - 1];
+  const parts = [];
+  if (body.duo) parts.push('<modus>duo</modus>');
+  if (body.point) parts.push(datapointTag(body.point));
+  if (body.other) {
+    const other = NAMES[body.glacier === 'aletsch' ? 'pizol' : 'aletsch'];
+    parts.push(`<antwort_des_anderen gletscher="${other}">${plain(body.other.slice(0, MAX_OTHER))}</antwort_des_anderen>`);
+  }
+  if (parts.length) last.content = `${parts.join('\n')}\n${last.content}`;
+  return msgs;
 }
 
 function errorFor(err, L) {
@@ -91,9 +115,9 @@ export default async function handler(req, res) {
       // Lehnt das Modell eine Anfrage aus Sicherheitsgründen ab, übernimmt serverseitig ein Ersatzmodell
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      // System Prompt + Faktenblatt sind pro Gletscher gleich: wird gecacht, spart Kosten
-      system: [{ type: 'text', text: buildSystem(body.glacier, lang), cache_control: { type: 'ephemeral' } }],
-      messages: body.messages.map(({ role, content }) => ({ role, content })),
+      // Block 1 (Regeln + Daten) ist für beide Gletscher gleich und wird gecacht; Block 2 ist die Persona
+      system: buildSystem(body.glacier, lang),
+      messages: buildMessages(body),
     });
 
     for await (const event of stream) {

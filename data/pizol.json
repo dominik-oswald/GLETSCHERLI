@@ -1,0 +1,1618 @@
+{
+ "name": "Pizolgletscher",
+ "id": "A50d-01",
+ "canton": "SG",
+ "inventory": {
+  "name": "Pizolgletscher",
+  "area_km2": 0.014,
+  "area_year": "2022",
+  "coord_lv95": [
+   2748465,
+   1202786
+  ]
+ },
+ "summary": {
+  "mb_first_year": 2007,
+  "mb_last_year": 2021,
+  "cumulative_m_we": -17.82,
+  "mean_annual_mm": -1188,
+  "mean_winter_mm": 1467,
+  "mean_summer_mm": -2655,
+  "worst_years": [
+   {
+    "year": 2011,
+    "annual_mm": -2190.0
+   },
+   {
+    "year": 2018,
+    "annual_mm": -1731.0
+   },
+   {
+    "year": 2017,
+    "annual_mm": -1586.0
+   }
+  ],
+  "least_negative_years": [
+   {
+    "year": 2013,
+    "annual_mm": -605.0
+   },
+   {
+    "year": 2021,
+    "annual_mm": -611.0
+   },
+   {
+    "year": 2010,
+    "annual_mm": -711.0
+   }
+  ],
+  "positive_years": [],
+  "aar_mean_pct": 4.0,
+  "aar_zero_years": [
+   2011,
+   2015,
+   2017,
+   2018,
+   2020
+  ],
+  "aar_max": {
+   "year": 2013,
+   "aar_pct": 22.0
+  },
+  "ela_above_top_years": [
+   2007,
+   2008,
+   2011,
+   2012,
+   2014,
+   2015,
+   2017,
+   2018,
+   2019,
+   2020,
+   2021
+  ],
+  "mb_area": {
+   "first": [
+    2007,
+    0.08067
+   ],
+   "last": [
+    2021,
+    0.01883
+   ],
+   "change_pct": -76.7
+  },
+  "h_max": {
+   "first": [
+    2007,
+    2786.0
+   ],
+   "last": [
+    2021,
+    2729.0
+   ]
+  },
+  "h_min": {
+   "first": [
+    2007,
+    2611.0
+   ],
+   "last": [
+    2021,
+    2646.0
+   ]
+  },
+  "record_summer": {
+   "year": 2018,
+   "summer_mm": -3671.0
+  },
+  "length_first_obs": "1893-09-01",
+  "length_last_obs": "2024-10-23",
+  "length_obs": 109,
+  "length_cum_m": -490.4,
+  "length_advance_count": 37,
+  "length_advances_1960_1999": [
+   {
+    "from": "1960-09-01",
+    "to": "1962-09-01",
+    "dL_m": 36.0
+   },
+   {
+    "from": "1964-09-01",
+    "to": "1966-09-01",
+    "dL_m": 161.0
+   },
+   {
+    "from": "1971-09-01",
+    "to": "1972-09-01",
+    "dL_m": 3.0
+   },
+   {
+    "from": "1973-09-01",
+    "to": "1975-09-01",
+    "dL_m": 61.0
+   },
+   {
+    "from": "1976-09-01",
+    "to": "1977-09-01",
+    "dL_m": 9.0
+   },
+   {
+    "from": "1977-09-01",
+    "to": "1978-09-01",
+    "dL_m": 81.0
+   },
+   {
+    "from": "1979-09-01",
+    "to": "1980-09-01",
+    "dL_m": 16.0
+   },
+   {
+    "from": "1983-09-01",
+    "to": "1985-09-01",
+    "dL_m": 44.0
+   },
+   {
+    "from": "1986-09-01",
+    "to": "1987-09-01",
+    "dL_m": 14.0
+   },
+   {
+    "from": "1991-09-01",
+    "to": "1992-09-01",
+    "dL_m": 5.0
+   },
+   {
+    "from": "1994-09-01",
+    "to": "1996-09-01",
+    "dL_m": 32.0
+   },
+   {
+    "from": "1998-09-01",
+    "to": "1999-10-01",
+    "dL_m": 30.0
+   }
+  ],
+  "length_biggest_advance": {
+   "from": "1964-09-01",
+   "to": "1966-09-01",
+   "dL_m": 161.0
+  },
+  "length_biggest_retreat": {
+   "from": "1948-09-01",
+   "to": "1949-09-01",
+   "dL_m": -80.0
+  },
+  "length_dates_inexact_until": "1998-09-01",
+  "length_multi_year_obs": 18,
+  "length_per_decade_m": {
+   "1890er": -6.0,
+   "1900er": -3.0,
+   "1910er": -4.0,
+   "1920er": -42.0,
+   "1930er": -64.0,
+   "1940er": -73.0,
+   "1950er": -81.0,
+   "1960er": 98.0,
+   "1970er": 12.0,
+   "1980er": -82.0,
+   "1990er": -17.0,
+   "2000er": -90.3,
+   "2010er": -107.7,
+   "2020er": -30.4
+  },
+  "volume": {
+   "from": "1961",
+   "to": "2022-07-15",
+   "area_start_km2": 0.2592,
+   "area_end_km2": 0.0353,
+   "area_change_pct": -86.4,
+   "dV_km3": -0.003253,
+   "dh_mean_m": -12.552
+  },
+  "first_volume_period": {
+   "from": "1961",
+   "to": "1968-10-18",
+   "dh_mean_m": 0.9
+  }
+ },
+ "massbalance": [
+  {
+   "year": 2007,
+   "winter_mm": 975.0,
+   "summer_mm": -2396.0,
+   "annual_mm": -1421.0,
+   "ela_m": 2839.0,
+   "aar_pct": 1.0,
+   "area_km2": 0.08067,
+   "h_min_m": 2611.0,
+   "h_max_m": 2786.0,
+   "cumulative_m_we": -1.421
+  },
+  {
+   "year": 2008,
+   "winter_mm": 1569.0,
+   "summer_mm": -2402.0,
+   "annual_mm": -833.0,
+   "ela_m": 2788.0,
+   "aar_pct": 3.0,
+   "area_km2": 0.08067,
+   "h_min_m": 2611.0,
+   "h_max_m": 2786.0,
+   "cumulative_m_we": -2.254
+  },
+  {
+   "year": 2009,
+   "winter_mm": 1723.0,
+   "summer_mm": -3036.0,
+   "annual_mm": -1313.0,
+   "ela_m": 2777.0,
+   "aar_pct": 1.0,
+   "area_km2": 0.08067,
+   "h_min_m": 2611.0,
+   "h_max_m": 2786.0,
+   "cumulative_m_we": -3.567
+  },
+  {
+   "year": 2010,
+   "winter_mm": 1103.0,
+   "summer_mm": -1814.0,
+   "annual_mm": -711.0,
+   "ela_m": 2777.0,
+   "aar_pct": 5.0,
+   "area_km2": 0.08067,
+   "h_min_m": 2611.0,
+   "h_max_m": 2786.0,
+   "cumulative_m_we": -4.278
+  },
+  {
+   "year": 2011,
+   "winter_mm": 939.0,
+   "summer_mm": -3129.0,
+   "annual_mm": -2190.0,
+   "ela_m": 3035.0,
+   "aar_pct": 0.0,
+   "area_km2": 0.06538,
+   "h_min_m": 2613.0,
+   "h_max_m": 2779.0,
+   "cumulative_m_we": -6.468
+  },
+  {
+   "year": 2012,
+   "winter_mm": 1955.0,
+   "summer_mm": -3221.0,
+   "annual_mm": -1266.0,
+   "ela_m": 2899.0,
+   "aar_pct": 5.0,
+   "area_km2": 0.06538,
+   "h_min_m": 2613.0,
+   "h_max_m": 2779.0,
+   "cumulative_m_we": -7.734
+  },
+  {
+   "year": 2013,
+   "winter_mm": 1553.0,
+   "summer_mm": -2158.0,
+   "annual_mm": -605.0,
+   "ela_m": 2717.0,
+   "aar_pct": 22.0,
+   "area_km2": 0.06853,
+   "h_min_m": 2613.0,
+   "h_max_m": 2779.0,
+   "cumulative_m_we": -8.339
+  },
+  {
+   "year": 2014,
+   "winter_mm": 1116.0,
+   "summer_mm": -2369.0,
+   "annual_mm": -1253.0,
+   "ela_m": 2852.0,
+   "aar_pct": 1.0,
+   "area_km2": 0.06653,
+   "h_min_m": 2616.0,
+   "h_max_m": 2779.0,
+   "cumulative_m_we": -9.592
+  },
+  {
+   "year": 2015,
+   "winter_mm": 1588.0,
+   "summer_mm": -2992.0,
+   "annual_mm": -1404.0,
+   "ela_m": 2864.0,
+   "aar_pct": 0.0,
+   "area_km2": 0.06653,
+   "h_min_m": 2616.0,
+   "h_max_m": 2779.0,
+   "cumulative_m_we": -10.996
+  },
+  {
+   "year": 2016,
+   "winter_mm": 1686.0,
+   "summer_mm": -2403.0,
+   "annual_mm": -717.0,
+   "ela_m": 2747.0,
+   "aar_pct": 17.0,
+   "area_km2": 0.06103,
+   "h_min_m": 2614.0,
+   "h_max_m": 2779.0,
+   "cumulative_m_we": -11.713
+  },
+  {
+   "year": 2017,
+   "winter_mm": 1395.0,
+   "summer_mm": -2981.0,
+   "annual_mm": -1586.0,
+   "ela_m": 2882.0,
+   "aar_pct": 0.0,
+   "area_km2": 0.06103,
+   "h_min_m": 2614.0,
+   "h_max_m": 2779.0,
+   "cumulative_m_we": -13.299
+  },
+  {
+   "year": 2018,
+   "winter_mm": 1940.0,
+   "summer_mm": -3671.0,
+   "annual_mm": -1731.0,
+   "ela_m": 2912.0,
+   "aar_pct": 0.0,
+   "area_km2": 0.03705,
+   "h_min_m": 2637.0,
+   "h_max_m": 2761.0,
+   "cumulative_m_we": -15.03
+  },
+  {
+   "year": 2019,
+   "winter_mm": 1658.0,
+   "summer_mm": -2588.0,
+   "annual_mm": -930.0,
+   "ela_m": 2818.0,
+   "aar_pct": 3.0,
+   "area_km2": 0.02593,
+   "h_min_m": 2636.0,
+   "h_max_m": 2761.0,
+   "cumulative_m_we": -15.96
+  },
+  {
+   "year": 2020,
+   "winter_mm": 1310.0,
+   "summer_mm": -2559.0,
+   "annual_mm": -1249.0,
+   "ela_m": 2835.0,
+   "aar_pct": 0.0,
+   "area_km2": 0.02045,
+   "h_min_m": 2646.0,
+   "h_max_m": 2729.0,
+   "cumulative_m_we": -17.209
+  },
+  {
+   "year": 2021,
+   "winter_mm": 1499.0,
+   "summer_mm": -2110.0,
+   "annual_mm": -611.0,
+   "ela_m": 2755.0,
+   "aar_pct": 2.0,
+   "area_km2": 0.01883,
+   "h_min_m": 2646.0,
+   "h_max_m": 2729.0,
+   "cumulative_m_we": -17.82
+  }
+ ],
+ "length": [
+  {
+   "from": "1893-09-01",
+   "to": "1894-09-01",
+   "year": 1894,
+   "date_exact": false,
+   "dL_m": 8.0,
+   "tongue_m": null,
+   "cumulative_m": 8.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1894-09-01",
+   "to": "1895-09-01",
+   "year": 1895,
+   "date_exact": false,
+   "dL_m": -20.0,
+   "tongue_m": null,
+   "cumulative_m": -12.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1895-09-01",
+   "to": "1897-09-01",
+   "year": 1897,
+   "date_exact": false,
+   "dL_m": 13.0,
+   "tongue_m": null,
+   "cumulative_m": 1.0,
+   "years_covered": 2
+  },
+  {
+   "from": "1897-09-01",
+   "to": "1898-09-01",
+   "year": 1898,
+   "date_exact": false,
+   "dL_m": -7.0,
+   "tongue_m": null,
+   "cumulative_m": -6.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1898-09-01",
+   "to": "1900-09-01",
+   "year": 1900,
+   "date_exact": false,
+   "dL_m": -3.0,
+   "tongue_m": null,
+   "cumulative_m": -9.0,
+   "years_covered": 2
+  },
+  {
+   "from": "1900-09-01",
+   "to": "1901-09-01",
+   "year": 1901,
+   "date_exact": false,
+   "dL_m": 0.0,
+   "tongue_m": null,
+   "cumulative_m": -9.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1901-09-01",
+   "to": "1902-09-01",
+   "year": 1902,
+   "date_exact": false,
+   "dL_m": -1.0,
+   "tongue_m": null,
+   "cumulative_m": -10.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1902-09-01",
+   "to": "1904-09-01",
+   "year": 1904,
+   "date_exact": false,
+   "dL_m": -1.0,
+   "tongue_m": null,
+   "cumulative_m": -11.0,
+   "years_covered": 2
+  },
+  {
+   "from": "1904-09-01",
+   "to": "1905-09-01",
+   "year": 1905,
+   "date_exact": false,
+   "dL_m": 0.0,
+   "tongue_m": null,
+   "cumulative_m": -11.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1905-09-01",
+   "to": "1906-09-01",
+   "year": 1906,
+   "date_exact": false,
+   "dL_m": 0.0,
+   "tongue_m": null,
+   "cumulative_m": -11.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1906-09-01",
+   "to": "1907-09-01",
+   "year": 1907,
+   "date_exact": false,
+   "dL_m": 0.0,
+   "tongue_m": null,
+   "cumulative_m": -11.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1907-09-01",
+   "to": "1908-09-01",
+   "year": 1908,
+   "date_exact": false,
+   "dL_m": -1.0,
+   "tongue_m": null,
+   "cumulative_m": -12.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1908-09-01",
+   "to": "1909-09-01",
+   "year": 1909,
+   "date_exact": false,
+   "dL_m": 3.0,
+   "tongue_m": null,
+   "cumulative_m": -9.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1909-09-01",
+   "to": "1910-09-01",
+   "year": 1910,
+   "date_exact": false,
+   "dL_m": 4.0,
+   "tongue_m": null,
+   "cumulative_m": -5.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1910-09-01",
+   "to": "1911-09-01",
+   "year": 1911,
+   "date_exact": false,
+   "dL_m": -7.0,
+   "tongue_m": null,
+   "cumulative_m": -12.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1911-09-01",
+   "to": "1912-09-01",
+   "year": 1912,
+   "date_exact": false,
+   "dL_m": 2.0,
+   "tongue_m": null,
+   "cumulative_m": -10.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1912-09-01",
+   "to": "1913-09-01",
+   "year": 1913,
+   "date_exact": false,
+   "dL_m": 7.0,
+   "tongue_m": null,
+   "cumulative_m": -3.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1913-09-01",
+   "to": "1914-09-01",
+   "year": 1914,
+   "date_exact": false,
+   "dL_m": 10.0,
+   "tongue_m": null,
+   "cumulative_m": 7.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1914-09-01",
+   "to": "1915-09-01",
+   "year": 1915,
+   "date_exact": false,
+   "dL_m": -6.0,
+   "tongue_m": null,
+   "cumulative_m": 1.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1915-09-01",
+   "to": "1916-09-01",
+   "year": 1916,
+   "date_exact": false,
+   "dL_m": 4.0,
+   "tongue_m": null,
+   "cumulative_m": 5.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1916-09-01",
+   "to": "1917-09-01",
+   "year": 1917,
+   "date_exact": false,
+   "dL_m": -21.0,
+   "tongue_m": null,
+   "cumulative_m": -16.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1917-09-01",
+   "to": "1918-09-01",
+   "year": 1918,
+   "date_exact": false,
+   "dL_m": 1.0,
+   "tongue_m": null,
+   "cumulative_m": -15.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1918-09-01",
+   "to": "1919-09-01",
+   "year": 1919,
+   "date_exact": false,
+   "dL_m": 2.0,
+   "tongue_m": null,
+   "cumulative_m": -13.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1919-09-01",
+   "to": "1920-09-01",
+   "year": 1920,
+   "date_exact": false,
+   "dL_m": -6.0,
+   "tongue_m": null,
+   "cumulative_m": -19.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1920-09-01",
+   "to": "1921-09-01",
+   "year": 1921,
+   "date_exact": false,
+   "dL_m": -16.0,
+   "tongue_m": null,
+   "cumulative_m": -35.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1921-09-01",
+   "to": "1922-09-01",
+   "year": 1922,
+   "date_exact": false,
+   "dL_m": 0.0,
+   "tongue_m": null,
+   "cumulative_m": -35.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1922-09-01",
+   "to": "1923-09-01",
+   "year": 1923,
+   "date_exact": false,
+   "dL_m": 4.0,
+   "tongue_m": null,
+   "cumulative_m": -31.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1923-09-01",
+   "to": "1924-09-01",
+   "year": 1924,
+   "date_exact": false,
+   "dL_m": -5.0,
+   "tongue_m": null,
+   "cumulative_m": -36.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1924-09-01",
+   "to": "1925-09-01",
+   "year": 1925,
+   "date_exact": false,
+   "dL_m": -13.0,
+   "tongue_m": null,
+   "cumulative_m": -49.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1925-09-01",
+   "to": "1926-09-01",
+   "year": 1926,
+   "date_exact": false,
+   "dL_m": 12.0,
+   "tongue_m": null,
+   "cumulative_m": -37.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1926-09-01",
+   "to": "1928-09-01",
+   "year": 1928,
+   "date_exact": false,
+   "dL_m": -14.0,
+   "tongue_m": null,
+   "cumulative_m": -51.0,
+   "years_covered": 2
+  },
+  {
+   "from": "1928-09-01",
+   "to": "1929-09-01",
+   "year": 1929,
+   "date_exact": false,
+   "dL_m": -4.0,
+   "tongue_m": null,
+   "cumulative_m": -55.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1929-09-01",
+   "to": "1930-09-01",
+   "year": 1930,
+   "date_exact": false,
+   "dL_m": -16.0,
+   "tongue_m": null,
+   "cumulative_m": -71.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1930-09-01",
+   "to": "1931-09-01",
+   "year": 1931,
+   "date_exact": false,
+   "dL_m": 3.0,
+   "tongue_m": null,
+   "cumulative_m": -68.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1931-09-01",
+   "to": "1932-09-01",
+   "year": 1932,
+   "date_exact": false,
+   "dL_m": -5.0,
+   "tongue_m": null,
+   "cumulative_m": -73.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1932-09-01",
+   "to": "1933-09-01",
+   "year": 1933,
+   "date_exact": false,
+   "dL_m": 2.0,
+   "tongue_m": null,
+   "cumulative_m": -71.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1933-09-01",
+   "to": "1934-09-01",
+   "year": 1934,
+   "date_exact": false,
+   "dL_m": -59.0,
+   "tongue_m": null,
+   "cumulative_m": -130.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1934-09-01",
+   "to": "1935-09-01",
+   "year": 1935,
+   "date_exact": false,
+   "dL_m": 8.0,
+   "tongue_m": null,
+   "cumulative_m": -122.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1935-09-01",
+   "to": "1938-09-01",
+   "year": 1938,
+   "date_exact": false,
+   "dL_m": 3.0,
+   "tongue_m": null,
+   "cumulative_m": -119.0,
+   "years_covered": 3
+  },
+  {
+   "from": "1938-09-01",
+   "to": "1941-09-01",
+   "year": 1941,
+   "date_exact": false,
+   "dL_m": 36.0,
+   "tongue_m": null,
+   "cumulative_m": -83.0,
+   "years_covered": 3
+  },
+  {
+   "from": "1941-09-01",
+   "to": "1942-09-01",
+   "year": 1942,
+   "date_exact": false,
+   "dL_m": -12.0,
+   "tongue_m": null,
+   "cumulative_m": -95.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1942-09-01",
+   "to": "1945-09-01",
+   "year": 1945,
+   "date_exact": false,
+   "dL_m": 2.0,
+   "tongue_m": null,
+   "cumulative_m": -93.0,
+   "years_covered": 3
+  },
+  {
+   "from": "1945-09-01",
+   "to": "1946-09-01",
+   "year": 1946,
+   "date_exact": false,
+   "dL_m": 2.0,
+   "tongue_m": null,
+   "cumulative_m": -91.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1946-09-01",
+   "to": "1947-09-01",
+   "year": 1947,
+   "date_exact": false,
+   "dL_m": -74.0,
+   "tongue_m": null,
+   "cumulative_m": -165.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1947-09-01",
+   "to": "1948-09-01",
+   "year": 1948,
+   "date_exact": false,
+   "dL_m": 53.0,
+   "tongue_m": null,
+   "cumulative_m": -112.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1948-09-01",
+   "to": "1949-09-01",
+   "year": 1949,
+   "date_exact": false,
+   "dL_m": -80.0,
+   "tongue_m": null,
+   "cumulative_m": -192.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1949-09-01",
+   "to": "1950-09-01",
+   "year": 1950,
+   "date_exact": false,
+   "dL_m": -26.0,
+   "tongue_m": null,
+   "cumulative_m": -218.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1950-09-01",
+   "to": "1951-09-01",
+   "year": 1951,
+   "date_exact": false,
+   "dL_m": -14.0,
+   "tongue_m": null,
+   "cumulative_m": -232.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1951-09-01",
+   "to": "1953-09-01",
+   "year": 1953,
+   "date_exact": false,
+   "dL_m": 18.0,
+   "tongue_m": null,
+   "cumulative_m": -214.0,
+   "years_covered": 2
+  },
+  {
+   "from": "1953-09-01",
+   "to": "1956-09-01",
+   "year": 1956,
+   "date_exact": false,
+   "dL_m": 16.0,
+   "tongue_m": null,
+   "cumulative_m": -198.0,
+   "years_covered": 3
+  },
+  {
+   "from": "1956-09-01",
+   "to": "1957-09-01",
+   "year": 1957,
+   "date_exact": false,
+   "dL_m": 0.0,
+   "tongue_m": null,
+   "cumulative_m": -198.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1957-09-01",
+   "to": "1958-09-01",
+   "year": 1958,
+   "date_exact": false,
+   "dL_m": -38.0,
+   "tongue_m": null,
+   "cumulative_m": -236.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1958-09-01",
+   "to": "1959-09-01",
+   "year": 1959,
+   "date_exact": false,
+   "dL_m": -37.0,
+   "tongue_m": null,
+   "cumulative_m": -273.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1959-09-01",
+   "to": "1960-09-01",
+   "year": 1960,
+   "date_exact": false,
+   "dL_m": -16.0,
+   "tongue_m": null,
+   "cumulative_m": -289.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1960-09-01",
+   "to": "1962-09-01",
+   "year": 1962,
+   "date_exact": false,
+   "dL_m": 36.0,
+   "tongue_m": null,
+   "cumulative_m": -253.0,
+   "years_covered": 2
+  },
+  {
+   "from": "1962-09-01",
+   "to": "1963-09-01",
+   "year": 1963,
+   "date_exact": false,
+   "dL_m": -29.0,
+   "tongue_m": null,
+   "cumulative_m": -282.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1963-09-01",
+   "to": "1964-09-01",
+   "year": 1964,
+   "date_exact": false,
+   "dL_m": -20.0,
+   "tongue_m": null,
+   "cumulative_m": -302.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1964-09-01",
+   "to": "1966-09-01",
+   "year": 1966,
+   "date_exact": false,
+   "dL_m": 161.0,
+   "tongue_m": null,
+   "cumulative_m": -141.0,
+   "years_covered": 2
+  },
+  {
+   "from": "1966-09-01",
+   "to": "1967-09-01",
+   "year": 1967,
+   "date_exact": false,
+   "dL_m": -26.0,
+   "tongue_m": null,
+   "cumulative_m": -167.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1967-09-01",
+   "to": "1968-09-01",
+   "year": 1968,
+   "date_exact": false,
+   "dL_m": -1.0,
+   "tongue_m": null,
+   "cumulative_m": -168.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1968-09-01",
+   "to": "1969-09-01",
+   "year": 1969,
+   "date_exact": false,
+   "dL_m": -7.0,
+   "tongue_m": null,
+   "cumulative_m": -175.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1969-09-01",
+   "to": "1970-09-01",
+   "year": 1970,
+   "date_exact": false,
+   "dL_m": 0.0,
+   "tongue_m": null,
+   "cumulative_m": -175.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1970-09-01",
+   "to": "1971-09-01",
+   "year": 1971,
+   "date_exact": false,
+   "dL_m": -61.0,
+   "tongue_m": null,
+   "cumulative_m": -236.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1971-09-01",
+   "to": "1972-09-01",
+   "year": 1972,
+   "date_exact": false,
+   "dL_m": 3.0,
+   "tongue_m": null,
+   "cumulative_m": -233.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1972-09-01",
+   "to": "1973-09-01",
+   "year": 1973,
+   "date_exact": false,
+   "dL_m": -15.0,
+   "tongue_m": null,
+   "cumulative_m": -248.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1973-09-01",
+   "to": "1975-09-01",
+   "year": 1975,
+   "date_exact": false,
+   "dL_m": 61.0,
+   "tongue_m": null,
+   "cumulative_m": -187.0,
+   "years_covered": 2
+  },
+  {
+   "from": "1975-09-01",
+   "to": "1976-09-01",
+   "year": 1976,
+   "date_exact": false,
+   "dL_m": -44.0,
+   "tongue_m": null,
+   "cumulative_m": -231.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1976-09-01",
+   "to": "1977-09-01",
+   "year": 1977,
+   "date_exact": false,
+   "dL_m": 9.0,
+   "tongue_m": null,
+   "cumulative_m": -222.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1977-09-01",
+   "to": "1978-09-01",
+   "year": 1978,
+   "date_exact": false,
+   "dL_m": 81.0,
+   "tongue_m": null,
+   "cumulative_m": -141.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1978-09-01",
+   "to": "1979-09-01",
+   "year": 1979,
+   "date_exact": false,
+   "dL_m": -22.0,
+   "tongue_m": null,
+   "cumulative_m": -163.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1979-09-01",
+   "to": "1980-09-01",
+   "year": 1980,
+   "date_exact": false,
+   "dL_m": 16.0,
+   "tongue_m": null,
+   "cumulative_m": -147.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1980-09-01",
+   "to": "1981-09-01",
+   "year": 1981,
+   "date_exact": false,
+   "dL_m": -18.0,
+   "tongue_m": null,
+   "cumulative_m": -165.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1981-09-01",
+   "to": "1982-09-01",
+   "year": 1982,
+   "date_exact": false,
+   "dL_m": -10.0,
+   "tongue_m": null,
+   "cumulative_m": -175.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1982-09-01",
+   "to": "1983-09-01",
+   "year": 1983,
+   "date_exact": false,
+   "dL_m": -37.0,
+   "tongue_m": null,
+   "cumulative_m": -212.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1983-09-01",
+   "to": "1985-09-01",
+   "year": 1985,
+   "date_exact": false,
+   "dL_m": 44.0,
+   "tongue_m": null,
+   "cumulative_m": -168.0,
+   "years_covered": 2
+  },
+  {
+   "from": "1985-09-01",
+   "to": "1986-09-01",
+   "year": 1986,
+   "date_exact": false,
+   "dL_m": -74.0,
+   "tongue_m": null,
+   "cumulative_m": -242.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1986-09-01",
+   "to": "1987-09-01",
+   "year": 1987,
+   "date_exact": false,
+   "dL_m": 14.0,
+   "tongue_m": null,
+   "cumulative_m": -228.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1987-09-01",
+   "to": "1988-09-01",
+   "year": 1988,
+   "date_exact": false,
+   "dL_m": -17.0,
+   "tongue_m": null,
+   "cumulative_m": -245.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1988-09-01",
+   "to": "1990-09-01",
+   "year": 1990,
+   "date_exact": false,
+   "dL_m": -21.0,
+   "tongue_m": null,
+   "cumulative_m": -266.0,
+   "years_covered": 2
+  },
+  {
+   "from": "1990-09-01",
+   "to": "1991-09-01",
+   "year": 1991,
+   "date_exact": false,
+   "dL_m": -22.0,
+   "tongue_m": null,
+   "cumulative_m": -288.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1991-09-01",
+   "to": "1992-09-01",
+   "year": 1992,
+   "date_exact": false,
+   "dL_m": 5.0,
+   "tongue_m": null,
+   "cumulative_m": -283.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1992-09-01",
+   "to": "1994-09-01",
+   "year": 1994,
+   "date_exact": false,
+   "dL_m": -14.0,
+   "tongue_m": null,
+   "cumulative_m": -297.0,
+   "years_covered": 2
+  },
+  {
+   "from": "1994-09-01",
+   "to": "1996-09-01",
+   "year": 1996,
+   "date_exact": false,
+   "dL_m": 32.0,
+   "tongue_m": null,
+   "cumulative_m": -265.0,
+   "years_covered": 2
+  },
+  {
+   "from": "1996-09-01",
+   "to": "1997-09-01",
+   "year": 1997,
+   "date_exact": false,
+   "dL_m": -17.0,
+   "tongue_m": null,
+   "cumulative_m": -282.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1997-09-01",
+   "to": "1998-09-01",
+   "year": 1998,
+   "date_exact": false,
+   "dL_m": -10.0,
+   "tongue_m": null,
+   "cumulative_m": -292.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1998-09-01",
+   "to": "1999-10-01",
+   "year": 1999,
+   "date_exact": true,
+   "dL_m": 30.0,
+   "tongue_m": null,
+   "cumulative_m": -262.0,
+   "years_covered": 1
+  },
+  {
+   "from": "1999-10-01",
+   "to": "2000-09-20",
+   "year": 2000,
+   "date_exact": true,
+   "dL_m": -0.3,
+   "tongue_m": null,
+   "cumulative_m": -262.3,
+   "years_covered": 1
+  },
+  {
+   "from": "2000-09-20",
+   "to": "2002-09-14",
+   "year": 2002,
+   "date_exact": true,
+   "dL_m": -41.1,
+   "tongue_m": null,
+   "cumulative_m": -303.4,
+   "years_covered": 2
+  },
+  {
+   "from": "2002-09-14",
+   "to": "2003-09-04",
+   "year": 2003,
+   "date_exact": true,
+   "dL_m": -29.6,
+   "tongue_m": null,
+   "cumulative_m": -333.0,
+   "years_covered": 1
+  },
+  {
+   "from": "2003-09-04",
+   "to": "2004-09-07",
+   "year": 2004,
+   "date_exact": true,
+   "dL_m": 9.7,
+   "tongue_m": null,
+   "cumulative_m": -323.3,
+   "years_covered": 1
+  },
+  {
+   "from": "2004-09-07",
+   "to": "2005-09-07",
+   "year": 2005,
+   "date_exact": true,
+   "dL_m": -10.8,
+   "tongue_m": 2600.0,
+   "cumulative_m": -334.1,
+   "years_covered": 1
+  },
+  {
+   "from": "2005-09-07",
+   "to": "2006-09-13",
+   "year": 2006,
+   "date_exact": true,
+   "dL_m": -9.1,
+   "tongue_m": 2600.0,
+   "cumulative_m": -343.2,
+   "years_covered": 1
+  },
+  {
+   "from": "2006-09-13",
+   "to": "2007-09-03",
+   "year": 2007,
+   "date_exact": true,
+   "dL_m": -6.5,
+   "tongue_m": null,
+   "cumulative_m": -349.7,
+   "years_covered": 1
+  },
+  {
+   "from": "2007-09-03",
+   "to": "2008-09-26",
+   "year": 2008,
+   "date_exact": true,
+   "dL_m": -0.3,
+   "tongue_m": null,
+   "cumulative_m": -350.0,
+   "years_covered": 1
+  },
+  {
+   "from": "2008-09-26",
+   "to": "2009-09-24",
+   "year": 2009,
+   "date_exact": true,
+   "dL_m": -2.3,
+   "tongue_m": null,
+   "cumulative_m": -352.3,
+   "years_covered": 1
+  },
+  {
+   "from": "2009-09-24",
+   "to": "2010-09-22",
+   "year": 2010,
+   "date_exact": true,
+   "dL_m": -2.9,
+   "tongue_m": 2590.0,
+   "cumulative_m": -355.2,
+   "years_covered": 1
+  },
+  {
+   "from": "2010-09-22",
+   "to": "2011-09-26",
+   "year": 2011,
+   "date_exact": true,
+   "dL_m": -29.1,
+   "tongue_m": 2595.0,
+   "cumulative_m": -384.3,
+   "years_covered": 1
+  },
+  {
+   "from": "2011-09-26",
+   "to": "2012-09-17",
+   "year": 2012,
+   "date_exact": true,
+   "dL_m": -5.6,
+   "tongue_m": 2605.0,
+   "cumulative_m": -389.9,
+   "years_covered": 1
+  },
+  {
+   "from": "2012-09-17",
+   "to": "2013-10-09",
+   "year": 2013,
+   "date_exact": true,
+   "dL_m": -0.5,
+   "tongue_m": 2605.0,
+   "cumulative_m": -390.4,
+   "years_covered": 1
+  },
+  {
+   "from": "2013-10-09",
+   "to": "2014-10-07",
+   "year": 2014,
+   "date_exact": true,
+   "dL_m": 1.3,
+   "tongue_m": 2610.0,
+   "cumulative_m": -389.1,
+   "years_covered": 1
+  },
+  {
+   "from": "2014-10-07",
+   "to": "2015-10-09",
+   "year": 2015,
+   "date_exact": true,
+   "dL_m": -9.8,
+   "tongue_m": null,
+   "cumulative_m": -398.9,
+   "years_covered": 1
+  },
+  {
+   "from": "2015-10-09",
+   "to": "2016-09-16",
+   "year": 2016,
+   "date_exact": true,
+   "dL_m": 0.3,
+   "tongue_m": 2600.0,
+   "cumulative_m": -398.6,
+   "years_covered": 1
+  },
+  {
+   "from": "2016-09-16",
+   "to": "2018-09-21",
+   "year": 2018,
+   "date_exact": true,
+   "dL_m": -47.9,
+   "tongue_m": 2600.0,
+   "cumulative_m": -446.5,
+   "years_covered": 2
+  },
+  {
+   "from": "2018-09-21",
+   "to": "2019-09-19",
+   "year": 2019,
+   "date_exact": true,
+   "dL_m": -13.5,
+   "tongue_m": 2605.0,
+   "cumulative_m": -460.0,
+   "years_covered": 1
+  },
+  {
+   "from": "2019-09-19",
+   "to": "2020-09-17",
+   "year": 2020,
+   "date_exact": true,
+   "dL_m": -6.5,
+   "tongue_m": 2605.0,
+   "cumulative_m": -466.5,
+   "years_covered": 1
+  },
+  {
+   "from": "2020-09-17",
+   "to": "2021-10-11",
+   "year": 2021,
+   "date_exact": true,
+   "dL_m": -3.6,
+   "tongue_m": 2605.0,
+   "cumulative_m": -470.1,
+   "years_covered": 1
+  },
+  {
+   "from": "2021-10-11",
+   "to": "2022-10-06",
+   "year": 2022,
+   "date_exact": true,
+   "dL_m": -8.1,
+   "tongue_m": 2605.0,
+   "cumulative_m": -478.2,
+   "years_covered": 1
+  },
+  {
+   "from": "2022-10-06",
+   "to": "2023-10-09",
+   "year": 2023,
+   "date_exact": true,
+   "dL_m": -5.2,
+   "tongue_m": 2600.0,
+   "cumulative_m": -483.4,
+   "years_covered": 1
+  },
+  {
+   "from": "2023-10-09",
+   "to": "2024-10-23",
+   "year": 2024,
+   "date_exact": true,
+   "dL_m": -7.0,
+   "tongue_m": 2630.0,
+   "cumulative_m": -490.4,
+   "years_covered": 1
+  }
+ ],
+ "volume": [
+  {
+   "from": "1961",
+   "to": "1968-10-18",
+   "area_start_km2": 0.2592,
+   "area_end_km2": 0.2434,
+   "dV_km3": 0.000247,
+   "dh_mean_m": 0.9,
+   "bgeod_m_we_per_year": 0.119,
+   "sigma_m_we": 0.355,
+   "covered_pct": 100.0
+  },
+  {
+   "from": "1961",
+   "to": "1973-08-10",
+   "area_start_km2": 0.2592,
+   "area_end_km2": 0.2922,
+   "dV_km3": -0.000261,
+   "dh_mean_m": -0.798,
+   "bgeod_m_we_per_year": -0.067,
+   "sigma_m_we": 0.247,
+   "covered_pct": 100.0
+  },
+  {
+   "from": "1961",
+   "to": "1979-09-19",
+   "area_start_km2": 0.2592,
+   "area_end_km2": 0.2922,
+   "dV_km3": -0.000217,
+   "dh_mean_m": -0.663,
+   "bgeod_m_we_per_year": -0.037,
+   "sigma_m_we": 0.208,
+   "covered_pct": 100.0
+  },
+  {
+   "from": "1961",
+   "to": "1990-08-03",
+   "area_start_km2": 0.2592,
+   "area_end_km2": 0.0872,
+   "dV_km3": -8e-05,
+   "dh_mean_m": -0.309,
+   "bgeod_m_we_per_year": -0.014,
+   "sigma_m_we": 0.15,
+   "covered_pct": 100.0
+  },
+  {
+   "from": "1961",
+   "to": "1997-09-15",
+   "area_start_km2": 0.2592,
+   "area_end_km2": 0.0872,
+   "dV_km3": -0.000913,
+   "dh_mean_m": -3.524,
+   "bgeod_m_we_per_year": -0.125,
+   "sigma_m_we": 0.132,
+   "covered_pct": 100.0
+  },
+  {
+   "from": "1961",
+   "to": "2006-09-05",
+   "area_start_km2": 0.2592,
+   "area_end_km2": 0.0772,
+   "dV_km3": -0.001785,
+   "dh_mean_m": -6.88,
+   "bgeod_m_we_per_year": -0.2,
+   "sigma_m_we": 0.126,
+   "covered_pct": 100.0
+  },
+  {
+   "from": "1961",
+   "to": "2014",
+   "area_start_km2": 0.2592,
+   "area_end_km2": 0.0706,
+   "dV_km3": -0.002654,
+   "dh_mean_m": -10.24,
+   "bgeod_m_we_per_year": -0.258,
+   "sigma_m_we": 0.105,
+   "covered_pct": 100.0
+  },
+  {
+   "from": "1961",
+   "to": "2017-10-17",
+   "area_start_km2": 0.2592,
+   "area_end_km2": 0.0344,
+   "dV_km3": -0.002892,
+   "dh_mean_m": -11.159,
+   "bgeod_m_we_per_year": -0.299,
+   "sigma_m_we": 0.101,
+   "covered_pct": 100.0
+  },
+  {
+   "from": "1961",
+   "to": "2019",
+   "area_start_km2": 0.2592,
+   "area_end_km2": 0.0344,
+   "dV_km3": -0.003028,
+   "dh_mean_m": -11.683,
+   "bgeod_m_we_per_year": -0.302,
+   "sigma_m_we": 0.098,
+   "covered_pct": 100.0
+  },
+  {
+   "from": "1961",
+   "to": "2022-07-15",
+   "area_start_km2": 0.2592,
+   "area_end_km2": 0.0353,
+   "dV_km3": -0.003253,
+   "dh_mean_m": -12.552,
+   "bgeod_m_we_per_year": -0.308,
+   "sigma_m_we": 0.092,
+   "covered_pct": 100.0
+  }
+ ],
+ "sources": {
+  "massbalance": "GLAMOS (2025). Swiss Glacier Mass Balance, release 2025, doi:10.18750/massbalance.2025.r2025",
+  "lengthchange": "GLAMOS (2025). Swiss Glacier Length Change, release 2025, doi:10.18750/lengthchange.2025.r2025",
+  "volumechange": "GLAMOS (2024). Swiss Glacier Volume Change, release 2025, doi:10.18750/volumechange.2025.r2025",
+  "glacier_list": "GLAMOS (1881-2025). The Swiss Glaciers 1880-2022/23, doi:10.18752/glrep_series"
+ },
+ "units": {
+  "mm": "Millimeter Wasseräquivalent pro Quadratmeter (mm w.e.)",
+  "m_we": "Meter Wasseräquivalent",
+  "dL_m": "Längenänderung der Zunge in Meter",
+  "year": "hydrologisches Jahr, benannt nach seinem Ende"
+ }
+}

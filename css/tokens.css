@@ -1,33 +1,67 @@
+/* Zwei Gletscher, ein Klima · Tokens
+ * Farben aus dem Moodboard (Figma «Gletscherli» → Moodboard), aus den Screenshots nachgemessen:
+ *   glacier (hell)  #EAEDF4 · #A4B3BF · #95A2B3 · #61788C · #334456
+ *   accent charts   #ED5217 (Pizol) · #143D9E → für Daten auf #1A47AA angehoben (Helligkeitsband, dataviz-Validator)
+ * Schrift: ähnlich Bricolage Grotesque + Urbanist → Familjen Grotesk + Plus Jakarta Sans. */
 :root {
-  color-scheme: dark;
-  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
-  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
-  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
-  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --color-error: oklch(72% 0.15 27); --color-success: oklch(76% 0.13 150);
-  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
-  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  --color-paper: oklch(13% 0.014 245); --color-paper-2: oklch(17.5% 0.018 243); --color-paper-3: oklch(22.5% 0.024 240);
-  --color-ink: oklch(95% 0.01 220); --color-ink-2: oklch(85% 0.018 225); --color-muted: oklch(68% 0.025 232);
-  --color-rule: oklch(30% 0.024 238);
-  --color-accent: oklch(74% 0.14 245); --color-accent-2: oklch(83% 0.095 240); --color-accent-ink: oklch(13% 0.014 245); --color-focus: oklch(83% 0.095 240);
-  --font-display: "Young Serif", Georgia, serif; --font-body: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-outlier: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --radius-card: 14px; --radius-pill: 999px; --rule-hair: 1px;
-  --shadow-card: 0 16px 40px oklch(8% 0.012 245 / 0.4);
-  --tracking-display: -0.012em;
-  --grain: 0.15; --display-weight: 400;
+  color-scheme: light;
+
+  /* Flächen und Text */
+  --paper: #EAEDF4;
+  --paper-2: #F4F6F9;
+  --paper-3: #DFE4EC;
+  --rule: #A4B3BF;
+  --rule-2: #95A2B3;
+  --ink: #334456;            /* 8.5:1 auf --paper */
+  --ink-2: #4F6476;          /* 5.2:1, aus #61788C abgedunkelt für kleine Schrift */
+  --muted: #61788C;          /* 3.9:1, nur grosse Schrift und Grafik */
+
+  /* Gletscher (Identität) */
+  --aletsch: #1A47AA;
+  --pizol: #ED5217;
+  --error: #9A2A12;          /* Fehlermeldungen, 6.6:1 auf --paper */
+  --scrim: rgb(51 68 86 / 0.55);
+
+  /* Massenbilanz: eine Farbe pro Gletscher, hell = wenig Verlust, dunkel = viel */
+  --a-1: #B5D2FF; --a-2: #88ADF5; --a-3: #5D89E2; --a-4: #3766C8; --a-5: #244894; --a-6: #142F67;
+  --p-1: #FFBAA2; --p-2: #F68D6D; --p-3: #DF5E34; --p-4: #C22C00; --p-5: #8F1A00; --p-6: #630A00;
+
+  /* Schrift */
+  --font-display: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-lead: clamp(1.1875rem, 0.4vw + 1.05rem, 1.4375rem);
+  --text-h3: clamp(1.375rem, 0.8vw + 1.1rem, 1.875rem);
+  --text-h2: clamp(2.25rem, 3.6vw + 1rem, 4.25rem);
+  --text-h1: clamp(2.25rem, 2.6vw + 1.1rem, 3.75rem);
+  --text-figure: clamp(6rem, 16vw, 14rem);
+  --text-year: clamp(3rem, 5vw + 1rem, 5.5rem);
+  --tracking-display: -0.025em;
+
+  /* Raum */
+  --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px;
+  --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 160px;
+  --container: 1440px;
+  --gutter: 48px;
+  --col-gap: 32px;
+  --nav-h: 56px;
+  --hair: 1px;
+
+  /* Bewegung: nur dort, wo sie Daten erklärt */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur: 480ms;
+  --dur-short: 160ms;
+
+  --z-stage: 1; --z-text: 2; --z-nav: 50; --z-tip: 80; --z-dialog: 90;
 }
-/* Seite: kalte Palette (auf Wunsch statt der warmen Spore-Farben). Eis, Wasser, Objekte im Massstab */
-:root {
-  --color-ice-1: oklch(96% 0.02 215); --color-ice-2: oklch(89% 0.045 215); --color-ice-3: oklch(76% 0.06 220); --color-ice-4: oklch(62% 0.065 226);
-  --color-water: oklch(48% 0.07 222); --color-water-2: oklch(30% 0.045 228); --color-water-ink: oklch(89% 0.055 213);
-  --color-object: oklch(33% 0.026 245); --color-object-2: oklch(43% 0.03 242); --color-object-3: oklch(22% 0.022 248); --color-object-lit: oklch(88% 0.065 205);
-  --color-loss: oklch(54% 0.035 238);
-  --color-scrim: oklch(13% 0.014 245 / 0.92);
-  --font-ticker: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
-  --nav-h: 64px;
-  --ticker-size: clamp(2.6rem, 9.4vw, 9.5rem);
+
+@media (max-width: 60rem) {
+  :root { --gutter: 24px; --col-gap: 20px; }
+}
+@media (max-width: 40rem) {
+  :root { --gutter: 18px; --col-gap: 16px; --nav-h: 52px; }
 }
