@@ -1,127 +1,107 @@
-// Kapitel 6: Gespräch mit Aletsch und Pizol. Antworten kommen gestreamt von /api/chat
-// (der Server hält den API-Schlüssel und setzt Datenpunkt und Duo-Modus in den Prompt).
+// Gespräch als Seitenleiste (überall erreichbar, ohne die Bühne zu verlassen). Antworten kommen
+// gestreamt von /api/chat; der Server hält den API-Schlüssel und setzt Datenpunkt, Diagramm und
+// Modus in den Prompt.
 //
-// - «An»: Aletsch, Pizol oder beide. Beide = zwei getrennte Anfragen, Antworten nebeneinander.
-// - «Frag nach» in der Story (Ereignis glacier:ask) setzt den Datenpunkt und füllt die Frage vor.
-// - Der Gletscher kann [[zeige aletsch massenbilanz 2015-2025]] schreiben; daraus wird hier
-//   ein kleines Einheiten-Chart aus den echten Daten (nicht aus Zahlen des Modells).
+// An: Aletsch, Pizol, Erklärer (erklärt Diagramme und Messmethoden) oder das Team (alle drei
+// beantworten dieselbe Frage nebeneinander, jeder aus seiner Sicht).
+// Marker [[zeige aletsch massenbilanz 2015-2025]] in einer Antwort werden zu einem Mini-Chart aus
+// den echten Daten (nicht aus Zahlen des Modells). Logik aus V3 übernommen.
 
 import { L, getLang, onLang } from './i18n.js';
 import { h, svgEl, signed } from './util.js';
-import { lossBin, ramp, NAME, COLOR } from './data.js';
+import { lossBin, ramp, nameOf, ROLE } from './data.js';
+import { CHAT_ENDPOINT } from './config.js';
 
-const ENDPOINT = '/api/chat';
-const MAX_QUESTIONS = 12; // pro Gletscher und Besuch
+const MAX_QUESTIONS = 12; // pro Stimme und Besuch
 const MARKER = /\[\[zeige\s+(aletsch|pizol|beide)\s+(massenbilanz|laenge|flaeche|schneegrenze)\s+(\d{4})\s*[-–]\s*(\d{4})\]\]/g;
+const VOICES = ['aletsch', 'pizol', 'erklaerer'];
 const SERIES_LABEL = {
   massenbilanz: ['Massenbilanz', 'mass balance'], laenge: ['Länge', 'length'],
   schneegrenze: ['Schneegrenze', 'snow line'], flaeche: ['Fläche', 'area'],
 };
+const CHART_LABEL = {
+  intro: ['Fläche im Massstab', 'area to scale'], grid: ['Quadrat pro Jahr', 'one square per year'], bars: ['Balken pro Jahr', 'bars per year'],
+  split: ['Winter und Sommer', 'winter and summer'], cum: ['Verlust seit 1915', 'loss since 1915'], pairs: ['Aletsch und Pizol 2007 bis 2021', 'Aletsch and Pizol 2007 to 2021'],
+  snow: ['Schneegrenze', 'snow line'], length: ['Länge der Zunge', 'tongue length'], scenario: ['Szenarien bis 2100', 'scenarios to 2100'],
+  'grid-pizol': ['Pizol, Quadrat pro Jahr', 'Pizol, one square per year'], 'split-pizol': ['Pizol, Winter und Sommer', 'Pizol, winter and summer'],
+  'cum-pizol': ['Pizol, Verlust seit 2007', 'Pizol, loss since 2007'], 'scenario-pizol': ['Pizol, Fläche 1961 und 2022', 'Pizol, area 1961 and 2022'],
+};
 
-// Kurz auf dem Knopf (kein Umbruch), vollständig als Frage an den Gletscher: [an, kurz DE, kurz EN, Frage DE, Frage EN]
-const EXAMPLES = [
-  ['aletsch', 'Dein schlimmstes Jahr?', 'Your worst year?', 'Was war dein schlimmstes Jahr?', 'What was your worst year?'],
-  ['aletsch', 'Warum 1948 kürzer, trotz Plus?', 'Why shorter in 1948, despite the gain?', 'Warum bist du 1948 trotz Rekordplus kürzer geworden?', 'Why did you get shorter in 1948 despite your record gain?'],
-  ['aletsch', 'Wie viel Eis seit 1927?', 'How much ice since 1927?', 'Wie viel Eis hast du seit 1927 verloren?', 'How much ice have you lost since 1927?'],
-  ['aletsch', 'Weniger Schnee als früher?', 'Less snow than before?', 'Bekommst du weniger Schnee als früher?', 'Do you get less snow than you used to?'],
-  ['pizol', 'Wie ist es ohne Nährgebiet?', 'Life with no accumulation area?', 'Wie ist es, kein Nährgebiet zu haben?', 'What is it like to have no accumulation area?'],
-  ['pizol', 'Warum in den 60ern gewachsen?', 'Why did you grow in the 60s?', 'Warum bist du in den 1960ern gewachsen?', 'Why did you grow in the 1960s?'],
-  ['pizol', 'Warum nicht mehr gemessen?', 'Why are you no longer measured?', 'Warum wirst du nicht mehr gemessen?', 'Why are you no longer measured?'],
-  ['pizol', 'Was ist von dir übrig?', 'What is left of you?', 'Was ist von dir noch übrig?', 'What is left of you?'],
-  ['both', 'Was war 2022 los?', 'What happened in 2022?', 'Was war 2022 bei euch los?', 'What happened to you in 2022?'],
-  ['both', 'Wer verlor 2009 mehr?', 'Who lost more in 2009?', 'Wer von euch hat 2009 mehr verloren, und warum?', 'Which of you lost more in 2009, and why?'],
-  ['both', 'Was lernt ihr voneinander?', 'What do you learn from each other?', 'Was könnt ihr voneinander lernen?', 'What can you learn from each other?'],
-  ['both', 'Was wisst ihr über die Zukunft?', 'What about your future?', 'Was wisst ihr über eure Zukunft?', 'What do you know about your future?'],
-];
+const EXAMPLES = {
+  aletsch: [['Was war dein schlimmstes Jahr?', 'What was your worst year?'], ['Bekommst du weniger Schnee als früher?', 'Do you get less snow than you used to?'], ['Warum bist du 1948 trotz Rekordplus kürzer geworden?', 'Why did you get shorter in 1948 despite your record gain?']],
+  pizol: [['Wie ist es, kein Nährgebiet zu haben?', 'What is it like to have no accumulation area?'], ['Warum bist du in den 1960ern gewachsen?', 'Why did you grow in the 1960s?'], ['Warum wirst du nicht mehr gemessen?', 'Why are you no longer measured?']],
+  erklaerer: [['Was heisst Massenbilanz?', 'What does mass balance mean?'], ['Wie wird ein Gletscher gemessen?', 'How is a glacier measured?'], ['Warum zählt ein Gletscherjahr von Oktober bis September?', 'Why does a glacier year run from October to September?']],
+  team: [['Was war 2022 los?', 'What happened in 2022?'], ['Was könnt ihr voneinander lernen?', 'What can you learn from each other?'], ['Was wisst ihr über die Zukunft?', 'What do you know about the future?']],
+};
 
 export function initChat(data) {
-  const root = document.querySelector('#gespraech');
-  const form = root.querySelector('[data-ask-form]');
+  const dlg = document.querySelector('[data-chat]');
+  const log = dlg.querySelector('[data-chat-log]');
+  const form = dlg.querySelector('[data-chat-form]');
   const input = form.querySelector('textarea');
   const submit = form.querySelector('button[type="submit"]');
-  const errorEl = form.querySelector('[data-ask-error]');
-  const pointEl = form.querySelector('[data-ask-point]');
-  const pointText = form.querySelector('[data-ask-point-text]');
-  const toGroup = form.querySelector('.ask-to');
-  const replyRow = root.querySelector('[data-reply-row]');
-  const logs = { aletsch: root.querySelector('[data-log="aletsch"]'), pizol: root.querySelector('[data-log="pizol"]') };
-  const history = { aletsch: [], pizol: [] };
-  let to = 'both';
-  let pending = null;          // { point, label }
-  let lastDuo = null;          // { aletsch: text, pizol: text }
+  const errorEl = dlg.querySelector('[data-chat-error]');
+  const ctxEl = dlg.querySelector('[data-chat-ctx]');
+  const toGroup = dlg.querySelector('[data-chat-to]');
+  const exEl = dlg.querySelector('[data-chat-examples]');
+  const history = { aletsch: [], pizol: [], erklaerer: [] };
+  let to = 'team';
+  let ctx = { point: null, chart: null };
   let busy = false;
 
   // ---------- Empfänger
   function setTo(next) {
     to = next;
     for (const b of toGroup.querySelectorAll('[data-to]')) b.setAttribute('aria-checked', String(b.dataset.to === to));
+    renderExamples();
   }
   toGroup.addEventListener('click', (e) => { const b = e.target.closest('[data-to]'); if (b) setTo(b.dataset.to); });
   toGroup.addEventListener('keydown', (e) => {
-    const order = ['aletsch', 'pizol', 'both'];
+    const order = [...VOICES, 'team'];
     const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!d) return;
     e.preventDefault();
-    setTo(order[(order.indexOf(to) + d + 3) % 3]);
+    setTo(order[(order.indexOf(to) + d + order.length) % order.length]);
     toGroup.querySelector(`[data-to="${to}"]`).focus();
   });
 
-  // ---------- Datenpunkt aus der Story
-  function setPoint(point) {
-    pending = point ? { point } : null;
-    pointEl.hidden = !pending;
-    renderPoint();
+  // ---------- Kontext: Datenpunkt und Diagramm
+  function renderCtx() {
+    const parts = [];
+    if (ctx.point) parts.push(L(`Datenpunkt: ${nameOf(ctx.point.glacier)}, ${SERIES_LABEL[ctx.point.series][0]} ${ctx.point.year}`, `Data point: ${nameOf(ctx.point.glacier)}, ${SERIES_LABEL[ctx.point.series][1]} ${ctx.point.year}`));
+    if (ctx.chart) parts.push(L(`Diagramm: ${CHART_LABEL[ctx.chart][0]}`, `Chart: ${CHART_LABEL[ctx.chart][1]}`));
+    ctxEl.hidden = !parts.length;
+    ctxEl.replaceChildren(h('span', {}, parts.join('. ')));
+    if (parts.length) {
+      const x = h('button', { type: 'button', class: 'link-btn' }, L('entfernen', 'remove'));
+      x.addEventListener('click', () => { ctx = { point: null, chart: null }; renderCtx(); });
+      ctxEl.append(' ', x);
+    }
   }
-  function renderPoint() {
-    if (!pending) return;
-    const p = pending.point;
-    pointText.textContent = L(
-      `Datenpunkt: ${NAME[p.glacier]}, ${SERIES_LABEL[p.series][0]} ${p.year}`,
-      `Data point: ${NAME[p.glacier]}, ${SERIES_LABEL[p.series][1]} ${p.year}`,
-    );
-  }
-  form.querySelector('[data-ask-point-clear]').addEventListener('click', () => setPoint(null));
 
-  document.addEventListener('glacier:ask', (e) => {
-    const { point, q, duo } = e.detail;
-    setTo(duo ? 'both' : point.glacier);
-    setPoint(point);
-    input.value = q;
-    document.dispatchEvent(new CustomEvent('page:goto', { detail: { id: 'gespraech-log', then: () => input.focus({ preventScroll: true }) } }));
-  });
-  // Knöpfe «Frag nach» in den Ereignis-Karten
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-ask]');
-    if (!b) return;
-    document.dispatchEvent(new CustomEvent('glacier:ask', {
-      detail: { point: JSON.parse(b.dataset.ask), q: b.dataset.q, duo: b.dataset.duo === '1' },
-    }));
-  });
-
-  // ---------- Beispiele
-  const exList = root.querySelector('[data-examples]');
   function renderExamples() {
-    // Eine Zeile pro Empfänger, der Empfänger steht einmal davor
-    exList.replaceChildren(...['aletsch', 'pizol', 'both'].map((target) => {
-      const li = h('li');
-      li.append(h('p', { class: 'to' }, target === 'both' ? L('An beide', 'To both') : L(`An ${NAME[target]}`, `To ${NAME[target]}`)));
-      const qs = h('ul', { class: 'example-qs' });
-      for (const [t, de, en, qDe, qEn] of EXAMPLES) {
-        if (t !== target) continue;
-        const item = h('li');
-        const btn = h('button', { type: 'button', 'aria-label': L(qDe, qEn) }, L(de, en));
-        btn.addEventListener('click', () => { setTo(target); setPoint(null); ask(L(qDe, qEn)); });
-        item.append(btn);
-        qs.append(item);
-      }
-      li.append(qs);
-      return li;
+    exEl.replaceChildren(...EXAMPLES[to].map(([de, en]) => {
+      const b = h('button', { type: 'button', class: 'chip' }, L(de, en));
+      b.addEventListener('click', () => ask(L(de, en)));
+      return b;
     }));
   }
-  renderExamples();
-  onLang(() => { renderExamples(); renderPoint(); });
 
-  // ---------- Fragen
+  /** Von aussen: Gespräch öffnen, optional mit Frage, Empfänger und Kontext */
+  function open({ q = '', to: target = null, point = null, chart = null, send = false } = {}) {
+    if (target) setTo(target === 'both' ? 'team' : target);
+    ctx = { point, chart };
+    renderCtx();
+    input.value = q;
+    if (!dlg.open) dlg.showModal();
+    document.documentElement.classList.add('chat-open');
+    if (send && q) ask(q);
+    else input.focus();
+  }
+  dlg.addEventListener('close', () => document.documentElement.classList.remove('chat-open'));
+  dlg.querySelector('[data-chat-close]').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const q = input.value.trim();
@@ -131,58 +111,46 @@ export function initChat(data) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
   });
 
-  async function ask(q, { other = null, shown = q } = {}) {
+  async function ask(q) {
     if (busy) return;
-    const targets = to === 'both' ? ['aletsch', 'pizol'] : [to];
+    const targets = to === 'team' ? VOICES : [to];
     for (const t of targets) {
       if (history[t].filter((m) => m.role === 'user').length >= MAX_QUESTIONS) {
-        return showError(L(`Für diesen Besuch sind ${MAX_QUESTIONS} Fragen an ${NAME[t]} möglich.`, `You can ask ${NAME[t]} ${MAX_QUESTIONS} questions per visit.`));
+        return showError(L(`Für diesen Besuch sind ${MAX_QUESTIONS} Fragen an ${nameOf(t)} möglich.`, `You can ask ${nameOf(t)} ${MAX_QUESTIONS} questions per visit.`));
       }
     }
     showError('');
     busy = true; submit.disabled = true; input.value = '';
-    replyRow.hidden = true;
-    const duo = targets.length > 1;
-    const point = pending?.point;
-    setPoint(null);
-    const results = await Promise.all(targets.map((t) => stream(t, q, shown, {
-      duo,
-      point: point ? { ...point, glacier: t } : undefined,
-      other: other?.[t],
+    const team = targets.length > 1;
+    const you = h('li', { class: 'turn turn--you' });
+    you.append(h('span', { class: 'who-line' }, L('Du', 'You')), h('p', {}, q));
+    if (ctx.point || ctx.chart) you.append(h('p', { class: 'turn-ctx' }, ctxEl.textContent.replace(/entfernen$|remove$/, '').trim()));
+    log.append(you);
+    const row = h('li', { class: `turn-row ${team ? 'turn-row--team' : ''}` });
+    log.append(row);
+    const { point, chart } = ctx;
+    ctx = { point: null, chart: null };
+    renderCtx();
+    await Promise.all(targets.map((t) => stream(t, q, row, {
+      team,
+      chart: chart || undefined,
+      point: point ? { ...point } : undefined,
     })));
     busy = false; submit.disabled = false;
-    if (point && results.some((r) => r === null)) setPoint(point); // Frage samt Datenpunkt nochmals stellbar
-    if (duo && !other && results.every(Boolean)) {
-      lastDuo = { aletsch: results[0], pizol: results[1] };
-      replyRow.hidden = false;
-    }
+    input.focus();
   }
 
-  replyRow.querySelector('[data-reply]').addEventListener('click', () => {
-    if (!lastDuo) return;
-    setTo('both');
-    const other = { aletsch: lastDuo.pizol, pizol: lastDuo.aletsch };
-    lastDuo = null;
-    ask(L('Was sagst du zur Antwort des anderen?', 'What do you make of the other one’s answer?'), {
-      other, shown: L('Antwortet euch.', 'Answer each other.'),
-    });
-  });
-
-  /** Eine Anfrage an einen Gletscher, Antwort gestreamt in seine Spalte. Gibt den Text zurück oder null. */
-  async function stream(slug, q, shown, extra) {
-    const log = logs[slug];
-    const you = turn(log, 'you', L('Du', 'You'));
-    you.append(h('p', {}, shown));
-    const ans = turn(log, slug, NAME[slug]);
-    const wait = h('p', { class: 'wait' }, L('antwortet …', 'answering …'));
-    ans.append(wait);
+  async function stream(slug, q, row, extra) {
+    const ans = h('div', { class: `turn turn--${slug}` });
+    ans.append(h('span', { class: 'who-line' }, nameOf(slug)), h('p', { class: 'wait' }, L('antwortet …', 'answering …')));
+    row.append(ans);
     history[slug].push({ role: 'user', content: q });
     let text = '';
     try {
-      const res = await fetch(ENDPOINT, {
+      const res = await fetch(CHAT_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ glacier: slug, lang: getLang(), messages: history[slug], ...extra }),
+        body: JSON.stringify({ voice: slug, lang: getLang(), messages: history[slug], ...extra }),
       });
       if (!res.ok || !res.body) throw await toError(res);
       const reader = res.body.getReader();
@@ -191,48 +159,51 @@ export function initChat(data) {
         const { value, done } = await reader.read();
         if (done) break;
         text += dec.decode(value, { stream: true });
-        // Während des Schreibens Marker (auch halbe) ausblenden
         fill(ans, text.replace(MARKER, '').replace(/\[\[[^\]]*$/, ''), null);
+        log.scrollTop = log.scrollHeight;
       }
       if (!text.trim()) throw new Error(L('Keine Antwort erhalten. Versuch es nochmals.', 'No answer received. Please try again.'));
       fill(ans, text, data);
       history[slug].push({ role: 'assistant', content: text });
-      return text;
     } catch (err) {
       history[slug].pop();
-      ans.replaceChildren(h('span', { class: 'who' }, NAME[slug]), h('p', { class: 'turn-error' }, err.message));
-      if (!input.value) input.value = q === shown ? q : '';
-      return null;
+      ans.replaceChildren(h('span', { class: 'who-line' }, nameOf(slug)), h('p', { class: 'turn-error' }, err.message));
     }
+    log.scrollTop = log.scrollHeight;
   }
 
-  function turn(log, who, name) {
-    const li = h('li', { class: `turn turn--${who}` });
-    li.append(h('span', { class: 'who' }, name));
-    log.append(li);
-    return li;
-  }
+  function showError(msg) { errorEl.textContent = msg; errorEl.hidden = !msg; }
 
-  function showError(msg) {
-    errorEl.textContent = msg;
-    errorEl.hidden = !msg;
+  function hello() {
+    log.replaceChildren(...VOICES.map((s) => {
+      const li = h('li', { class: `turn turn--${s}` });
+      li.append(h('span', { class: 'who-line' }, `${nameOf(s)} `), h('p', {}, {
+        aletsch: L('Frag mich nach einem Jahr, irgendeinem seit 1915. Ich habe es aufgeschrieben.', 'Ask me about a year, any year since 1915. I have written it down.'),
+        pizol: L('Oder frag mich. Aber schnell.', 'Or ask me. But be quick.'),
+        erklaerer: L('Und ich erkläre dir die Diagramme und wie gemessen wird.', 'And I explain the charts and how glaciers are measured.'),
+      }[s]));
+      li.firstChild.append(h('span', { class: 'who-role' }, ROLE[s]()));
+      return li;
+    }));
   }
+  hello();
+  renderExamples();
+  onLang(() => { renderExamples(); renderCtx(); if (!history.aletsch.length && !history.pizol.length && !history.erklaerer.length) hello(); });
+
+  return open;
 }
 
 /** Text in Absätze, Marker in Mini-Charts. Kein HTML vom Modell. */
-function fill(li, text, data) {
-  const who = li.querySelector('.who');
-  li.replaceChildren(who);
+function fill(el, text, data) {
+  const who = el.querySelector('.who-line');
+  el.replaceChildren(who);
   const clean = text.replace(/\*\*/g, '');
   const parts = data ? clean.split(MARKER) : [clean];
-  // split mit vier Gruppen: [text, gletscher, reihe, von, bis, text, …]
   for (let i = 0; i < parts.length; i += 5) {
-    for (const para of parts[i].split(/\n{2,}/)) {
-      if (para.trim()) li.append(h('p', {}, para.trim()));
-    }
+    for (const para of parts[i].split(/\n{2,}/)) if (para.trim()) el.append(h('p', {}, para.trim()));
     if (data && parts[i + 1]) {
       const fig = miniChart(data, parts[i + 1], parts[i + 2], +parts[i + 3], +parts[i + 4]);
-      if (fig) li.append(fig);
+      if (fig) el.append(fig);
     }
   }
 }
@@ -240,22 +211,21 @@ function fill(li, text, data) {
 function miniChart(data, who, series, a, b) {
   const from = Math.min(a, b), to = Math.max(a, b);
   const slugs = who === 'beide' ? ['aletsch', 'pizol'] : [who];
+  const color = { aletsch: 'var(--aletsch)', pizol: 'var(--pizol)' };
   const rows = slugs.map((s) => {
     const g = data[s];
     if (series === 'laenge') {
-      return { s, cells: g.length.filter((o) => o.year >= from && o.year <= to).map((o) => ({ t: `${o.year}: ${signed(o.dL_m, o.dL_m % 1 ? 1 : 0)} m`, fill: o.dL_m < 0 ? COLOR[s] : o.dL_m > 0 ? 'var(--paper-2)' : 'var(--rule)', stroke: o.dL_m > 0 ? 'var(--ink)' : null })) };
+      return { s, cells: g.length.filter((o) => o.year >= from && o.year <= to).map((o) => ({ t: `${o.year}: ${signed(o.dL_m, o.dL_m % 1 ? 1 : 0)} m`, fill: o.dL_m < 0 ? color[s] : o.dL_m > 0 ? 'var(--paper-2)' : 'var(--rule)', stroke: o.dL_m > 0 ? 'var(--ink)' : null })) };
     }
     if (series === 'massenbilanz' || series === 'schneegrenze') {
       const cells = [];
       for (let y = from; y <= to; y++) {
         const x = g.mbByYear.get(y);
         if (!x) { cells.push({ t: `${y}: ${L('nicht gemessen', 'not measured')}`, dash: true }); continue; }
-        if (series === 'schneegrenze') {
-          const above = x.ela_m > x.h_max_m;
-          cells.push({ t: `${y}: ${x.ela_m} m`, fill: ramp(s, above ? 5 : 1) });
-        } else {
+        if (series === 'schneegrenze') cells.push({ t: `${y}: ${x.ela_m} m`, fill: ramp(s, x.ela_m > x.h_max_m ? 5 : 1) });
+        else {
           const bin = lossBin(x.annual_mm);
-          cells.push({ t: `${y}: ${signed(x.annual_mm)} mm`, fill: bin ? ramp(s, bin) : 'var(--paper-2)', stroke: bin ? null : COLOR[s] });
+          cells.push({ t: `${y}: ${signed(x.annual_mm)} mm`, fill: bin ? ramp(s, bin) : 'var(--paper-2)', stroke: bin ? null : color[s] });
         }
       }
       return { s, cells };
@@ -271,8 +241,8 @@ function miniChart(data, who, series, a, b) {
   svg.style.maxWidth = `${W}px`;
   rows.forEach((r, ri) => {
     const y0 = ri * (C + 8);
-    const t = svgEl('text', { x: 0, y: y0 + C - 2, class: 'u-label u-label--strong' }, svg);
-    t.textContent = NAME[r.s];
+    const t = svgEl('text', { x: 0, y: y0 + C - 2, class: 'mini-label' }, svg);
+    t.textContent = r.s === 'aletsch' ? 'Aletsch' : 'Pizol';
     r.cells.forEach((c, i) => {
       const rect = svgEl('rect', { x: LBL + i * (C + G) + 0.75, y: y0 + 0.75, width: C - 1.5, height: C - 1.5 }, svg);
       rect.style.fill = c.fill || 'transparent';
@@ -290,8 +260,8 @@ function miniChart(data, who, series, a, b) {
 async function toError(res) {
   if (res.status === 404 || res.status === 405 || res.status === 501) {
     return new Error(L(
-      'Der Chat braucht den kleinen Server dieses Projekts. Starte die Seite mit «npm start» statt mit einem reinen Dateiserver (siehe README).',
-      'The chat needs this project’s small server. Start the page with “npm start” instead of a plain file server (see README).',
+      'Das Gespräch braucht den kleinen Server dieses Projekts. Starte die Seite mit «npm start» statt mit einem reinen Dateiserver (siehe README). Die Antworten der Gletscher im Diagramm funktionieren auch ohne.',
+      'The conversation needs this project’s small server. Start the page with “npm start” instead of a plain file server (see README). The glaciers’ answers in the chart work without it.',
     ));
   }
   try {

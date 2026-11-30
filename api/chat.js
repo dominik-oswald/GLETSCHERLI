@@ -1,20 +1,19 @@
 // POST /api/chat
-// { glacier: "aletsch" | "pizol", lang: "de" | "en", messages: [{ role, content }, …],
-//   point?: { glacier, series, year },   // Frage an einem Datenpunkt der Story
-//   duo?: true,                           // dieselbe Frage geht gleichzeitig an den anderen Gletscher
-//   other?: "…" }                         // Antwort des anderen Gletschers (Knopf «Antwortet euch»)
+// { voice: "aletsch" | "pizol" | "erklaerer", lang: "de" | "en", messages: [{ role, content }, …],
+//   point?: { glacier, series, year },   // Frage an einem Datenpunkt im Diagramm
+//   chart?: "bars" | "split" | …,         // welches Diagramm die Person gerade sieht (IDs aus js/chart.js)
+//   team?: true }                         // dieselbe Frage geht gleichzeitig an alle drei Stimmen
 // Antwort: Text, gestreamt (text/plain).
 //
-// Läuft lokal über server.js und als Serverless Funktion (gleiche Signatur wie V2).
+// Läuft lokal über server.js und als Serverless Funktion (aus V3, erweitert um den Erklärer).
 // Der API Schlüssel kommt aus ANTHROPIC_API_KEY und verlässt den Server nie.
 
 import Anthropic from '@anthropic-ai/sdk';
-import { buildSystem, datapointTag, GLACIER_SLUGS, NAMES } from './prompt.js';
+import { buildSystem, datapointTag, chartTag, VOICES } from './prompt.js';
 
 const MODEL = process.env.CHAT_MODEL || 'claude-opus-5-5';
 const MAX_TURNS = 24;          // Nachrichten pro Gespräch (Frage + Antwort)
 const MAX_CHARS = 600;         // pro Frage
-const MAX_OTHER = 1500;        // Antwort des anderen Gletschers
 const LIMIT_PER_HOUR = 40;     // Anfragen pro IP und Stunde
 
 let client;
@@ -38,7 +37,7 @@ function send(res, status, body) {
 const plain = (s) => s.replace(/[<>]/g, (c) => (c === '<' ? '‹' : '›'));
 
 function invalid(body, L) {
-  if (!body || !GLACIER_SLUGS.includes(body.glacier)) return L('Unbekannter Gletscher.', 'Unknown glacier.');
+  if (!body || !VOICES.includes(body.voice)) return L('Unbekannte Stimme.', 'Unknown voice.');
   const m = body.messages;
   if (!Array.isArray(m) || m.length === 0 || m.length > MAX_TURNS) return L('Das Gespräch ist zu lang. Lade die Seite neu, um neu zu beginnen.', 'This conversation is too long. Reload the page to start again.');
   for (let i = 0; i < m.length; i++) {
@@ -48,7 +47,7 @@ function invalid(body, L) {
   }
   if (m[m.length - 1].role !== 'user') return L('Die letzte Nachricht muss eine Frage sein.', 'The last message must be a question.');
   if (body.point != null && !datapointTag(body.point)) return L('Unbekannter Datenpunkt.', 'Unknown data point.');
-  if (body.other != null && (typeof body.other !== 'string' || !body.other.trim())) return L('Ungültige Antwort des anderen Gletschers.', 'Invalid answer from the other glacier.');
+  if (body.chart != null && !chartTag(body.chart)) return L('Unbekanntes Diagramm.', 'Unknown chart.');
   return null;
 }
 
@@ -57,12 +56,9 @@ function buildMessages(body) {
   const msgs = body.messages.map(({ role, content }) => ({ role, content: role === 'user' ? plain(content) : content }));
   const last = msgs[msgs.length - 1];
   const parts = [];
-  if (body.duo) parts.push('<modus>duo</modus>');
+  if (body.team) parts.push('<modus>team</modus>');
+  if (body.chart) parts.push(chartTag(body.chart));
   if (body.point) parts.push(datapointTag(body.point));
-  if (body.other) {
-    const other = NAMES[body.glacier === 'aletsch' ? 'pizol' : 'aletsch'];
-    parts.push(`<antwort_des_anderen gletscher="${other}">${plain(body.other.slice(0, MAX_OTHER))}</antwort_des_anderen>`);
-  }
   if (parts.length) last.content = `${parts.join('\n')}\n${last.content}`;
   return msgs;
 }
@@ -85,6 +81,7 @@ export default async function handler(req, res) {
   if (typeof body === 'string') {
     try { body = JSON.parse(body); } catch { return send(res, 400, { error: 'Ungültiges JSON.' }); }
   }
+  if (body && !body.voice && body.glacier) body.voice = body.glacier; // Anfragen im Format von V3
   const lang = body?.lang === 'en' ? 'en' : 'de';
   const L = (de, en) => (lang === 'en' ? en : de);
   const problem = invalid(body, L);
@@ -115,8 +112,8 @@ export default async function handler(req, res) {
       // Lehnt das Modell eine Anfrage aus Sicherheitsgründen ab, übernimmt serverseitig ein Ersatzmodell
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      // Block 1 (Regeln + Daten) ist für beide Gletscher gleich und wird gecacht; Block 2 ist die Persona
-      system: buildSystem(body.glacier, lang),
+      // Block 1 (Regeln + Daten) ist für alle Stimmen gleich und wird gecacht; Block 2 ist die Persona
+      system: buildSystem(body.voice, lang),
       messages: buildMessages(body),
     });
 
@@ -129,7 +126,7 @@ export default async function handler(req, res) {
     const final = await stream.finalMessage();
     start();
     if (final.stop_reason === 'refusal') {
-      res.write(`\n\n${L('Darauf antworte ich nicht. Frag mich lieber etwas über mich und mein Eis.', 'I won’t answer that. Ask me about myself and my ice instead.')}`);
+      res.write(`\n\n${L('Darauf antworte ich nicht. Frag lieber etwas über die Gletscher und ihre Messungen.', 'I won’t answer that. Ask about the glaciers and their measurements instead.')}`);
     } else if (final.stop_reason === 'max_tokens') {
       res.write(' …');
     }

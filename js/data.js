@@ -1,7 +1,31 @@
-// Daten laden (alles von scripts/analyse.py aus den GLAMOS CSVs erzeugt) und kleine Ableitungen.
+// Daten laden (alles aus V3 scripts/analyse.py, aus den GLAMOS CSVs erzeugt) und Ableitungen,
+// die Diagramme und Antworten brauchen: Ränge, Mittelwerte, Auffälligkeiten, Summen.
 
 import { L } from './i18n.js';
 import { signed, fmt } from './util.js';
+
+export const NAME = { aletsch: 'Aletsch', pizol: 'Pizol', erklaerer: 'Erklärer' };
+export const nameOf = (slug) => (slug === 'erklaerer' ? L('Erklärer', 'Explainer') : NAME[slug]);
+export const ROLE = {
+  aletsch: () => L('der Archivar', 'the archivist'),
+  pizol: () => L('der Seismograf', 'the seismograph'),
+  erklaerer: () => L('erklärt die Diagramme', 'explains the charts'),
+};
+
+// Jahre, zu denen es einen Hintergrundtext gibt (IDs wie in V3 03_Story_Skript.md)
+const BG_YEAR = {
+  1921: '1921', 1948: '1948', 1987: '1987', 2003: '2003', 2006: '2006', 2009: '2009', 2011: '2011',
+  2014: '2014-2021', 2021: '2014-2021', 2019: '2019', 2022: '2022',
+};
+export function bgFor(slug, year, series = 'massenbilanz') {
+  if (slug === 'pizol') {
+    if (series === 'laenge' && year >= 1960 && year < 2000) return '1960er';
+    if (year >= 2016 && year <= 2019 && series !== 'laenge') return '2017-2018';
+    if (year >= 2021) return '2021-ende';
+  }
+  if (series === 'laenge' && slug === 'aletsch' && ![2006, 2019, 2022].includes(year)) return null;
+  return BG_YEAR[year] || null;
+}
 
 export async function loadData() {
   const get = (f) => fetch(`data/${f}.json`).then((r) => {
@@ -9,17 +33,29 @@ export async function loadData() {
     return r.json();
   });
   const [aletsch, pizol, vergleich, kontext] = await Promise.all([get('aletsch'), get('pizol'), get('vergleich'), get('llm_kontext')]);
-  for (const g of [aletsch, pizol]) {
-    g.slug = g === aletsch ? 'aletsch' : 'pizol';
-    g.mbByYear = new Map(g.massbalance.map((x) => [x.year, x]));
-    const sorted = [...g.massbalance].sort((a, b) => a.annual_mm - b.annual_mm);
-    g.rank = new Map(sorted.map((x, i) => [x.year, i + 1]));
+  for (const [slug, g] of [['aletsch', aletsch], ['pizol', pizol]]) {
+    g.slug = slug;
+    const mb = g.massbalance;
+    g.mbByYear = new Map(mb.map((x) => [x.year, x]));
+    g.rank = new Map([...mb].sort((a, b) => a.annual_mm - b.annual_mm).map((x, i) => [x.year, i + 1]));
+    g.summerRank = new Map([...mb].sort((a, b) => a.summer_mm - b.summer_mm).map((x, i) => [x.year, i + 1]));
+    g.winterRank = new Map([...mb].sort((a, b) => a.winter_mm - b.winter_mm).map((x, i) => [x.year, i + 1]));
+    const mean = (k) => mb.reduce((s, x) => s + x[k], 0) / mb.length;
+    const aMean = mean('annual_mm');
+    const aSd = Math.sqrt(mb.reduce((s, x) => s + (x.annual_mm - aMean) ** 2, 0) / mb.length);
+    g.stats = {
+      n: mb.length, first: mb[0].year, last: mb[mb.length - 1].year,
+      wMean: mean('winter_mm'), sMean: mean('summer_mm'), aMean, aSd, elaMean: mean('ela_m'),
+    };
+    // Auffällige Jahre: mehr als 1.8 Standardabweichungen vom Mittel (Aletsch: 9 von 111 Jahren)
+    g.anomalies = new Set(mb.filter((x) => Math.abs(x.annual_mm - aMean) > 1.8 * aSd).map((x) => x.year));
+    g.lenByYear = new Map(g.length.map((o) => [o.year, o]));
   }
+  // Ab wann war die Hälfte des Aletsch-Verlusts seit 1915 erreicht?
+  const total = aletsch.summary.cumulative_m_we;
+  aletsch.halfYear = aletsch.massbalance.find((x) => x.cumulative_m_we <= total / 2).year;
   return { aletsch, pizol, vergleich, hintergrund: kontext.hintergrund };
 }
-
-export const NAME = { aletsch: 'Aletsch', pizol: 'Pizol' };
-export const COLOR = { aletsch: 'var(--aletsch)', pizol: 'var(--pizol)' };
 
 /** Verlustklasse: 0 = Plusjahr, 1 = 0 bis −500 mm … 6 = mehr als −2’500 mm */
 export function lossBin(mm) {
@@ -33,44 +69,10 @@ export const RAMP_HEX = {
 };
 
 export const mm = (v) => `${signed(v)} mm`;
-export const m = (v, d = 0) => `${signed(v, d)} m`;
-export const masl = (v) => `${fmt(v)} m ü. M.`.replace('ü. M.', L('ü. M.', 'a.s.l.'));
-
-/** Tooltip für ein Massenbilanz-Jahr. Fehlt das Jahr, sagt der Tooltip das. */
-export function mbTip(g, year) {
-  const x = g.mbByYear.get(year);
-  const title = `${NAME[g.slug]}, ${year}`;
-  if (!x) {
-    return {
-      title,
-      rows: [[L('Massenbilanz', 'Mass balance'), L('nicht gemessen', 'not measured')]],
-      ask: { point: { glacier: g.slug, series: 'massenbilanz', year }, q: L(`Warum gibt es für ${year} keinen Wert?`, `Why is there no value for ${year}?`) },
-    };
-  }
-  return {
-    title,
-    rows: [
-      [L('Winter', 'Winter'), mm(x.winter_mm)],
-      [L('Sommer', 'Summer'), mm(x.summer_mm)],
-      [L('Jahr', 'Year'), mm(x.annual_mm)],
-      [L('Rang', 'Rank'), L(`${g.rank.get(year)} von ${g.massbalance.length}`, `${g.rank.get(year)} of ${g.massbalance.length}`)],
-      [L('Schneegrenze', 'Snow line'), `${fmt(x.ela_m)} m`],
-    ],
-    ask: { point: { glacier: g.slug, series: 'massenbilanz', year }, q: L(`Was war ${year} los?`, `What happened in ${year}?`) },
-  };
-}
-
-export function elaTip(g, year) {
-  const x = g.mbByYear.get(year);
-  const title = `${NAME[g.slug]}, ${year}`;
-  if (!x) return mbTip(g, year);
-  return {
-    title,
-    rows: [
-      [L('Schneegrenze', 'Snow line'), `${fmt(x.ela_m)} m`],
-      [L('Höchster Punkt', 'Highest point'), `${fmt(x.h_max_m)} m`],
-      [L('Nährgebiet', 'Accumulation area'), `${fmt(x.aar_pct)} %`],
-    ],
-    ask: { point: { glacier: g.slug, series: 'schneegrenze', year }, q: L(`Wo lag ${year} deine Schneegrenze?`, `Where was your snow line in ${year}?`) },
-  };
+export const masl = (v) => `${fmt(v)} ${L('m ü. M.', 'm a.s.l.')}`;
+/** Wasserschicht in Worten: 2866 → «2.9 Metern» / 386 → «39 Zentimetern» */
+export function layer(mmAbs) {
+  return mmAbs >= 1000
+    ? L(`${fmt(mmAbs / 1000, 1)} Metern`, `${fmt(mmAbs / 1000, 1)} metres`)
+    : L(`${fmt(mmAbs / 10)} Zentimetern`, `${fmt(mmAbs / 10)} centimetres`);
 }
