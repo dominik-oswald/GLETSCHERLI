@@ -2,7 +2,7 @@
 //   map view:    straight above the map centre (the map reads as a flat 2D map)
 //   detail view: low and in front of the selected glacier (the map is a tilted baseplate)
 // Moving between them is what makes the map "tilt backwards".
-import { FOV, GRAPH, DETAIL_POLAR } from './config.js';
+import { FOV, GRAPH, DETAIL_POLAR, RELIEF } from './config.js';
 
 const TOP = 0.0001;   // polar angle of the top view (0 is a singularity for lookAt)
 
@@ -17,6 +17,7 @@ export function createCamera(renderer, plate) {
   controls.enablePan = false;
   controls.minPolarAngle = 0.15; controls.maxPolarAngle = 86 * Math.PI / 180;
   controls.rotateSpeed = 0.6;
+  controls.screenSpacePanning = false;   // pan along the ground (3D view only)
 
   const tanHalf = () => Math.tan(FOV * Math.PI / 360);
   const rig = { target: new THREE.Vector3(), polar: TOP, azimuth: 0, radius: 30, sx: 0, sy: 0 };
@@ -40,6 +41,11 @@ export function createCamera(renderer, plate) {
     const t = tanHalf();
     const radius = Math.max((plate.d / 2) / (t * 0.78), (plate.w / 2) / (t * camera.aspect * 0.92));
     return { target: new THREE.Vector3(0, 0, 0), polar: TOP, azimuth: 0, radius, sx: 0, sy: 0 };
+  }
+  // 3D view: the whole country from the south at an angle, so the relief shows
+  function reliefView() {
+    const m = mapView();
+    return { target: new THREE.Vector3(0, 0, plate.d * 0.04), polar: RELIEF.polar, azimuth: 0, radius: m.radius * 0.92, sx: 0, sy: 0 };
   }
   // One glacier: from the south (azimuth 0). Two: from the side that shows them
   // next to each other (perpendicular to the line between them, from the south).
@@ -97,14 +103,16 @@ export function createCamera(renderer, plate) {
     size.w = w; size.h = h;
     camera.aspect = w / h; camera.updateProjectionMatrix();
   }
-  function enableOrbit(on) {
+  // free: the 3D map view (zoom in close, pan); otherwise orbit around the graph
+  function enableOrbit(on, free = false) {
     controls.enabled = on;
+    controls.enablePan = on && free;
     if (on) {
       controls.target.copy(rig.target);
-      controls.minDistance = rig.radius * 0.55; controls.maxDistance = rig.radius * 1.8;
+      controls.minDistance = rig.radius * (free ? 0.12 : 0.55); controls.maxDistance = rig.radius * (free ? 1.5 : 1.8);
       controls.update();
     }
   }
 
-  return { camera, controls, mapView, detailView, current, mix, set, resize, enableOrbit };
+  return { camera, controls, mapView, reliefView, detailView, current, mix, set, resize, enableOrbit };
 }

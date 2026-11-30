@@ -45,6 +45,21 @@ export const GRAPH = {
   joinDays: 400,      // length surveys this close count as continuous
 };
 
+// 3D view ("3D" button, js/terrain.js): grey swisstopo hillshade on a relief.
+// layer: swisstopo WMTS layer id (also try ch.swisstopo.leichte-basiskarte_reliefschattierung)
+// zoom/res: LV95 tile level and its metres per pixel (16 = 250 m, 17 = 100 m, 18 = 50 m)
+// demZoom: zoom of the height tiles (Terrain Tiles, Web Mercator; 9 ≈ 200 m)
+// exaggeration: vertical exaggeration of the mountains; polar: camera angle (0 = from above)
+export const RELIEF = {
+  layer: 'ch.swisstopo.swissalti3d-reliefschattierung',
+  zoom: 17, res: 100,
+  demZoom: 9,
+  segments: 480,
+  exaggeration: 2,
+  clipToOutline: false,   // true: cut the relief to the stylised map outline (it is not exact)
+  polar: 54 * Math.PI / 180,
+};
+
 // Comparing: how many glaciers at once (two share one axis, more stand in a row)
 export const MAX_COMPARE = 4;
 

@@ -12,6 +12,7 @@
   --c-surface:   #18191c;   /* panels, popup */
   --c-line:      #2b2d31;   /* hairlines, panel borders */
   --c-outline:   #55585e;   /* country outline */
+  --c-relief:    #8e9196;   /* multiplied into the grey swisstopo relief (3D view); darker = dimmer */
   --c-mount:     #55585e;   /* triangles of glaciers without length data */
   --c-glacier:   #8fd0ff;   /* triangles of selectable glaciers (lit face; the other face is darker) */
   --c-ink:       #ececed;   /* text, 16.0:1 on --c-bg */
@@ -55,6 +56,7 @@
   --c-surface:   #ffffff;
   --c-line:      #dcdddf;
   --c-outline:   #9a9ca1;
+  --c-relief:    #ffffff;
   --c-mount:     #b5b8be;
   --c-glacier:   #3b8fd8;   /* 3.4:1 on white (graphics need 3:1) */
   --c-ink:       #17181b;   /* 16.1:1 on --c-bg */

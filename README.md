@@ -19,6 +19,10 @@ python -m http.server 8000
 Then open http://localhost:8000. In VS Code, the "Live Server" extension works too (right-click `index.html` → *Open with Live Server*).
 The URL holds the selection: http://localhost:8000/#B36-26 opens Grosser Aletschgletscher, http://localhost:8000/#B36-26+B43-03 compares it with the Rhonegletscher (up to four ids joined with `+`).
 
+## 3D view
+
+The **3D** button (top right) raises the grey swisstopo relief (swissALTI3D Reliefschattierung, WMTS in LV95) over a terrain mesh and tilts the camera; drag to turn, scroll to zoom, right-drag to pan. Heights come from the open Terrain Tiles (Mapzen / AWS), since swisstopo publishes no raster height tiles. The tiles load from the internet on the first click. With a glacier open, the relief lies flat as the baseplate. http://localhost:8000/?3d opens directly in 3D. Settings (layer, resolution, exaggeration, angle): `RELIEF` in `js/config.js`; code: `js/terrain.js`.
+
 ## Admin panel
 
 Open http://localhost:8000/?admin (shows an "Admin" button top right) or press **Shift+A**. It changes colours (per mode) and sizes live, shows whether the colours still meet the AA contrast rule, and keeps the changes in this browser. **Werte kopieren** prints the changed values in the format of `css/tokens.css` and `js/config.js`; paste them there to make them permanent for everyone. **Alles zurücksetzen** returns to the values in the code.
@@ -49,6 +53,7 @@ js/
   config.js           settings: files, map projection, sizes, graph, camera, timing
   tokens.js           colour tokens for three.js, theme switch
   data.js             reads the GLAMOS CSVs + SVG outline, builds length and volume series and the plates
+  terrain.js          3D view: swisstopo relief texture on a terrain mesh
   map.js              plate, dot grid, outline, solid mountain triangles (stand up as the map tilts), dots
   graph.js            one glacier's graph: axis, plates (width = length, depth = volume), growth, hover
   camera.js           camera rig: top view <-> tilted view <-> compare view, orbit controls

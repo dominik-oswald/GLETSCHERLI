@@ -26,6 +26,8 @@ body{margin:0;background:var(--c-bg);color:var(--c-ink);font:400 var(--fs-body)/
 /* Compare toggle, left below the header */
 .compare{position:fixed;left:max(3vw,16px);top:116px;z-index:2;display:grid;gap:6px;max-width:15rem}
 .compare .btn[aria-pressed=true]{border-color:var(--c-accent);background:var(--c-accent);color:var(--c-bg)}
+#b3d[aria-pressed=true]{border-color:var(--c-accent);background:var(--c-accent);color:var(--c-bg)}
+#b3d:disabled{cursor:progress;color:var(--c-ink-mute)}
 .compare-hint{margin:0;color:var(--c-ink-mute);font-size:var(--fs-label)}
 .compare-hint[hidden]{display:none}
 @media (max-width:640px){ .compare{top:64px} }

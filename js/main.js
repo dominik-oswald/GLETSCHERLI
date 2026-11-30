@@ -8,6 +8,7 @@ import { TIMING, HOVER_PX, GRAPH, MAX_COMPARE } from './config.js';
 import { C, reducedMotion, onTheme, setTheme, theme } from './tokens.js';
 import { loadData } from './data.js';
 import { createMap } from './map.js';
+import { createTerrain } from './terrain.js';
 import { createGraph, fmtM, fmtVol } from './graph.js';
 import { createCamera, rowSpacing } from './camera.js';
 import { createOverlay } from './overlay.js';
@@ -65,7 +66,10 @@ async function start() {
   let map = createMap(scene, model);
   const overlay = createOverlay(stage, camera);
 
-  const app = { view: 'map', tilt: 0, shown: [], graph: null, layout: null, depth: 0, hover: null, plate: null };
+  const app = { view: 'map', tilt: 0, shown: [], graph: null, layout: null, depth: 0, hover: null, plate: null,
+    relief: false, lift: 0 };   // relief: 3D button on; lift: 0..1 how far the relief is raised (only on the map)
+  let terrain = null;
+  const homeView = () => (app.relief ? rig.reliefView() : rig.mapView());
   const setView = v => { app.view = v; };
   const setPanels = on => { document.body.dataset.view = on ? 'detail' : 'map'; };
 
@@ -79,7 +83,7 @@ async function start() {
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     renderer.setSize(w, h, false); rig.resize(w, h);
-    if (app.view === 'map') rig.set(rig.mapView());
+    if (app.view === 'map') { rig.set(homeView()); if (app.relief) rig.enableOrbit(true, true); }
     if (app.view === 'detail') {   // keep the user's angle, refit distance and shift
       const to = rig.detailView(app.shown, reserve());
       rig.set({ ...rig.current(), radius: to.radius, sx: to.sx, sy: to.sy });
@@ -135,8 +139,8 @@ async function start() {
   function goTo(list) {
     if (app.view === 'moving') return;
     dossier.close();
-    const from = app.view === 'map' ? rig.mapView() : rig.current();
-    const fromTilt = app.tilt;
+    const from = app.view === 'map' && !app.relief ? rig.mapView() : rig.current();
+    const fromTilt = app.tilt, fromLift = app.lift;
     setView('moving');
     rig.enableOrbit(false);
     app.graph?.highlight(null); app.plate = null; setHover(null);
@@ -146,13 +150,16 @@ async function start() {
 
     if (!list.length) {   // back to the map
       setPanels(false);
-      const to = rig.mapView();
-      tween(TIMING.close, e => { rig.set(rig.mix(from, to, e)); app.tilt = fromTilt * (1 - e); }, () => setView('map'));
+      const to = homeView();
+      tween(TIMING.close, e => { rig.set(rig.mix(from, to, e)); app.tilt = fromTilt * (1 - e); app.lift = app.relief ? e : 0; }, () => {
+        setView('map');
+        if (app.relief) rig.enableOrbit(true, true);
+      });
       return;
     }
     fillPanel(list); setPanels(true);
     const to = rig.detailView(list, reserve());
-    tween(fromTilt < 1 ? TIMING.tilt : TIMING.close, e => { rig.set(rig.mix(from, to, e)); app.tilt = fromTilt + (1 - fromTilt) * e; }, () => {
+    tween(fromTilt < 1 ? TIMING.tilt : TIMING.close, e => { rig.set(rig.mix(from, to, e)); app.tilt = fromTilt + (1 - fromTilt) * e; app.lift = fromLift * (1 - e); }, () => {
       setView('detail');
       rig.enableOrbit(true);
       app.depth = 0;
@@ -196,6 +203,44 @@ async function start() {
     if (shown.includes(g)) { if (shown.length > 1) goTo(shown.filter(s => s !== g)); return; }
     goTo([...shown, g].slice(-MAX_COMPARE));
   }
+
+  // ---------- 3D view (button top right) ----------
+  // On the map: the grey swisstopo relief rises, the camera tilts to an angle and
+  // can be turned, zoomed and panned. With a glacier open the relief lies flat as
+  // the baseplate under the graphs, and rises again on the way back to the map.
+  const b3d = $('b3d'), credit3d = $('credit3d');
+  function sync3dButton() {
+    b3d.setAttribute('aria-pressed', app.relief);
+    b3d.setAttribute('aria-label', app.relief ? '3D-Ansicht ausschalten' : '3D-Ansicht mit Relief einschalten');
+  }
+  async function toggle3d() {
+    if (app.view === 'moving' || b3d.disabled) return;
+    if (!terrain) {
+      b3d.disabled = true; b3d.textContent = '3D lädt …';
+      try {
+        terrain = await createTerrain(scene, model, renderer);
+        map.setGround(g => terrain.heightAt(g.x, g.z));
+      } catch (err) {
+        console.error(err);
+        status.hidden = false; status.classList.add('error');
+        status.textContent = `Das Relief konnte nicht geladen werden: ${err.message}`;
+        setTimeout(() => { status.hidden = true; }, 5000);
+        return;
+      } finally { b3d.disabled = false; b3d.textContent = '3D'; }
+    }
+    app.relief = !app.relief;
+    sync3dButton();
+    credit3d.hidden = !app.relief;
+    if (app.view !== 'map') return;   // a glacier is open: only the baseplate changes
+    const from = rig.current(), to = homeView(), on = app.relief;
+    setView('moving'); rig.enableOrbit(false); setHover(null); overlay.tipOff();
+    tween(TIMING.tilt, e => { rig.set(rig.mix(from, to, e)); app.lift = on ? e : 1 - e; }, () => {
+      setView('map');
+      if (on) rig.enableOrbit(true, true);
+    });
+  }
+  b3d.addEventListener('click', toggle3d);
+  sync3dButton();
 
   // ---------- Pointer: the cursor stays exactly at the pointer ----------
   const tmp = new THREE.Vector3();
@@ -315,7 +360,10 @@ async function start() {
 
   // ---------- Admin: rebuild after size changes ----------
   createAdmin({
-    map() { map.dispose(); map = createMap(scene, model); map.select(app.shown); },
+    map() {
+      map.dispose(); map = createMap(scene, model); map.select(app.shown);
+      if (terrain) map.setGround(g => terrain.heightAt(g.x, g.z));
+    },
     graph() {
       if (app.view !== 'detail' || !app.graph) return;
       app.graph.dispose();
@@ -330,14 +378,25 @@ async function start() {
   (function loop(now) {
     requestAnimationFrame(loop);
     runTweens(now ?? performance.now());
-    if (controls.enabled) controls.update();
-    map.update(app.tilt, camera, controls.target);
+    if (controls.enabled) {
+      if (controls.enablePan) {   // 3D view: keep the pivot on the map
+        const { w, d } = model.plate, t = controls.target;
+        t.x = Math.max(-w / 2, Math.min(w / 2, t.x)); t.z = Math.max(-d / 2, Math.min(d / 2, t.z));
+      }
+      controls.update();
+    }
+    const reliefOn = !!terrain && (app.relief || app.lift > 0);
+    terrain?.setLift(app.lift, reliefOn);
+    map.showPlate(!reliefOn);
+    // standing triangles on the relief, lying flat on the 2D map
+    map.update(Math.max(app.tilt, app.lift), camera, controls.target, app.lift);
     renderer.render(scene, camera);
     updatePlateHover();
     overlay.pinsAt(app.shown);
     if (app.graph) overlay.labels(app.graph);
   })();
 
+  if (new URLSearchParams(location.search).has('3d')) toggle3d();   // ?3d opens in the 3D view
   const initial = fromHash();
   if (initial.length > 1) setCompare(true);
   if (initial.length) goTo(initial);

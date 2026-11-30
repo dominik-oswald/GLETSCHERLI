@@ -28,6 +28,7 @@
   </div>
   <div class="top-actions">
     <button class="btn" id="bAdmin" type="button" hidden>Admin</button>
+    <button class="btn" id="b3d" type="button" aria-pressed="false">3D</button>
     <button class="btn" id="bTheme" type="button" aria-pressed="false">Hell</button>
   </div>
 </header>
@@ -62,7 +63,7 @@
 <!-- Admin panel (?admin or Shift+A), filled by js/admin.js -->
 <aside class="admin panel" id="admin" aria-label="Admin" hidden></aside>
 
-<p class="credit">Daten: GLAMOS (glamos.ch), Gletscherliste, Längen- und Volumenänderung 2025</p>
+<p class="credit">Daten: GLAMOS (glamos.ch), Gletscherliste, Längen- und Volumenänderung 2025<span id="credit3d" hidden><br>Relief: swisstopo (swissALTI3D Reliefschattierung), Höhen: Terrain Tiles (Mapzen, AWS)</span></p>
 
 <div class="tip" id="tip" role="status"></div>
 <div class="cursor" id="cursor"></div>

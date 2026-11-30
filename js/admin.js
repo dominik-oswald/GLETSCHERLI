@@ -32,7 +32,7 @@ const SIZE_CONTROLS = [
 const COLOR_LABELS = {
   primary: 'Primär (Daten)', accent: 'Akzent (Auswahl)', 'ramp-old': 'Grafik: Farbe alte Jahre (unten)', 'ramp-new': 'Grafik: Farbe neue Jahre (oben)',
   glacier: 'Gletscher-Dreiecke', mount: 'Übrige Dreiecke',
-  bg: 'Hintergrund', plate: 'Kartenfläche', grid: 'Punktraster', outline: 'Umriss',
+  bg: 'Hintergrund', plate: 'Kartenfläche', grid: 'Punktraster', outline: 'Umriss', relief: '3D-Relief (Tönung)',
   surface: 'Panels', line: 'Rahmenlinien', ink: 'Text', 'ink-mute': 'Text sekundär',
 };
 

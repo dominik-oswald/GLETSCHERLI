@@ -98,21 +98,24 @@ export function createMap(scene, model) {
   const stateOf = g => (selected.includes(g) || g === hovered ? STATE.hot : g.selectable ? STATE.glacier : STATE.other);
   const order = glaciers.map((_, i) => i);
   const dir = new THREE.Vector3();
-  let lastKey = '', tiltNow = 0, yawNow = 0, dirty = true;
+  let lastKey = '', tiltNow = 0, yawNow = 0, liftNow = 0, dirty = true;
+  let ground = null;   // per glacier: ground height with the 3D relief up (js/terrain.js), or null
+  const baseY = gi => Y_LINE + (ground ? ground[gi] * liftNow : 0);
 
   function writeStates() {
     order.forEach((gi, slot) => { stateAttr.array[slot] = stateOf(glaciers[gi]); });
     stateAttr.needsUpdate = true;
   }
 
-  function update(tilt, camera, target) {
+  // lift: 0..1, how far the 3D relief is raised (the triangles stand on it)
+  function update(tilt, camera, target, lift = 0) {
     dir.copy(camera.position).sub(target); dir.y = 0;
     if (dir.lengthSq() < 1e-8) dir.set(0, 0, 1);
     dir.normalize();
     const yaw = Math.atan2(dir.x, dir.z);
-    const key = tilt.toFixed(4) + ':' + yaw.toFixed(4);
+    const key = tilt.toFixed(4) + ':' + yaw.toFixed(4) + ':' + lift.toFixed(4);
     if (key === lastKey && !dirty) return;
-    lastKey = key; dirty = false; tiltNow = tilt; yawNow = yaw;
+    lastKey = key; dirty = false; tiltNow = tilt; yawNow = yaw; liftNow = lift;
     // Flat (top view): painter's order, no depth writes (they are coplanar).
     // Standing: solid, they hide what is behind them.
     tris.material.depthWrite = tilt > 0.5;
@@ -121,7 +124,7 @@ export function createMap(scene, model) {
     const k = 1 + (MOUNT.standScale - 1) * tilt;   // smaller when standing
     order.forEach((gi, slot) => {
       const g = glaciers[gi];
-      o.position.set(g.x, Y_LINE, g.z);
+      o.position.set(g.x, baseY(gi), g.z);
       o.rotation.set(lie, yaw, 0, 'YXZ');
       o.scale.set(MOUNT.base * k, heights[gi] * k, 1);
       o.updateMatrix();
@@ -135,11 +138,15 @@ export function createMap(scene, model) {
     update,
     select(list) { selected = list.slice(); dirty = true; },
     hover(g) { if (g !== hovered) { hovered = g; dirty = true; } },
+    // 3D relief: ground height per glacier (fn(g) -> world y), or null for the flat map
+    setGround(fn) { ground = fn ? glaciers.map(fn) : null; dirty = true; },
+    // the flat plate and dot grid make way for the relief
+    showPlate(on) { plate.visible = grid.visible = outline.visible = on; },
     // Centre of a glacier's triangle (for picking), wherever the tilt has it
     centroid(g, out = new THREE.Vector3()) {
       const lie = -Math.PI / 2 * (1 - tiltNow), k = 1 + (MOUNT.standScale - 1) * tiltNow;
-      const h = heights[glaciers.indexOf(g)] * k / 3;
-      return out.set(g.x + Math.sin(lie) * Math.sin(yawNow) * h, Math.cos(lie) * h, g.z + Math.sin(lie) * Math.cos(yawNow) * h);
+      const gi = glaciers.indexOf(g), h = heights[gi] * k / 3;
+      return out.set(g.x + Math.sin(lie) * Math.sin(yawNow) * h, baseY(gi) + Math.cos(lie) * h, g.z + Math.sin(lie) * Math.cos(yawNow) * h);
     },
     dispose() {
       scene.remove(group);
