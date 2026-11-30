@@ -4,7 +4,7 @@
 //   Block 1  prompts/basis.md mit eingesetztem data/llm_kontext.json  → für alle drei Stimmen gleich, gecacht
 //   Block 2  prompts/persona_<stimme>.md (+ prompts/sprache_en.md)    → klein, pro Stimme
 //
-// Stimmen: aletsch, pizol (Gletscher in der Ich-Form) und erklaerer (erklärt Diagramme und Methoden).
+// Stimmen: aletsch, silvretta, clariden, pizol (Gletscher in der Ich-Form) und erklaerer (Diagramme, Methoden).
 // Datenpunkte und Diagramme: Der Browser schickt nur Kennungen (Gletscher, Reihe, Jahr bzw. Diagramm-ID).
 // Werte und Beschreibungen setzt der Server selbst ein, damit niemand fremden Text in den Prompt schreibt.
 
@@ -15,9 +15,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 
-export const VOICES = ['aletsch', 'pizol', 'erklaerer'];
-export const GLACIERS = ['aletsch', 'pizol'];
-export const NAMES = { aletsch: 'Aletsch', pizol: 'Pizol', erklaerer: 'Erklärer' };
+export const GLACIERS = ['aletsch', 'silvretta', 'clariden', 'pizol'];
+export const VOICES = [...GLACIERS, 'erklaerer'];
+export const NAMES = { aletsch: 'Aletsch', silvretta: 'Silvretta', clariden: 'Clariden', pizol: 'Pizol', erklaerer: 'Erklärer' };
 
 let base;
 const personas = new Map();
@@ -97,27 +97,29 @@ export function datapointTag(point) {
     }
     if (point.glacier === 'pizol' && year === 2021) a.hintergrund = '2021-ende';
   }
-  if (!a.hintergrund && !a.status && BACKGROUND[year]) a.hintergrund = BACKGROUND[year];
+  // Hintergrundtexte gibt es nur für Aletsch und Pizol (aus V3)
+  if (!a.hintergrund && !a.status && BACKGROUND[year] && ['aletsch', 'pizol'].includes(point.glacier)) a.hintergrund = BACKGROUND[year];
   return `<datenpunkt ${Object.entries(a).map(([k, v]) => `${k}="${attr(v)}"`).join(' ')}/>`;
 }
 
-// Was die Person in der Mitte der Seite gerade sieht (gleiche IDs wie js/chart.js)
-export const CHARTS = {
-  intro: 'Zwei Quadrate, Fläche im richtigen Verhältnis: Aletsch 75.8 km² (2023), Pizol 0.014 km² (Gletscherliste 2022) als kleiner Punkt, in einer Lupe vergrössert mit seiner Fläche 1961 (gestrichelt).',
-  grid: 'Raster: ein Quadrat pro Jahr der Aletsch-Massenbilanz 1915 bis 2025, eine Zeile pro Jahrzehnt. Je dunkler, desto mehr Verlust (Klassen zu 500 mm). Hohl = Jahr mit Zuwachs (18 von 111).',
-  bars: 'Balken: Jahresbilanz des Aletsch 1915 bis 2025, ein Balken pro Jahr, nach oben Zuwachs, nach unten Verlust. Achse in Meter Wasser (−1 m = −1’000 mm). Punkte markieren auffällige Jahre (mehr als 1.8 Standardabweichungen vom Mittel).',
-  split: 'Geteilte Balken: pro Jahr nach oben die Winterbilanz (Schnee), nach unten die Sommerbilanz (Schmelze), schwarzer Strich = Jahresbilanz. Waagrechte Linien = Mittel 1915–1944, 1955–1984, 1996–2025. Beim Klick zeigt die Seite einen Wasserfall: Durchschnittsjahr + Abweichung Winter + Abweichung Sommer = gemessenes Jahr.',
-  cum: 'Linie: aufsummierte Massenbilanz des Aletsch seit 1915 in Meter Wasseräquivalent. Die Person hat zuerst selbst geschätzt, wie die Linie ab 1980 weitergeht, dann wurde aufgelöst.',
-  pairs: 'Balkenpaare: Jahresbilanz von Aletsch und Pizol 2007 bis 2021 nebeneinander, beide pro Quadratmeter. Waagrechte Linien = Mittelwerte.',
-  snow: 'Schematisches Profil beider Gletscher auf einer gemeinsamen Höhenachse (m ü. M.), mit der Schneegrenze am Ende des Sommers für ein wählbares Jahr 2007 bis 2021. Darunter je 15 Quadrate: dunkel, wenn die Schneegrenze über dem höchsten Punkt lag.',
-  length: 'Linien: Längenänderung der Zunge seit der ersten Messung (Aletsch ab 1870, Pizol ab 1893), ein Punkt pro Messung, hohl = Vorstoss. Gemeinsame Achse; der Pizol kann vergrössert werden.',
-  scenario: 'Modell (keine Messung): 100 Quadrate = Eisvolumen des Aletsch zu Beginn der Rechnung 2017; gefüllt = bleibt bis 2100, schraffiert = geht verloren, je nach Szenario (Jouvet & Huss 2019).',
-  // Pizol-Weg: gleiche Ansichten mit der Messreihe des Pizol
-  'grid-pizol': 'Raster: ein Quadrat pro Jahr der Pizol-Massenbilanz 2007 bis 2021, eine Zeile pro fünf Jahre. Je dunkler, desto mehr Verlust (Klassen zu 500 mm). Kein Jahr mit Zuwachs; schlimmstes Jahr 2011 (−2’190 mm), bestes 2013 (−605 mm).',
-  'split-pizol': 'Geteilte Balken für den Pizol 2007 bis 2021: nach oben die Winterbilanz, nach unten die Sommerbilanz, schwarzer Strich = Jahresbilanz. Waagrechte Linien = Mittel 2007–2021 (Winter +1’467, Sommer −2’655 mm). Beim Klick zeigt die Seite einen Wasserfall wie beim Aletsch.',
-  'cum-pizol': 'Linie: aufsummierte Massenbilanz des Pizol 2007 bis 2021 (−17.8 m Wasseräquivalent). Daneben dünn der Aletsch in denselben Jahren, ab 2006 auf 0 gesetzt (−18.8 m). Pro Quadratmeter fast gleich, aber die Fläche des Pizol schrumpfte um 77 %.',
-  'scenario-pizol': 'Gemessen, kein Modell: 100 Quadrate = Fläche des Pizol 1961 (0.26 km²); gefüllt = 2022 noch vorhanden (0.035 km², rund 14 Quadrate), schraffiert = verschwunden. Quelle: GLAMOS Volumenänderung 1961 bis 2022.',
+// Was die Person gerade sieht: Diagramm-ID «<ansicht>-<gletscher>», z. B. «bars-aletsch».
+// Die Beschreibung baut der Server aus den Daten; der Browser schickt nur die Kennung.
+const VIEW_TEXT = {
+  areas: () => 'Vier Quadrate, Fläche im richtigen Verhältnis (Gletscherliste): Aletsch, Clariden, Silvretta und Pizol (als Punkt).',
+  grid: (g) => `Raster: ein Quadrat pro Jahr der Massenbilanz von ${g.short} ${g.summary.first} bis ${g.summary.last}, eine Zeile pro Jahrzehnt (Pizol: fünf Jahre). Je dunkler, desto mehr Verlust (Klassen zu 500 mm). Hohl = Jahr mit Zuwachs (${g.summary.positive_years.length} von ${g.summary.n}).${g.summary.gaps.length ? ` Gestrichelt = nicht gemessen (${g.summary.gaps.join(', ')}).` : ''}`,
+  bars: (g) => `Balken: Jahresbilanz von ${g.short} ${g.summary.first} bis ${g.summary.last}, nach oben Zuwachs, nach unten Verlust, Achse in Meter Wasser. Eine Treppe zeigt den jeweils geltenden Rekordverlust.`,
+  split: (g) => `Geteilte Balken für ${g.short}: nach oben die Winterbilanz (Schnee), nach unten die Sommerbilanz (Schmelze), schwarzer Strich = Jahresbilanz. Waagrechte Linien = Mittel ${g.summary.periods.map((p) => `${p.from}–${p.to}`).join(' und ')}.`,
+  cum: (g) => `Linie: aufsummierte Massenbilanz von ${g.short} seit ${g.summary.first} in Meter Wasseräquivalent (Stand ${g.summary.last}: ${g.summary.cumulative_m_we} m).${g.summary.gaps.length ? ' Lücken gestrichelt; die Summe zählt nur gemessene Jahre.' : ''}${g.summary.n < 40 ? ' Dünn daneben der Aletsch in denselben Jahren.' : ''}`,
+  snow: (g) => `Punkte: Schneegrenze von ${g.short} am Ende jedes Sommers (m ü. M.), dahinter als Fläche der Höhenbereich des Gletschers (tiefster bis höchster Punkt). Hohle Punkte = Schneegrenze über dem höchsten Punkt.`,
+  length: (g) => `Linie: Längenänderung der Zunge von ${g.short} seit der ersten Messung (${g.summary.length.first_year}), ein Punkt pro Messung, hohl = Vorstoss. Letzte Messung ${g.summary.length.last_year}.`,
+  compare: (g) => `Zwei Linien: aufsummierte Massenbilanz von ${g.short} und ${NAMES[g.compare.other]} in denselben Jahren ${g.compare.from} bis ${g.compare.to}, beide ab null, pro Quadratmeter.`,
+  future: (g) => (g.slug === 'aletsch'
+    ? 'Modell (keine Messung): 100 Quadrate = Eisvolumen des Aletsch zu Beginn der Rechnung 2017; gefüllt = bleibt bis 2100, schraffiert = geht verloren, je nach Szenario (Jouvet & Huss 2019).'
+    : `Linie: gemessene Fläche von ${g.short} bei jeder geodätischen Vermessung seit ${g.area_points[0].year} (GLAMOS Volumenänderung).`),
 };
 export function chartTag(id) {
-  return CHARTS[id] ? `<diagramm id="${id}">${CHARTS[id]}</diagramm>` : null;
+  if (typeof id !== 'string') return null;
+  const [view, slug] = id.split('-');
+  if (!VIEW_TEXT[view] || !GLACIERS.includes(slug)) return null;
+  return `<diagramm id="${view}-${slug}">${VIEW_TEXT[view](sheet(slug))}</diagramm>`;
 }

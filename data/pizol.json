@@ -1,24 +1,24 @@
 {
+ "slug": "pizol",
  "name": "Pizolgletscher",
+ "short": "Pizol",
  "id": "A50d-01",
  "canton": "SG",
- "inventory": {
-  "name": "Pizolgletscher",
-  "area_km2": 0.014,
-  "area_year": "2022",
-  "coord_lv95": [
-   2748465,
-   1202786
-  ]
- },
  "summary": {
-  "mb_first_year": 2007,
-  "mb_last_year": 2021,
+  "first": 2007,
+  "last": 2021,
+  "n": 15,
+  "gaps": [],
   "cumulative_m_we": -17.82,
-  "mean_annual_mm": -1188,
-  "mean_winter_mm": 1467,
-  "mean_summer_mm": -2655,
-  "worst_years": [
+  "cumulative_note": null,
+  "mean": {
+   "annual_mm": -1188,
+   "winter_mm": 1467,
+   "summer_mm": -2655,
+   "ela_m": 2833
+  },
+  "sd_annual_mm": 440,
+  "worst": [
    {
     "year": 2011,
     "annual_mm": -2190.0
@@ -30,9 +30,17 @@
    {
     "year": 2017,
     "annual_mm": -1586.0
+   },
+   {
+    "year": 2007,
+    "annual_mm": -1421.0
+   },
+   {
+    "year": 2015,
+    "annual_mm": -1404.0
    }
   ],
-  "least_negative_years": [
+  "best": [
    {
     "year": 2013,
     "annual_mm": -605.0
@@ -44,21 +52,53 @@
    {
     "year": 2010,
     "annual_mm": -711.0
+   },
+   {
+    "year": 2016,
+    "annual_mm": -717.0
+   },
+   {
+    "year": 2008,
+    "annual_mm": -833.0
    }
   ],
   "positive_years": [],
-  "aar_mean_pct": 4.0,
-  "aar_zero_years": [
-   2011,
-   2015,
-   2017,
-   2018,
-   2020
-  ],
-  "aar_max": {
-   "year": 2013,
-   "aar_pct": 22.0
+  "last_positive_year": null,
+  "negative_streak_years": 15,
+  "record_summer": {
+   "year": 2018,
+   "summer_mm": -3671.0
   },
+  "mildest_summer": {
+   "year": 2010,
+   "summer_mm": -1814.0
+  },
+  "driest_winter": {
+   "year": 2011,
+   "winter_mm": 939.0
+  },
+  "snowiest_winter": {
+   "year": 2012,
+   "winter_mm": 1955.0
+  },
+  "lowest_ela": {
+   "year": 2013,
+   "ela_m": 2717.0
+  },
+  "highest_ela": [
+   {
+    "year": 2011,
+    "ela_m": 3035.0
+   },
+   {
+    "year": 2018,
+    "ela_m": 2912.0
+   },
+   {
+    "year": 2012,
+    "ela_m": 2899.0
+   }
+  ],
   "ela_above_top_years": [
    2007,
    2008,
@@ -72,135 +112,54 @@
    2020,
    2021
   ],
-  "mb_area": {
-   "first": [
-    2007,
-    0.08067
-   ],
-   "last": [
-    2021,
-    0.01883
-   ],
-   "change_pct": -76.7
-  },
-  "h_max": {
-   "first": [
-    2007,
-    2786.0
-   ],
-   "last": [
-    2021,
-    2729.0
-   ]
-  },
-  "h_min": {
-   "first": [
-    2007,
-    2611.0
-   ],
-   "last": [
-    2021,
-    2646.0
-   ]
-  },
-  "record_summer": {
-   "year": 2018,
-   "summer_mm": -3671.0
-  },
-  "length_first_obs": "1893-09-01",
-  "length_last_obs": "2024-10-23",
-  "length_obs": 109,
-  "length_cum_m": -490.4,
-  "length_advance_count": 37,
-  "length_advances_1960_1999": [
+  "periods": [
    {
-    "from": "1960-09-01",
-    "to": "1962-09-01",
-    "dL_m": 36.0
-   },
-   {
-    "from": "1964-09-01",
-    "to": "1966-09-01",
-    "dL_m": 161.0
-   },
-   {
-    "from": "1971-09-01",
-    "to": "1972-09-01",
-    "dL_m": 3.0
-   },
-   {
-    "from": "1973-09-01",
-    "to": "1975-09-01",
-    "dL_m": 61.0
-   },
-   {
-    "from": "1976-09-01",
-    "to": "1977-09-01",
-    "dL_m": 9.0
-   },
-   {
-    "from": "1977-09-01",
-    "to": "1978-09-01",
-    "dL_m": 81.0
-   },
-   {
-    "from": "1979-09-01",
-    "to": "1980-09-01",
-    "dL_m": 16.0
-   },
-   {
-    "from": "1983-09-01",
-    "to": "1985-09-01",
-    "dL_m": 44.0
-   },
-   {
-    "from": "1986-09-01",
-    "to": "1987-09-01",
-    "dL_m": 14.0
-   },
-   {
-    "from": "1991-09-01",
-    "to": "1992-09-01",
-    "dL_m": 5.0
-   },
-   {
-    "from": "1994-09-01",
-    "to": "1996-09-01",
-    "dL_m": 32.0
-   },
-   {
-    "from": "1998-09-01",
-    "to": "1999-10-01",
-    "dL_m": 30.0
+    "from": 2007,
+    "to": 2021,
+    "n": 15,
+    "winter_mm": 1467,
+    "summer_mm": -2655,
+    "annual_mm": -1188,
+    "ela_m": 2833,
+    "aar_pct": 4,
+    "positive_years": 0
    }
   ],
-  "length_biggest_advance": {
-   "from": "1964-09-01",
-   "to": "1966-09-01",
-   "dL_m": 161.0
-  },
-  "length_biggest_retreat": {
-   "from": "1948-09-01",
-   "to": "1949-09-01",
-   "dL_m": -80.0
-  },
-  "length_dates_inexact_until": "1998-09-01",
-  "length_multi_year_obs": 18,
-  "length_per_decade_m": {
-   "1890er": -6.0,
-   "1900er": -3.0,
-   "1910er": -4.0,
-   "1920er": -42.0,
-   "1930er": -64.0,
-   "1940er": -73.0,
-   "1950er": -81.0,
-   "1960er": 98.0,
-   "1970er": 12.0,
-   "1980er": -82.0,
-   "1990er": -17.0,
-   "2000er": -90.3,
-   "2010er": -107.7,
-   "2020er": -30.4
+  "records": [
+   {
+    "year": 2011,
+    "annual_mm": -2190.0,
+    "previous": -1421.0,
+    "held_until": null,
+    "held_years": 10,
+    "previous_year": null
+   }
+  ],
+  "half_year": 2014,
+  "pause": null,
+  "length": {
+   "first_from": "1893-09-01",
+   "first_year": 1894,
+   "last_to": "2024-10-23",
+   "last_year": 2024,
+   "obs": 109,
+   "cum_m": -490.4,
+   "advances": 37,
+   "biggest_retreat": {
+    "year": 1949,
+    "from": "1948-09-01",
+    "to": "1949-09-01",
+    "dL_m": -80.0,
+    "years_covered": 1
+   },
+   "biggest_advance": {
+    "year": 1966,
+    "from": "1964-09-01",
+    "to": "1966-09-01",
+    "dL_m": 161.0,
+    "years_covered": 2
+   },
+   "since_2000_m": -228.4
   },
   "volume": {
    "from": "1961",
@@ -209,12 +168,18 @@
    "area_end_km2": 0.0353,
    "area_change_pct": -86.4,
    "dV_km3": -0.003253,
-   "dh_mean_m": -12.552
+   "dh_mean_m": -12.552,
+   "first_rate": 0.119,
+   "last_rate": -0.308
   },
-  "first_volume_period": {
-   "from": "1961",
-   "to": "1968-10-18",
-   "dh_mean_m": 0.9
+  "inventory": {
+   "area_km2": 0.014,
+   "area_year": 2022
+  },
+  "h_range": {
+   "year": 2021,
+   "h_min_m": 2646.0,
+   "h_max_m": 2729.0
   }
  },
  "massbalance": [
@@ -406,7 +371,6 @@
    "year": 1894,
    "date_exact": false,
    "dL_m": 8.0,
-   "tongue_m": null,
    "cumulative_m": 8.0,
    "years_covered": 1
   },
@@ -416,7 +380,6 @@
    "year": 1895,
    "date_exact": false,
    "dL_m": -20.0,
-   "tongue_m": null,
    "cumulative_m": -12.0,
    "years_covered": 1
   },
@@ -426,7 +389,6 @@
    "year": 1897,
    "date_exact": false,
    "dL_m": 13.0,
-   "tongue_m": null,
    "cumulative_m": 1.0,
    "years_covered": 2
   },
@@ -436,7 +398,6 @@
    "year": 1898,
    "date_exact": false,
    "dL_m": -7.0,
-   "tongue_m": null,
    "cumulative_m": -6.0,
    "years_covered": 1
   },
@@ -446,7 +407,6 @@
    "year": 1900,
    "date_exact": false,
    "dL_m": -3.0,
-   "tongue_m": null,
    "cumulative_m": -9.0,
    "years_covered": 2
   },
@@ -456,7 +416,6 @@
    "year": 1901,
    "date_exact": false,
    "dL_m": 0.0,
-   "tongue_m": null,
    "cumulative_m": -9.0,
    "years_covered": 1
   },
@@ -466,7 +425,6 @@
    "year": 1902,
    "date_exact": false,
    "dL_m": -1.0,
-   "tongue_m": null,
    "cumulative_m": -10.0,
    "years_covered": 1
   },
@@ -476,7 +434,6 @@
    "year": 1904,
    "date_exact": false,
    "dL_m": -1.0,
-   "tongue_m": null,
    "cumulative_m": -11.0,
    "years_covered": 2
   },
@@ -486,7 +443,6 @@
    "year": 1905,
    "date_exact": false,
    "dL_m": 0.0,
-   "tongue_m": null,
    "cumulative_m": -11.0,
    "years_covered": 1
   },
@@ -496,7 +452,6 @@
    "year": 1906,
    "date_exact": false,
    "dL_m": 0.0,
-   "tongue_m": null,
    "cumulative_m": -11.0,
    "years_covered": 1
   },
@@ -506,7 +461,6 @@
    "year": 1907,
    "date_exact": false,
    "dL_m": 0.0,
-   "tongue_m": null,
    "cumulative_m": -11.0,
    "years_covered": 1
   },
@@ -516,7 +470,6 @@
    "year": 1908,
    "date_exact": false,
    "dL_m": -1.0,
-   "tongue_m": null,
    "cumulative_m": -12.0,
    "years_covered": 1
   },
@@ -526,7 +479,6 @@
    "year": 1909,
    "date_exact": false,
    "dL_m": 3.0,
-   "tongue_m": null,
    "cumulative_m": -9.0,
    "years_covered": 1
   },
@@ -536,7 +488,6 @@
    "year": 1910,
    "date_exact": false,
    "dL_m": 4.0,
-   "tongue_m": null,
    "cumulative_m": -5.0,
    "years_covered": 1
   },
@@ -546,7 +497,6 @@
    "year": 1911,
    "date_exact": false,
    "dL_m": -7.0,
-   "tongue_m": null,
    "cumulative_m": -12.0,
    "years_covered": 1
   },
@@ -556,7 +506,6 @@
    "year": 1912,
    "date_exact": false,
    "dL_m": 2.0,
-   "tongue_m": null,
    "cumulative_m": -10.0,
    "years_covered": 1
   },
@@ -566,7 +515,6 @@
    "year": 1913,
    "date_exact": false,
    "dL_m": 7.0,
-   "tongue_m": null,
    "cumulative_m": -3.0,
    "years_covered": 1
   },
@@ -576,7 +524,6 @@
    "year": 1914,
    "date_exact": false,
    "dL_m": 10.0,
-   "tongue_m": null,
    "cumulative_m": 7.0,
    "years_covered": 1
   },
@@ -586,7 +533,6 @@
    "year": 1915,
    "date_exact": false,
    "dL_m": -6.0,
-   "tongue_m": null,
    "cumulative_m": 1.0,
    "years_covered": 1
   },
@@ -596,7 +542,6 @@
    "year": 1916,
    "date_exact": false,
    "dL_m": 4.0,
-   "tongue_m": null,
    "cumulative_m": 5.0,
    "years_covered": 1
   },
@@ -606,7 +551,6 @@
    "year": 1917,
    "date_exact": false,
    "dL_m": -21.0,
-   "tongue_m": null,
    "cumulative_m": -16.0,
    "years_covered": 1
   },
@@ -616,7 +560,6 @@
    "year": 1918,
    "date_exact": false,
    "dL_m": 1.0,
-   "tongue_m": null,
    "cumulative_m": -15.0,
    "years_covered": 1
   },
@@ -626,7 +569,6 @@
    "year": 1919,
    "date_exact": false,
    "dL_m": 2.0,
-   "tongue_m": null,
    "cumulative_m": -13.0,
    "years_covered": 1
   },
@@ -636,7 +578,6 @@
    "year": 1920,
    "date_exact": false,
    "dL_m": -6.0,
-   "tongue_m": null,
    "cumulative_m": -19.0,
    "years_covered": 1
   },
@@ -646,7 +587,6 @@
    "year": 1921,
    "date_exact": false,
    "dL_m": -16.0,
-   "tongue_m": null,
    "cumulative_m": -35.0,
    "years_covered": 1
   },
@@ -656,7 +596,6 @@
    "year": 1922,
    "date_exact": false,
    "dL_m": 0.0,
-   "tongue_m": null,
    "cumulative_m": -35.0,
    "years_covered": 1
   },
@@ -666,7 +605,6 @@
    "year": 1923,
    "date_exact": false,
    "dL_m": 4.0,
-   "tongue_m": null,
    "cumulative_m": -31.0,
    "years_covered": 1
   },
@@ -676,7 +614,6 @@
    "year": 1924,
    "date_exact": false,
    "dL_m": -5.0,
-   "tongue_m": null,
    "cumulative_m": -36.0,
    "years_covered": 1
   },
@@ -686,7 +623,6 @@
    "year": 1925,
    "date_exact": false,
    "dL_m": -13.0,
-   "tongue_m": null,
    "cumulative_m": -49.0,
    "years_covered": 1
   },
@@ -696,7 +632,6 @@
    "year": 1926,
    "date_exact": false,
    "dL_m": 12.0,
-   "tongue_m": null,
    "cumulative_m": -37.0,
    "years_covered": 1
   },
@@ -706,7 +641,6 @@
    "year": 1928,
    "date_exact": false,
    "dL_m": -14.0,
-   "tongue_m": null,
    "cumulative_m": -51.0,
    "years_covered": 2
   },
@@ -716,7 +650,6 @@
    "year": 1929,
    "date_exact": false,
    "dL_m": -4.0,
-   "tongue_m": null,
    "cumulative_m": -55.0,
    "years_covered": 1
   },
@@ -726,7 +659,6 @@
    "year": 1930,
    "date_exact": false,
    "dL_m": -16.0,
-   "tongue_m": null,
    "cumulative_m": -71.0,
    "years_covered": 1
   },
@@ -736,7 +668,6 @@
    "year": 1931,
    "date_exact": false,
    "dL_m": 3.0,
-   "tongue_m": null,
    "cumulative_m": -68.0,
    "years_covered": 1
   },
@@ -746,7 +677,6 @@
    "year": 1932,
    "date_exact": false,
    "dL_m": -5.0,
-   "tongue_m": null,
    "cumulative_m": -73.0,
    "years_covered": 1
   },
@@ -756,7 +686,6 @@
    "year": 1933,
    "date_exact": false,
    "dL_m": 2.0,
-   "tongue_m": null,
    "cumulative_m": -71.0,
    "years_covered": 1
   },
@@ -766,7 +695,6 @@
    "year": 1934,
    "date_exact": false,
    "dL_m": -59.0,
-   "tongue_m": null,
    "cumulative_m": -130.0,
    "years_covered": 1
   },
@@ -776,7 +704,6 @@
    "year": 1935,
    "date_exact": false,
    "dL_m": 8.0,
-   "tongue_m": null,
    "cumulative_m": -122.0,
    "years_covered": 1
   },
@@ -786,7 +713,6 @@
    "year": 1938,
    "date_exact": false,
    "dL_m": 3.0,
-   "tongue_m": null,
    "cumulative_m": -119.0,
    "years_covered": 3
   },
@@ -796,7 +722,6 @@
    "year": 1941,
    "date_exact": false,
    "dL_m": 36.0,
-   "tongue_m": null,
    "cumulative_m": -83.0,
    "years_covered": 3
   },
@@ -806,7 +731,6 @@
    "year": 1942,
    "date_exact": false,
    "dL_m": -12.0,
-   "tongue_m": null,
    "cumulative_m": -95.0,
    "years_covered": 1
   },
@@ -816,7 +740,6 @@
    "year": 1945,
    "date_exact": false,
    "dL_m": 2.0,
-   "tongue_m": null,
    "cumulative_m": -93.0,
    "years_covered": 3
   },
@@ -826,7 +749,6 @@
    "year": 1946,
    "date_exact": false,
    "dL_m": 2.0,
-   "tongue_m": null,
    "cumulative_m": -91.0,
    "years_covered": 1
   },
@@ -836,7 +758,6 @@
    "year": 1947,
    "date_exact": false,
    "dL_m": -74.0,
-   "tongue_m": null,
    "cumulative_m": -165.0,
    "years_covered": 1
   },
@@ -846,7 +767,6 @@
    "year": 1948,
    "date_exact": false,
    "dL_m": 53.0,
-   "tongue_m": null,
    "cumulative_m": -112.0,
    "years_covered": 1
   },
@@ -856,7 +776,6 @@
    "year": 1949,
    "date_exact": false,
    "dL_m": -80.0,
-   "tongue_m": null,
    "cumulative_m": -192.0,
    "years_covered": 1
   },
@@ -866,7 +785,6 @@
    "year": 1950,
    "date_exact": false,
    "dL_m": -26.0,
-   "tongue_m": null,
    "cumulative_m": -218.0,
    "years_covered": 1
   },
@@ -876,7 +794,6 @@
    "year": 1951,
    "date_exact": false,
    "dL_m": -14.0,
-   "tongue_m": null,
    "cumulative_m": -232.0,
    "years_covered": 1
   },
@@ -886,7 +803,6 @@
    "year": 1953,
    "date_exact": false,
    "dL_m": 18.0,
-   "tongue_m": null,
    "cumulative_m": -214.0,
    "years_covered": 2
   },
@@ -896,7 +812,6 @@
    "year": 1956,
    "date_exact": false,
    "dL_m": 16.0,
-   "tongue_m": null,
    "cumulative_m": -198.0,
    "years_covered": 3
   },
@@ -906,7 +821,6 @@
    "year": 1957,
    "date_exact": false,
    "dL_m": 0.0,
-   "tongue_m": null,
    "cumulative_m": -198.0,
    "years_covered": 1
   },
@@ -916,7 +830,6 @@
    "year": 1958,
    "date_exact": false,
    "dL_m": -38.0,
-   "tongue_m": null,
    "cumulative_m": -236.0,
    "years_covered": 1
   },
@@ -926,7 +839,6 @@
    "year": 1959,
    "date_exact": false,
    "dL_m": -37.0,
-   "tongue_m": null,
    "cumulative_m": -273.0,
    "years_covered": 1
   },
@@ -936,7 +848,6 @@
    "year": 1960,
    "date_exact": false,
    "dL_m": -16.0,
-   "tongue_m": null,
    "cumulative_m": -289.0,
    "years_covered": 1
   },
@@ -946,7 +857,6 @@
    "year": 1962,
    "date_exact": false,
    "dL_m": 36.0,
-   "tongue_m": null,
    "cumulative_m": -253.0,
    "years_covered": 2
   },
@@ -956,7 +866,6 @@
    "year": 1963,
    "date_exact": false,
    "dL_m": -29.0,
-   "tongue_m": null,
    "cumulative_m": -282.0,
    "years_covered": 1
   },
@@ -966,7 +875,6 @@
    "year": 1964,
    "date_exact": false,
    "dL_m": -20.0,
-   "tongue_m": null,
    "cumulative_m": -302.0,
    "years_covered": 1
   },
@@ -976,7 +884,6 @@
    "year": 1966,
    "date_exact": false,
    "dL_m": 161.0,
-   "tongue_m": null,
    "cumulative_m": -141.0,
    "years_covered": 2
   },
@@ -986,7 +893,6 @@
    "year": 1967,
    "date_exact": false,
    "dL_m": -26.0,
-   "tongue_m": null,
    "cumulative_m": -167.0,
    "years_covered": 1
   },
@@ -996,7 +902,6 @@
    "year": 1968,
    "date_exact": false,
    "dL_m": -1.0,
-   "tongue_m": null,
    "cumulative_m": -168.0,
    "years_covered": 1
   },
@@ -1006,7 +911,6 @@
    "year": 1969,
    "date_exact": false,
    "dL_m": -7.0,
-   "tongue_m": null,
    "cumulative_m": -175.0,
    "years_covered": 1
   },
@@ -1016,7 +920,6 @@
    "year": 1970,
    "date_exact": false,
    "dL_m": 0.0,
-   "tongue_m": null,
    "cumulative_m": -175.0,
    "years_covered": 1
   },
@@ -1026,7 +929,6 @@
    "year": 1971,
    "date_exact": false,
    "dL_m": -61.0,
-   "tongue_m": null,
    "cumulative_m": -236.0,
    "years_covered": 1
   },
@@ -1036,7 +938,6 @@
    "year": 1972,
    "date_exact": false,
    "dL_m": 3.0,
-   "tongue_m": null,
    "cumulative_m": -233.0,
    "years_covered": 1
   },
@@ -1046,7 +947,6 @@
    "year": 1973,
    "date_exact": false,
    "dL_m": -15.0,
-   "tongue_m": null,
    "cumulative_m": -248.0,
    "years_covered": 1
   },
@@ -1056,7 +956,6 @@
    "year": 1975,
    "date_exact": false,
    "dL_m": 61.0,
-   "tongue_m": null,
    "cumulative_m": -187.0,
    "years_covered": 2
   },
@@ -1066,7 +965,6 @@
    "year": 1976,
    "date_exact": false,
    "dL_m": -44.0,
-   "tongue_m": null,
    "cumulative_m": -231.0,
    "years_covered": 1
   },
@@ -1076,7 +974,6 @@
    "year": 1977,
    "date_exact": false,
    "dL_m": 9.0,
-   "tongue_m": null,
    "cumulative_m": -222.0,
    "years_covered": 1
   },
@@ -1086,7 +983,6 @@
    "year": 1978,
    "date_exact": false,
    "dL_m": 81.0,
-   "tongue_m": null,
    "cumulative_m": -141.0,
    "years_covered": 1
   },
@@ -1096,7 +992,6 @@
    "year": 1979,
    "date_exact": false,
    "dL_m": -22.0,
-   "tongue_m": null,
    "cumulative_m": -163.0,
    "years_covered": 1
   },
@@ -1106,7 +1001,6 @@
    "year": 1980,
    "date_exact": false,
    "dL_m": 16.0,
-   "tongue_m": null,
    "cumulative_m": -147.0,
    "years_covered": 1
   },
@@ -1116,7 +1010,6 @@
    "year": 1981,
    "date_exact": false,
    "dL_m": -18.0,
-   "tongue_m": null,
    "cumulative_m": -165.0,
    "years_covered": 1
   },
@@ -1126,7 +1019,6 @@
    "year": 1982,
    "date_exact": false,
    "dL_m": -10.0,
-   "tongue_m": null,
    "cumulative_m": -175.0,
    "years_covered": 1
   },
@@ -1136,7 +1028,6 @@
    "year": 1983,
    "date_exact": false,
    "dL_m": -37.0,
-   "tongue_m": null,
    "cumulative_m": -212.0,
    "years_covered": 1
   },
@@ -1146,7 +1037,6 @@
    "year": 1985,
    "date_exact": false,
    "dL_m": 44.0,
-   "tongue_m": null,
    "cumulative_m": -168.0,
    "years_covered": 2
   },
@@ -1156,7 +1046,6 @@
    "year": 1986,
    "date_exact": false,
    "dL_m": -74.0,
-   "tongue_m": null,
    "cumulative_m": -242.0,
    "years_covered": 1
   },
@@ -1166,7 +1055,6 @@
    "year": 1987,
    "date_exact": false,
    "dL_m": 14.0,
-   "tongue_m": null,
    "cumulative_m": -228.0,
    "years_covered": 1
   },
@@ -1176,7 +1064,6 @@
    "year": 1988,
    "date_exact": false,
    "dL_m": -17.0,
-   "tongue_m": null,
    "cumulative_m": -245.0,
    "years_covered": 1
   },
@@ -1186,7 +1073,6 @@
    "year": 1990,
    "date_exact": false,
    "dL_m": -21.0,
-   "tongue_m": null,
    "cumulative_m": -266.0,
    "years_covered": 2
   },
@@ -1196,7 +1082,6 @@
    "year": 1991,
    "date_exact": false,
    "dL_m": -22.0,
-   "tongue_m": null,
    "cumulative_m": -288.0,
    "years_covered": 1
   },
@@ -1206,7 +1091,6 @@
    "year": 1992,
    "date_exact": false,
    "dL_m": 5.0,
-   "tongue_m": null,
    "cumulative_m": -283.0,
    "years_covered": 1
   },
@@ -1216,7 +1100,6 @@
    "year": 1994,
    "date_exact": false,
    "dL_m": -14.0,
-   "tongue_m": null,
    "cumulative_m": -297.0,
    "years_covered": 2
   },
@@ -1226,7 +1109,6 @@
    "year": 1996,
    "date_exact": false,
    "dL_m": 32.0,
-   "tongue_m": null,
    "cumulative_m": -265.0,
    "years_covered": 2
   },
@@ -1236,7 +1118,6 @@
    "year": 1997,
    "date_exact": false,
    "dL_m": -17.0,
-   "tongue_m": null,
    "cumulative_m": -282.0,
    "years_covered": 1
   },
@@ -1246,7 +1127,6 @@
    "year": 1998,
    "date_exact": false,
    "dL_m": -10.0,
-   "tongue_m": null,
    "cumulative_m": -292.0,
    "years_covered": 1
   },
@@ -1256,7 +1136,6 @@
    "year": 1999,
    "date_exact": true,
    "dL_m": 30.0,
-   "tongue_m": null,
    "cumulative_m": -262.0,
    "years_covered": 1
   },
@@ -1266,7 +1145,6 @@
    "year": 2000,
    "date_exact": true,
    "dL_m": -0.3,
-   "tongue_m": null,
    "cumulative_m": -262.3,
    "years_covered": 1
   },
@@ -1276,7 +1154,6 @@
    "year": 2002,
    "date_exact": true,
    "dL_m": -41.1,
-   "tongue_m": null,
    "cumulative_m": -303.4,
    "years_covered": 2
   },
@@ -1286,7 +1163,6 @@
    "year": 2003,
    "date_exact": true,
    "dL_m": -29.6,
-   "tongue_m": null,
    "cumulative_m": -333.0,
    "years_covered": 1
   },
@@ -1296,7 +1172,6 @@
    "year": 2004,
    "date_exact": true,
    "dL_m": 9.7,
-   "tongue_m": null,
    "cumulative_m": -323.3,
    "years_covered": 1
   },
@@ -1306,7 +1181,6 @@
    "year": 2005,
    "date_exact": true,
    "dL_m": -10.8,
-   "tongue_m": 2600.0,
    "cumulative_m": -334.1,
    "years_covered": 1
   },
@@ -1316,7 +1190,6 @@
    "year": 2006,
    "date_exact": true,
    "dL_m": -9.1,
-   "tongue_m": 2600.0,
    "cumulative_m": -343.2,
    "years_covered": 1
   },
@@ -1326,7 +1199,6 @@
    "year": 2007,
    "date_exact": true,
    "dL_m": -6.5,
-   "tongue_m": null,
    "cumulative_m": -349.7,
    "years_covered": 1
   },
@@ -1336,7 +1208,6 @@
    "year": 2008,
    "date_exact": true,
    "dL_m": -0.3,
-   "tongue_m": null,
    "cumulative_m": -350.0,
    "years_covered": 1
   },
@@ -1346,7 +1217,6 @@
    "year": 2009,
    "date_exact": true,
    "dL_m": -2.3,
-   "tongue_m": null,
    "cumulative_m": -352.3,
    "years_covered": 1
   },
@@ -1356,7 +1226,6 @@
    "year": 2010,
    "date_exact": true,
    "dL_m": -2.9,
-   "tongue_m": 2590.0,
    "cumulative_m": -355.2,
    "years_covered": 1
   },
@@ -1366,7 +1235,6 @@
    "year": 2011,
    "date_exact": true,
    "dL_m": -29.1,
-   "tongue_m": 2595.0,
    "cumulative_m": -384.3,
    "years_covered": 1
   },
@@ -1376,7 +1244,6 @@
    "year": 2012,
    "date_exact": true,
    "dL_m": -5.6,
-   "tongue_m": 2605.0,
    "cumulative_m": -389.9,
    "years_covered": 1
   },
@@ -1386,7 +1253,6 @@
    "year": 2013,
    "date_exact": true,
    "dL_m": -0.5,
-   "tongue_m": 2605.0,
    "cumulative_m": -390.4,
    "years_covered": 1
   },
@@ -1396,7 +1262,6 @@
    "year": 2014,
    "date_exact": true,
    "dL_m": 1.3,
-   "tongue_m": 2610.0,
    "cumulative_m": -389.1,
    "years_covered": 1
   },
@@ -1406,7 +1271,6 @@
    "year": 2015,
    "date_exact": true,
    "dL_m": -9.8,
-   "tongue_m": null,
    "cumulative_m": -398.9,
    "years_covered": 1
   },
@@ -1416,7 +1280,6 @@
    "year": 2016,
    "date_exact": true,
    "dL_m": 0.3,
-   "tongue_m": 2600.0,
    "cumulative_m": -398.6,
    "years_covered": 1
   },
@@ -1426,7 +1289,6 @@
    "year": 2018,
    "date_exact": true,
    "dL_m": -47.9,
-   "tongue_m": 2600.0,
    "cumulative_m": -446.5,
    "years_covered": 2
   },
@@ -1436,7 +1298,6 @@
    "year": 2019,
    "date_exact": true,
    "dL_m": -13.5,
-   "tongue_m": 2605.0,
    "cumulative_m": -460.0,
    "years_covered": 1
   },
@@ -1446,7 +1307,6 @@
    "year": 2020,
    "date_exact": true,
    "dL_m": -6.5,
-   "tongue_m": 2605.0,
    "cumulative_m": -466.5,
    "years_covered": 1
   },
@@ -1456,7 +1316,6 @@
    "year": 2021,
    "date_exact": true,
    "dL_m": -3.6,
-   "tongue_m": 2605.0,
    "cumulative_m": -470.1,
    "years_covered": 1
   },
@@ -1466,7 +1325,6 @@
    "year": 2022,
    "date_exact": true,
    "dL_m": -8.1,
-   "tongue_m": 2605.0,
    "cumulative_m": -478.2,
    "years_covered": 1
   },
@@ -1476,7 +1334,6 @@
    "year": 2023,
    "date_exact": true,
    "dL_m": -5.2,
-   "tongue_m": 2600.0,
    "cumulative_m": -483.4,
    "years_covered": 1
   },
@@ -1486,7 +1343,6 @@
    "year": 2024,
    "date_exact": true,
    "dL_m": -7.0,
-   "tongue_m": 2630.0,
    "cumulative_m": -490.4,
    "years_covered": 1
   }
@@ -1499,9 +1355,7 @@
    "area_end_km2": 0.2434,
    "dV_km3": 0.000247,
    "dh_mean_m": 0.9,
-   "bgeod_m_we_per_year": 0.119,
-   "sigma_m_we": 0.355,
-   "covered_pct": 100.0
+   "bgeod_m_we_per_year": 0.119
   },
   {
    "from": "1961",
@@ -1510,9 +1364,7 @@
    "area_end_km2": 0.2922,
    "dV_km3": -0.000261,
    "dh_mean_m": -0.798,
-   "bgeod_m_we_per_year": -0.067,
-   "sigma_m_we": 0.247,
-   "covered_pct": 100.0
+   "bgeod_m_we_per_year": -0.067
   },
   {
    "from": "1961",
@@ -1521,9 +1373,7 @@
    "area_end_km2": 0.2922,
    "dV_km3": -0.000217,
    "dh_mean_m": -0.663,
-   "bgeod_m_we_per_year": -0.037,
-   "sigma_m_we": 0.208,
-   "covered_pct": 100.0
+   "bgeod_m_we_per_year": -0.037
   },
   {
    "from": "1961",
@@ -1532,9 +1382,7 @@
    "area_end_km2": 0.0872,
    "dV_km3": -8e-05,
    "dh_mean_m": -0.309,
-   "bgeod_m_we_per_year": -0.014,
-   "sigma_m_we": 0.15,
-   "covered_pct": 100.0
+   "bgeod_m_we_per_year": -0.014
   },
   {
    "from": "1961",
@@ -1543,9 +1391,7 @@
    "area_end_km2": 0.0872,
    "dV_km3": -0.000913,
    "dh_mean_m": -3.524,
-   "bgeod_m_we_per_year": -0.125,
-   "sigma_m_we": 0.132,
-   "covered_pct": 100.0
+   "bgeod_m_we_per_year": -0.125
   },
   {
    "from": "1961",
@@ -1554,9 +1400,7 @@
    "area_end_km2": 0.0772,
    "dV_km3": -0.001785,
    "dh_mean_m": -6.88,
-   "bgeod_m_we_per_year": -0.2,
-   "sigma_m_we": 0.126,
-   "covered_pct": 100.0
+   "bgeod_m_we_per_year": -0.2
   },
   {
    "from": "1961",
@@ -1565,9 +1409,7 @@
    "area_end_km2": 0.0706,
    "dV_km3": -0.002654,
    "dh_mean_m": -10.24,
-   "bgeod_m_we_per_year": -0.258,
-   "sigma_m_we": 0.105,
-   "covered_pct": 100.0
+   "bgeod_m_we_per_year": -0.258
   },
   {
    "from": "1961",
@@ -1576,9 +1418,7 @@
    "area_end_km2": 0.0344,
    "dV_km3": -0.002892,
    "dh_mean_m": -11.159,
-   "bgeod_m_we_per_year": -0.299,
-   "sigma_m_we": 0.101,
-   "covered_pct": 100.0
+   "bgeod_m_we_per_year": -0.299
   },
   {
    "from": "1961",
@@ -1587,9 +1427,7 @@
    "area_end_km2": 0.0344,
    "dV_km3": -0.003028,
    "dh_mean_m": -11.683,
-   "bgeod_m_we_per_year": -0.302,
-   "sigma_m_we": 0.098,
-   "covered_pct": 100.0
+   "bgeod_m_we_per_year": -0.302
   },
   {
    "from": "1961",
@@ -1598,21 +1436,404 @@
    "area_end_km2": 0.0353,
    "dV_km3": -0.003253,
    "dh_mean_m": -12.552,
-   "bgeod_m_we_per_year": -0.308,
-   "sigma_m_we": 0.092,
-   "covered_pct": 100.0
+   "bgeod_m_we_per_year": -0.308
   }
  ],
+ "area_points": [
+  {
+   "year": 1961,
+   "area_km2": 0.2592
+  },
+  {
+   "year": 1968,
+   "area_km2": 0.2434,
+   "dh_mean_m": 0.9
+  },
+  {
+   "year": 1973,
+   "area_km2": 0.2922,
+   "dh_mean_m": -0.798
+  },
+  {
+   "year": 1979,
+   "area_km2": 0.2922,
+   "dh_mean_m": -0.663
+  },
+  {
+   "year": 1990,
+   "area_km2": 0.0872,
+   "dh_mean_m": -0.309
+  },
+  {
+   "year": 1997,
+   "area_km2": 0.0872,
+   "dh_mean_m": -3.524
+  },
+  {
+   "year": 2006,
+   "area_km2": 0.0772,
+   "dh_mean_m": -6.88
+  },
+  {
+   "year": 2014,
+   "area_km2": 0.0706,
+   "dh_mean_m": -10.24
+  },
+  {
+   "year": 2017,
+   "area_km2": 0.0344,
+   "dh_mean_m": -11.159
+  },
+  {
+   "year": 2019,
+   "area_km2": 0.0344,
+   "dh_mean_m": -11.683
+  },
+  {
+   "year": 2022,
+   "area_km2": 0.0353,
+   "dh_mean_m": -12.552
+  }
+ ],
+ "compare": {
+  "other": "aletsch",
+  "from": 2007,
+  "to": 2021,
+  "n": 15,
+  "correlation": 0.57,
+  "mean_mm": {
+   "a": -1188,
+   "b": -1252
+  },
+  "sum_m": {
+   "a": -17.8,
+   "b": -18.8
+  },
+  "a_better_years": 9,
+  "last_plus": {
+   "a": null,
+   "b": null
+  },
+  "rows": [
+   {
+    "year": 2007,
+    "a": -1421.0,
+    "b": -1007.0,
+    "a_w": 975.0,
+    "b_w": 1041.0,
+    "a_s": -2396.0,
+    "b_s": -2048.0
+   },
+   {
+    "year": 2008,
+    "a": -833.0,
+    "b": -1611.0,
+    "a_w": 1569.0,
+    "b_w": 1573.0,
+    "a_s": -2402.0,
+    "b_s": -3184.0
+   },
+   {
+    "year": 2009,
+    "a": -1313.0,
+    "b": -1680.0,
+    "a_w": 1723.0,
+    "b_w": 1987.0,
+    "a_s": -3036.0,
+    "b_s": -3667.0
+   },
+   {
+    "year": 2010,
+    "a": -711.0,
+    "b": -778.0,
+    "a_w": 1103.0,
+    "b_w": 1394.0,
+    "a_s": -1814.0,
+    "b_s": -2172.0
+   },
+   {
+    "year": 2011,
+    "a": -2190.0,
+    "b": -1786.0,
+    "a_w": 939.0,
+    "b_w": 1092.0,
+    "a_s": -3129.0,
+    "b_s": -2878.0
+   },
+   {
+    "year": 2012,
+    "a": -1266.0,
+    "b": -1815.0,
+    "a_w": 1955.0,
+    "b_w": 1319.0,
+    "a_s": -3221.0,
+    "b_s": -3134.0
+   },
+   {
+    "year": 2013,
+    "a": -605.0,
+    "b": -651.0,
+    "a_w": 1553.0,
+    "b_w": 1830.0,
+    "a_s": -2158.0,
+    "b_s": -2481.0
+   },
+   {
+    "year": 2014,
+    "a": -1253.0,
+    "b": -386.0,
+    "a_w": 1116.0,
+    "b_w": 1020.0,
+    "a_s": -2369.0,
+    "b_s": -1406.0
+   },
+   {
+    "year": 2015,
+    "a": -1404.0,
+    "b": -1746.0,
+    "a_w": 1588.0,
+    "b_w": 1388.0,
+    "a_s": -2992.0,
+    "b_s": -3134.0
+   },
+   {
+    "year": 2016,
+    "a": -717.0,
+    "b": -762.0,
+    "a_w": 1686.0,
+    "b_w": 1502.0,
+    "a_s": -2403.0,
+    "b_s": -2264.0
+   },
+   {
+    "year": 2017,
+    "a": -1586.0,
+    "b": -2205.0,
+    "a_w": 1395.0,
+    "b_w": 1307.0,
+    "a_s": -2981.0,
+    "b_s": -3512.0
+   },
+   {
+    "year": 2018,
+    "a": -1731.0,
+    "b": -1287.0,
+    "a_w": 1940.0,
+    "b_w": 1353.0,
+    "a_s": -3671.0,
+    "b_s": -2640.0
+   },
+   {
+    "year": 2019,
+    "a": -930.0,
+    "b": -1708.0,
+    "a_w": 1658.0,
+    "b_w": 1103.0,
+    "a_s": -2588.0,
+    "b_s": -2811.0
+   },
+   {
+    "year": 2020,
+    "a": -1249.0,
+    "b": -1168.0,
+    "a_w": 1310.0,
+    "b_w": 838.0,
+    "a_s": -2559.0,
+    "b_s": -2006.0
+   },
+   {
+    "year": 2021,
+    "a": -611.0,
+    "b": -183.0,
+    "a_w": 1499.0,
+    "b_w": 1435.0,
+    "a_s": -2110.0,
+    "b_s": -1618.0
+   }
+  ]
+ },
+ "hotspots": {
+  "grid": [
+   {
+    "id": "2007",
+    "kind": "first",
+    "year": 2007
+   },
+   {
+    "id": "2011",
+    "kind": "worst",
+    "year": 2011
+   },
+   {
+    "id": "2013",
+    "kind": "best",
+    "year": 2013
+   },
+   {
+    "id": "2021",
+    "kind": "last",
+    "year": 2021
+   }
+  ],
+  "bars": [
+   {
+    "id": "2007",
+    "kind": "worst",
+    "year": 2007
+   },
+   {
+    "id": "2011",
+    "kind": "record",
+    "year": 2011
+   },
+   {
+    "id": "2017",
+    "kind": "worst",
+    "year": 2017
+   },
+   {
+    "id": "2018",
+    "kind": "worst",
+    "year": 2018
+   }
+  ],
+  "split": [
+   {
+    "id": "2010",
+    "kind": "mildsummer",
+    "year": 2010
+   },
+   {
+    "id": "2011",
+    "kind": "drywinter",
+    "year": 2011
+   },
+   {
+    "id": "2012",
+    "kind": "snowwinter",
+    "year": 2012
+   },
+   {
+    "id": "2018",
+    "kind": "hotsummer",
+    "year": 2018
+   }
+  ],
+  "cum": [
+   {
+    "id": "2007",
+    "kind": "start",
+    "year": 2007
+   },
+   {
+    "id": "2011",
+    "kind": "step",
+    "year": 2011
+   },
+   {
+    "id": "2014",
+    "kind": "half",
+    "year": 2014
+   },
+   {
+    "id": "2021",
+    "kind": "total",
+    "year": 2021
+   }
+  ],
+  "snow": [
+   {
+    "id": "2011",
+    "kind": "elahigh",
+    "year": 2011
+   },
+   {
+    "id": "2013",
+    "kind": "elalow",
+    "year": 2013
+   },
+   {
+    "id": "2018",
+    "kind": "ela2",
+    "year": 2018
+   },
+   {
+    "id": "2021",
+    "kind": "abovetop",
+    "year": 2021
+   }
+  ],
+  "length": [
+   {
+    "id": "1894",
+    "kind": "lenfirst",
+    "year": 1894
+   },
+   {
+    "id": "1949",
+    "kind": "lenmax",
+    "year": 1949
+   },
+   {
+    "id": "1966",
+    "kind": "lenadv",
+    "year": 1966
+   },
+   {
+    "id": "2024",
+    "kind": "lenlast",
+    "year": 2024
+   }
+  ],
+  "compare": [
+   {
+    "id": "2008",
+    "kind": "cmpbetter",
+    "year": 2008
+   },
+   {
+    "id": "2011",
+    "kind": "cmpworst",
+    "year": 2011
+   },
+   {
+    "id": "2014",
+    "kind": "cmpworse",
+    "year": 2014
+   },
+   {
+    "id": "2021",
+    "kind": "cmplast",
+    "year": 2021
+   }
+  ],
+  "future": [
+   {
+    "id": "1961",
+    "kind": "areafirst",
+    "year": 1961
+   },
+   {
+    "id": "1990",
+    "kind": "areafast",
+    "year": 1990
+   },
+   {
+    "id": "1997",
+    "kind": "area2000",
+    "year": 1997
+   },
+   {
+    "id": "2022",
+    "kind": "arealast",
+    "year": 2022
+   }
+  ]
+ },
  "sources": {
   "massbalance": "GLAMOS (2025). Swiss Glacier Mass Balance, release 2025, doi:10.18750/massbalance.2025.r2025",
   "lengthchange": "GLAMOS (2025). Swiss Glacier Length Change, release 2025, doi:10.18750/lengthchange.2025.r2025",
   "volumechange": "GLAMOS (2024). Swiss Glacier Volume Change, release 2025, doi:10.18750/volumechange.2025.r2025",
   "glacier_list": "GLAMOS (1881-2025). The Swiss Glaciers 1880-2022/23, doi:10.18752/glrep_series"
- },
- "units": {
-  "mm": "Millimeter Wasseräquivalent pro Quadratmeter (mm w.e.)",
-  "m_we": "Meter Wasseräquivalent",
-  "dL_m": "Längenänderung der Zunge in Meter",
-  "year": "hydrologisches Jahr, benannt nach seinem Ende"
  }
 }

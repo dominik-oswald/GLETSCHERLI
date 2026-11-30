@@ -1,491 +1,58 @@
 {
- "overlap": "2007–2021",
- "years": [
+ "areas": [
   {
-   "year": 2007,
-   "aletsch": {
-    "winter_mm": 1041.0,
-    "summer_mm": -2048.0,
-    "annual_mm": -1007.0,
-    "ela_m": 2995.0,
-    "aar_pct": 59.0,
-    "area_km2": 79.0975
-   },
-   "pizol": {
-    "winter_mm": 975.0,
-    "summer_mm": -2396.0,
-    "annual_mm": -1421.0,
-    "ela_m": 2839.0,
-    "aar_pct": 1.0,
-    "area_km2": 0.08067,
-    "h_max_m": 2786.0
-   },
-   "diff_annual_mm": -414.0,
-   "pizol_less_negative": false
+   "slug": "aletsch",
+   "area_km2": 75.794,
+   "area_year": 2023,
+   "first_area_km2": 92.1042,
+   "first_year": 1927
   },
   {
-   "year": 2008,
-   "aletsch": {
-    "winter_mm": 1573.0,
-    "summer_mm": -3184.0,
-    "annual_mm": -1611.0,
-    "ela_m": 3105.0,
-    "aar_pct": 51.0,
-    "area_km2": 79.0975
-   },
-   "pizol": {
-    "winter_mm": 1569.0,
-    "summer_mm": -2402.0,
-    "annual_mm": -833.0,
-    "ela_m": 2788.0,
-    "aar_pct": 3.0,
-    "area_km2": 0.08067,
-    "h_max_m": 2786.0
-   },
-   "diff_annual_mm": 778.0,
-   "pizol_less_negative": true
+   "slug": "silvretta",
+   "area_km2": 2.436,
+   "area_year": 2022,
+   "first_area_km2": 3.4556,
+   "first_year": 1938
   },
   {
-   "year": 2009,
-   "aletsch": {
-    "winter_mm": 1987.0,
-    "summer_mm": -3667.0,
-    "annual_mm": -1680.0,
-    "ela_m": 3125.0,
-    "aar_pct": 50.0,
-    "area_km2": 79.0975
-   },
-   "pizol": {
-    "winter_mm": 1723.0,
-    "summer_mm": -3036.0,
-    "annual_mm": -1313.0,
-    "ela_m": 2777.0,
-    "aar_pct": 1.0,
-    "area_km2": 0.08067,
-    "h_max_m": 2786.0
-   },
-   "diff_annual_mm": 367.0,
-   "pizol_less_negative": true
+   "slug": "clariden",
+   "area_km2": 4.217,
+   "area_year": 2022,
+   "first_area_km2": 6.4439,
+   "first_year": 1936
   },
   {
-   "year": 2010,
-   "aletsch": {
-    "winter_mm": 1394.0,
-    "summer_mm": -2172.0,
-    "annual_mm": -778.0,
-    "ela_m": 2975.0,
-    "aar_pct": 60.0,
-    "area_km2": 79.0975
-   },
-   "pizol": {
-    "winter_mm": 1103.0,
-    "summer_mm": -1814.0,
-    "annual_mm": -711.0,
-    "ela_m": 2777.0,
-    "aar_pct": 5.0,
-    "area_km2": 0.08067,
-    "h_max_m": 2786.0
-   },
-   "diff_annual_mm": 67.0,
-   "pizol_less_negative": true
-  },
-  {
-   "year": 2011,
-   "aletsch": {
-    "winter_mm": 1092.0,
-    "summer_mm": -2878.0,
-    "annual_mm": -1786.0,
-    "ela_m": 3125.0,
-    "aar_pct": 50.0,
-    "area_km2": 79.0975
-   },
-   "pizol": {
-    "winter_mm": 939.0,
-    "summer_mm": -3129.0,
-    "annual_mm": -2190.0,
-    "ela_m": 3035.0,
-    "aar_pct": 0.0,
-    "area_km2": 0.06538,
-    "h_max_m": 2779.0
-   },
-   "diff_annual_mm": -404.0,
-   "pizol_less_negative": false
-  },
-  {
-   "year": 2012,
-   "aletsch": {
-    "winter_mm": 1319.0,
-    "summer_mm": -3134.0,
-    "annual_mm": -1815.0,
-    "ela_m": 3135.0,
-    "aar_pct": 48.0,
-    "area_km2": 79.0975
-   },
-   "pizol": {
-    "winter_mm": 1955.0,
-    "summer_mm": -3221.0,
-    "annual_mm": -1266.0,
-    "ela_m": 2899.0,
-    "aar_pct": 5.0,
-    "area_km2": 0.06538,
-    "h_max_m": 2779.0
-   },
-   "diff_annual_mm": 549.0,
-   "pizol_less_negative": true
-  },
-  {
-   "year": 2013,
-   "aletsch": {
-    "winter_mm": 1830.0,
-    "summer_mm": -2481.0,
-    "annual_mm": -651.0,
-    "ela_m": 2945.0,
-    "aar_pct": 62.0,
-    "area_km2": 79.0975
-   },
-   "pizol": {
-    "winter_mm": 1553.0,
-    "summer_mm": -2158.0,
-    "annual_mm": -605.0,
-    "ela_m": 2717.0,
-    "aar_pct": 22.0,
-    "area_km2": 0.06853,
-    "h_max_m": 2779.0
-   },
-   "diff_annual_mm": 46.0,
-   "pizol_less_negative": true
-  },
-  {
-   "year": 2014,
-   "aletsch": {
-    "winter_mm": 1020.0,
-    "summer_mm": -1406.0,
-    "annual_mm": -386.0,
-    "ela_m": 2895.0,
-    "aar_pct": 65.0,
-    "area_km2": 78.5325
-   },
-   "pizol": {
-    "winter_mm": 1116.0,
-    "summer_mm": -2369.0,
-    "annual_mm": -1253.0,
-    "ela_m": 2852.0,
-    "aar_pct": 1.0,
-    "area_km2": 0.06653,
-    "h_max_m": 2779.0
-   },
-   "diff_annual_mm": -867.0,
-   "pizol_less_negative": false
-  },
-  {
-   "year": 2015,
-   "aletsch": {
-    "winter_mm": 1388.0,
-    "summer_mm": -3134.0,
-    "annual_mm": -1746.0,
-    "ela_m": 3125.0,
-    "aar_pct": 50.0,
-    "area_km2": 78.5325
-   },
-   "pizol": {
-    "winter_mm": 1588.0,
-    "summer_mm": -2992.0,
-    "annual_mm": -1404.0,
-    "ela_m": 2864.0,
-    "aar_pct": 0.0,
-    "area_km2": 0.06653,
-    "h_max_m": 2779.0
-   },
-   "diff_annual_mm": 342.0,
-   "pizol_less_negative": true
-  },
-  {
-   "year": 2016,
-   "aletsch": {
-    "winter_mm": 1502.0,
-    "summer_mm": -2264.0,
-    "annual_mm": -762.0,
-    "ela_m": 2965.0,
-    "aar_pct": 61.0,
-    "area_km2": 78.5325
-   },
-   "pizol": {
-    "winter_mm": 1686.0,
-    "summer_mm": -2403.0,
-    "annual_mm": -717.0,
-    "ela_m": 2747.0,
-    "aar_pct": 17.0,
-    "area_km2": 0.06103,
-    "h_max_m": 2779.0
-   },
-   "diff_annual_mm": 45.0,
-   "pizol_less_negative": true
-  },
-  {
-   "year": 2017,
-   "aletsch": {
-    "winter_mm": 1307.0,
-    "summer_mm": -3512.0,
-    "annual_mm": -2205.0,
-    "ela_m": 3265.0,
-    "aar_pct": 40.0,
-    "area_km2": 78.5325
-   },
-   "pizol": {
-    "winter_mm": 1395.0,
-    "summer_mm": -2981.0,
-    "annual_mm": -1586.0,
-    "ela_m": 2882.0,
-    "aar_pct": 0.0,
-    "area_km2": 0.06103,
-    "h_max_m": 2779.0
-   },
-   "diff_annual_mm": 619.0,
-   "pizol_less_negative": true
-  },
-  {
-   "year": 2018,
-   "aletsch": {
-    "winter_mm": 1353.0,
-    "summer_mm": -2640.0,
-    "annual_mm": -1287.0,
-    "ela_m": 3125.0,
-    "aar_pct": 50.0,
-    "area_km2": 78.5325
-   },
-   "pizol": {
-    "winter_mm": 1940.0,
-    "summer_mm": -3671.0,
-    "annual_mm": -1731.0,
-    "ela_m": 2912.0,
-    "aar_pct": 0.0,
-    "area_km2": 0.03705,
-    "h_max_m": 2761.0
-   },
-   "diff_annual_mm": -444.0,
-   "pizol_less_negative": false
-  },
-  {
-   "year": 2019,
-   "aletsch": {
-    "winter_mm": 1103.0,
-    "summer_mm": -2811.0,
-    "annual_mm": -1708.0,
-    "ela_m": 3225.0,
-    "aar_pct": 45.0,
-    "area_km2": 77.9825
-   },
-   "pizol": {
-    "winter_mm": 1658.0,
-    "summer_mm": -2588.0,
-    "annual_mm": -930.0,
-    "ela_m": 2818.0,
-    "aar_pct": 3.0,
-    "area_km2": 0.02593,
-    "h_max_m": 2761.0
-   },
-   "diff_annual_mm": 778.0,
-   "pizol_less_negative": true
-  },
-  {
-   "year": 2020,
-   "aletsch": {
-    "winter_mm": 838.0,
-    "summer_mm": -2006.0,
-    "annual_mm": -1168.0,
-    "ela_m": 3105.0,
-    "aar_pct": 52.0,
-    "area_km2": 78.5325
-   },
-   "pizol": {
-    "winter_mm": 1310.0,
-    "summer_mm": -2559.0,
-    "annual_mm": -1249.0,
-    "ela_m": 2835.0,
-    "aar_pct": 0.0,
-    "area_km2": 0.02045,
-    "h_max_m": 2729.0
-   },
-   "diff_annual_mm": -81.0,
-   "pizol_less_negative": false
-  },
-  {
-   "year": 2021,
-   "aletsch": {
-    "winter_mm": 1435.0,
-    "summer_mm": -1618.0,
-    "annual_mm": -183.0,
-    "ela_m": 2975.0,
-    "aar_pct": 60.0,
-    "area_km2": 77.9825
-   },
-   "pizol": {
-    "winter_mm": 1499.0,
-    "summer_mm": -2110.0,
-    "annual_mm": -611.0,
-    "ela_m": 2755.0,
-    "aar_pct": 2.0,
-    "area_km2": 0.01883,
-    "h_max_m": 2729.0
-   },
-   "diff_annual_mm": -428.0,
-   "pizol_less_negative": false
+   "slug": "pizol",
+   "area_km2": 0.014,
+   "area_year": 2022,
+   "first_area_km2": 0.2592,
+   "first_year": 1961
   }
  ],
- "cumulative_overlap_mm": {
-  "aletsch": -18773.0,
-  "pizol": -17820.0
- },
- "mean_annual_mm": {
-  "aletsch": -1252,
-  "pizol": -1188
- },
- "mean_winter_mm": {
-  "aletsch": 1345,
-  "pizol": 1467
- },
- "mean_summer_mm": {
-  "aletsch": -2597,
-  "pizol": -2655
- },
- "mean_aar_pct": {
-  "aletsch": 53.5,
-  "pizol": 4.0
- },
- "correlation_annual": 0.57,
- "pizol_less_negative_years": [
-  2008,
-  2009,
-  2010,
-  2012,
-  2013,
-  2015,
-  2016,
-  2017,
-  2019
- ],
- "area_change_pct": {
-  "aletsch": -1.4,
-  "pizol": -76.7
- },
- "note": "Massenbilanz ist spezifisch (pro Quadratmeter). Die Flächen stammen aus der Massenbilanz-Datei; GLAMOS aktualisiert sie nicht jedes Jahr.",
- "length_pizol_advances_vs_aletsch": [
+ "hotspots": [
   {
-   "pizol_from": "1960-09-01",
-   "pizol_to": "1962-09-01",
-   "pizol_dL_m": 36.0,
-   "aletsch_dL_m_same_years": -44.0,
-   "aletsch_mb_same_years": {
-    "1961": -607.0,
-    "1962": -533.0
-   }
+   "id": "aletsch",
+   "kind": "area",
+   "slug": "aletsch",
+   "year": null
   },
   {
-   "pizol_from": "1964-09-01",
-   "pizol_to": "1966-09-01",
-   "pizol_dL_m": 161.0,
-   "aletsch_dL_m_same_years": -136.7,
-   "aletsch_mb_same_years": {
-    "1965": 801.0,
-    "1966": -314.0
-   }
+   "id": "silvretta",
+   "kind": "area",
+   "slug": "silvretta",
+   "year": null
   },
   {
-   "pizol_from": "1971-09-01",
-   "pizol_to": "1972-09-01",
-   "pizol_dL_m": 3.0,
-   "aletsch_dL_m_same_years": -28.0,
-   "aletsch_mb_same_years": {
-    "1972": -440.0
-   }
+   "id": "clariden",
+   "kind": "area",
+   "slug": "clariden",
+   "year": null
   },
   {
-   "pizol_from": "1973-09-01",
-   "pizol_to": "1975-09-01",
-   "pizol_dL_m": 61.0,
-   "aletsch_dL_m_same_years": -42.0,
-   "aletsch_mb_same_years": {
-    "1974": -362.0,
-    "1975": 405.0
-   }
-  },
-  {
-   "pizol_from": "1976-09-01",
-   "pizol_to": "1977-09-01",
-   "pizol_dL_m": 9.0,
-   "aletsch_dL_m_same_years": -27.0,
-   "aletsch_mb_same_years": {
-    "1977": 450.0
-   }
-  },
-  {
-   "pizol_from": "1977-09-01",
-   "pizol_to": "1978-09-01",
-   "pizol_dL_m": 81.0,
-   "aletsch_dL_m_same_years": -28.0,
-   "aletsch_mb_same_years": {
-    "1978": 950.0
-   }
-  },
-  {
-   "pizol_from": "1979-09-01",
-   "pizol_to": "1980-09-01",
-   "pizol_dL_m": 16.0,
-   "aletsch_dL_m_same_years": -9.0,
-   "aletsch_mb_same_years": {
-    "1980": 666.0
-   }
-  },
-  {
-   "pizol_from": "1983-09-01",
-   "pizol_to": "1985-09-01",
-   "pizol_dL_m": 44.0,
-   "aletsch_dL_m_same_years": -92.0,
-   "aletsch_mb_same_years": {
-    "1984": 613.0,
-    "1985": -165.0
-   }
-  },
-  {
-   "pizol_from": "1986-09-01",
-   "pizol_to": "1987-09-01",
-   "pizol_dL_m": 14.0,
-   "aletsch_dL_m_same_years": -22.0,
-   "aletsch_mb_same_years": {
-    "1987": 25.0
-   }
-  },
-  {
-   "pizol_from": "1991-09-01",
-   "pizol_to": "1992-09-01",
-   "pizol_dL_m": 5.0,
-   "aletsch_dL_m_same_years": -18.0,
-   "aletsch_mb_same_years": {
-    "1992": -1550.0
-   }
-  },
-  {
-   "pizol_from": "1994-09-01",
-   "pizol_to": "1996-09-01",
-   "pizol_dL_m": 32.0,
-   "aletsch_dL_m_same_years": -90.0,
-   "aletsch_mb_same_years": {
-    "1995": -645.0,
-    "1996": -855.0
-   }
-  },
-  {
-   "pizol_from": "1998-09-01",
-   "pizol_to": "1999-10-01",
-   "pizol_dL_m": 30.0,
-   "aletsch_dL_m_same_years": -46.0,
-   "aletsch_mb_same_years": {
-    "1999": -1071.0
-   }
+   "id": "pizol",
+   "kind": "area",
+   "slug": "pizol",
+   "year": null
   }
- ],
- "length_cum_since_1894_m": {
-  "aletsch": -3200.3,
-  "pizol": -498.4
- }
+ ]
 }

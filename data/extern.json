@@ -7,7 +7,20 @@
    "text": "Modellrechnung (CH2018-Klimaszenarien, Start 2017): Bis 2100 verliert der Grosse Aletschgletscher bei RCP2.6 (Pariser Ziele eingehalten) rund 60 % seines Volumens und 36 % seiner Fläche; bei RCP4.5 im Median rund 75 % des Volumens (Spannweite 62–95 %); bei RCP8.5 bleiben nur kleine Eisreste in den höchsten Lagen. Selbst mit dem Klima von 2008–2018 ohne weitere Erwärmung ginge etwa die Hälfte des Volumens verloren.",
    "art": "Szenario",
    "quelle": "Jouvet, G. & Huss, M. (2019). Future retreat of Great Aletsch Glacier. Journal of Glaciology 65(253), 869–872. doi:10.1017/jog.2019.52",
-   "status": "geprüft (Abstract)"
+   "status": "geprüft (Abstract)",
+   "werte": {
+    "_hinweis": "Volumenverlust bis 2100 in Prozent, aus dem Text oben übernommen (Jouvet & Huss 2019). high = null: nur kleine Eisreste, keine Prozentzahl im Abstract.",
+    "paris": 60,
+    "paris_flaeche": 36,
+    "mid": 75,
+    "mid_spanne": [
+     62,
+     95
+    ],
+    "high": null,
+    "now": 50,
+    "start": 2017
+   }
   },
   {
    "id": "pizol_abschied_2019",

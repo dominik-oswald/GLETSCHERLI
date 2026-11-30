@@ -1,90 +1,133 @@
-# Gletscherli V4
+# Gletscherli V5
 
-Mischung aus V2 und V3:
+V5 verbindet die zwei bisherigen Versionen:
 
-- **Aus V2** kommen der Zähler im Schmelzwasser (Ziffern in Bricolage, Wellen, verzerrte Ziffern unter Wasser) und der Eiswürfel neben Mensch, Auto und Bus. Beides ist hier in die helle Palette übersetzt.
-- **Aus V3** kommen die zwei Gletscher Aletsch («der Archivar») und Pizol («der Seismograf») mit ihren Daten, Stimmen und Hintergrundtexten, dazu die Palette «glacier», die Schriften und die Quadrate.
+- **Hauptstory aus V2.** Man scrollt durch die Geschichte eines Gletschers: pro Abschnitt eine Headline und zwei bis drei Sätze. Daneben steht ein Diagramm, das beim Scrollen stehen bleibt und sich zum Text verändert.
+- **Detailebene aus V4.** Jedes Diagramm hat etwa vier nummerierte Punkte. Ein Klick darauf (oder auf einen unterstrichenen Fakt im Text) öffnet ein Panel von rechts, auf dem Handy als Blatt von unten. Es zeigt den Gletscher in der Ich-Form, Kennzahlen und «Warum?» mit Balken.
+- **Design aus V4.** Palette, Schriften, weisse Panels, Knöpfe, Kopf mit Live-Zähler, DE/EN, «Fragen KI».
 
-Neu ist der Aufbau als **Onepager mit einer Bühne**. Nach dem Zähler bleibt die Ansicht stehen: links der Text, in der Mitte ein Diagramm, rechts die Antwort. Beim Scrollen wechselt nur der Inhalt. Das Diagramm verwandelt sich animiert von Schritt zu Schritt: Aus Quadraten werden Balken, die Balken teilen sich in Winter und Sommer und werden danach zu Punkten auf der Summenkurve.
+V2 und V4 bleiben unverändert in ihren Ordnern.
 
-## Überarbeitung (30.11.2026)
+## Aufbau der Seite
 
-- **Ruhiger Einstieg.** Zuerst sind nur der Zähler und «Nicht wegen dir» zu sehen. Beim Scrollen rückt der Zähler nach oben, die Notiz wird zu einem kleinen Banner; «Mehr dazu» öffnet sie ganz, mit Quelle und Sommerrate (`js/hero.js`).
-- **Eine Wasserfläche.** Es gibt genau eine Fläche mit einer Wellenkante. Nach dem Laden steigt sie in 2.6 s auf die Zahlenmitte und bleibt dort, mit langsamen Wellen. Dieselbe Welle schneidet die Ziffern zu (darüber trocken, darunter blau). Die Fläche hängt an der Zahl und rückt beim Scrollen mit. Unter der Kante liegt ein Verlauf, der nach unten ausläuft. Der Pausenknopf hält nur die Wellen an. Bei «weniger Bewegung» steht das Wasser sofort still im Endzustand.
-- **Zwei Wege.** Schritt 0 zeigt beide Gletscher mit Foto und einer Begrüssung. Ein Klick wählt, wer durch die Geschichte führt. Der Aletsch-Weg ist die bisherige Geschichte. Der Pizol-Weg ist neu und nutzt seine Messreihen: 15 Jahre Massenbilanz, Winter/Sommer, Summe, Schneegrenze, Zunge und Fläche 1961/2022. Der andere Gletscher kommt jeweils als Vergleich vor. Oben links lässt sich der Weg jederzeit wechseln (`js/story.js` `buildRoutes`, `js/stage.js` `setRoute`).
-- **Aufgeräumte Bühne.**
-  - Der Obertitel steht direkt über dem Titel, oben ausgerichtet.
-  - Es gibt keine Trennlinien und keine Gitterlinien mehr, beim Winter/Sommer-Diagramm nur noch zwei Mittel.
-  - Diagramm und Antwort liegen auf einer Fläche. Die Antwort ist eine Sprechblase, die aufs Diagramm zeigt, mit der Zeile «Du hast 2022 gewählt».
-- **Feinschliff (UI-Liste):**
-  - Mehr Abstand unter der Kapitelleiste; Text und Board beginnen auf derselben Oberkante.
-  - Kein Kapitel-Obertitel mehr über den Schritt-Titeln.
-  - Antwort-Box: oben der gewählte Wert als Chip, darunter der Gletscher mit einem Farbmarker. Der Text ist auf vier Zeilen begrenzt («Ganzer Text» klappt auf). «Warum?» ist in HTML gesetzt und gut lesbar. Unten eine ruhige Aktionszeile.
-  - Bildwahl: Die Fotos bewegen sich nicht, sie blenden nur aus. Animiert wird die Seite, auf der man landet (wie Auto-Animate): Textzeilen gestaffelt von unten, das Board gleitet hoch, die Antwort kommt von rechts. Bei «weniger Bewegung» gibt es nur einen kurzen Fade.
-  - Banner «Nicht wegen dir» ohne Punkt.
-- **Fotos:**
-  - `assets/photos/aletsch.jpg`: Meizhi Lang, Unsplash License (aus V3).
-  - `assets/photos/pizol.jpg`: David Büsser, Wikimedia Commons, CC BY-SA 3.0, «Pizol2.JPG», Herbst 2006.
+1. **Zähler.** Der Einstieg aus V4: genau eine Wasserfläche, die einmal aufsteigt und auf Höhe des Zählers sanft wellt. Darunter erscheint der Banner «Nicht wegen dir.», ohne Punkt.
+2. **Vier Gletscher.** Vier gleich grosse Bilder im weissen Panel, je mit Name und Charakter-Zeile:
+   - Aletsch, der Archivar
+   - Silvretta, der Wetterfrosch
+   - Clariden, der Zähe
+   - Pizol, der Seismograf
 
-## Umgesetzte Punkte aus der ersten Besprechung
+   Ein Klick zoomt in etwa einer Sekunde ins Bild, die anderen Bilder blenden aus, danach blendet die Seite in die Story über. Bei «weniger Bewegung» gibt es nur einen kurzen Fade.
+3. **Story.** Oben steht eine Leiste, über die man jederzeit den Gletscher wechseln kann. Daneben zeigen die Kapitel den Fortschritt. Über den Headlines steht keine Kapitelzeile. Die Kapitel:
 
-| Punkt | Umsetzung |
+   | Kapitel | Inhalt |
+   |---|---|
+   | Vier Gletscher | Flächen im Massstab |
+   | Ein Quadrat pro Jahr | Raster |
+   | Wie viel | Balken mit Rekord-Treppe |
+   | Das Warum | Winter/Sommer |
+   | Alles zusammen | Summenkurve |
+   | Kein Oben mehr | Schneegrenze vor dem Höhenbereich |
+   | Die Zunge | Länge |
+   | Gleiche Sommer | Vergleich mit einem zweiten Gletscher |
+   | Was bleibt | Aletsch: Modell-Szenarien; die anderen: gemessene Fläche |
+
+4. **Detail-Panel.** Es zeigt das gewählte Jahr als eigenes Label, die Überschrift und den Gletscher mit einem Farbmarker. Darunter stehen Text, Kennzahlen, «Warum?» und die Links:
+   - «Hintergrund lesen» (nur wo es einen Text aus V3 gibt)
+   - «Mehr fragen» (KI)
+   - «Wie lese ich dieses Diagramm?»
+
+   Im Panel blättert man mit den Pfeilen (auch ← →) durch die Punkte des Diagramms. Man schliesst es mit X, ESC oder einem Klick daneben. Danach steht man an derselben Scrollposition, und der Fokus ist wieder auf dem Punkt. Solange das Panel offen ist, scrollt die Story nicht.
+
+## Deep Links
+
+- `?g=aletsch` öffnet die Story des Aletsch.
+- `?g=aletsch&punkt=bars-2022` öffnet zusätzlich das Panel zu diesem Punkt.
+
+`punkt` ist `<ansicht>-<id>`. Erlaubt ist auch nur die ID, z. B. `punkt=2022`: Dann gilt der erste Punkt mit dieser ID in der Reihenfolge der Kapitel. Mit `&lang=en` startet die Seite auf Englisch.
+
+Die Ansichten heissen `areas`, `grid`, `bars`, `split`, `cum`, `snow`, `length`, `compare` und `future`.
+
+## Daten
+
+`scripts/analyse.py` liest die GLAMOS-CSVs aus `../V2/data/GLAMOS`, rechnet alle Kennwerte und wählt die Hotspots nach festen Regeln:
+
+| Diagramm | Hotspots |
 |---|---|
-| Punkt wählen, der Gletscher antwortet | Jeder Wert in jedem Diagramm ist anklickbar (auch mit den Pfeiltasten und Enter). Der Gletscher antwortet sofort aus seinen Messdaten (`js/answers.js`, ohne KI). Die Antwort erscheint getippt in der Spalte rechts, auf dem Handy als Blatt von unten. |
-| Das Warum zeigen | Zu jedem Jahr gibt es «Warum?» als Wasserfall: Durchschnittsjahr, dann die Abweichung im Winter, dann die Abweichung im Sommer, das ergibt genau das gemessene Jahr. Daraus folgt ein Satz wie «Vor allem fehlte Schnee». Auffällige Jahre (mehr als 1.8 Standardabweichungen) haben im Balkendiagramm einen Punkt. Die Schritte zu 1921, 2022 und 2009 öffnen das Warum automatisch. |
-| Visuell zentral, ganzer Onepager | Es gibt eine Bühne mit dem Diagramm in der Mitte und eine Kapitelleiste mit Fortschritt. Mit «Zurück» und «Weiter» oder durch Scrollen kommt man zum nächsten Schritt. |
-| Der Zähler läuft nicht wegen dir | Im Hero steht der Kasten «Nicht wegen dir. … Er misst Zeit, nicht Schuld.». Der Mini-Zähler heisst «Während du liest» statt «Seit du hier bist», mit dem Zusatz «läuft auch ohne dich». Der Chat-Prompt sagt dasselbe. |
-| Fragen zu Diagrammen mit KI | Jedes Diagramm hat «?» bzw. «Wie lese ich dieses Diagramm?». Dort gibt es eine Lesehilfe und Fragen mit einer Kurzantwort, die sofort ohne KI erscheint. «Das Team fragen» schickt die Frage an drei Stimmen: den neuen **Erklärer** (erklärt Diagramme und Methoden) sowie Aletsch und Pizol. Die drei antworten nebeneinander. Der Server weiss dabei, welches Diagramm man gerade sieht. |
-| Mehr Interaktion mit der Geschichte | Es gibt eine Aufgabe («Finde das letzte hohle Quadrat»). Bei «Zeichne weiter» zeichnet man die Summenkurve ab 1980 selbst, danach wird aufgelöst und der Aletsch kommentiert die Schätzung. Die Schneegrenze lässt sich Jahr für Jahr abspielen, mit Regler. Den Pizol kann man vergrössern, und die Szenarien sind wählbar. |
-| Diagramme verständlicher und animiert | Statt nur Farbklassen gibt es Achsen in Meter Wasser («−1 m heisst …»), direkte Beschriftungen an den wichtigen Jahren und Mittelwertlinien. Die Schneegrenze wird an einem Bergprofil gezeigt. Alle Übergänge sind animiert; bei «weniger Bewegung» im System stehen sie still. |
+| Raster | Messbeginn, bestes Jahr, letztes Plus (oder letztes Messjahr), grösster Verlust |
+| Balken | die letzten Rekorde, der Hitzesommer 2003, sonst die grössten Verluste |
+| Winter/Sommer | wenigster Schnee, mildester Sommer, meister Schnee, meiste Schmelze |
+| Summe | Ende der besten Zwölfjahresphase («Pause»), Hälfte des Verlusts, grösster Schritt, Stand heute |
+| Schneegrenze | tiefste, zweithöchste, höchste; Jahr über dem höchsten Punkt (oder Vergleich mit dem Pizol) |
+| Länge | erste Messung, grösster Rückzug, Vorstoss, letzte Messung |
+| Gleiche Sommer | Jahr, in dem der Gletscher viel besser bzw. viel schlechter wegkam; letztes Plus; gemeinsamer Rekord |
+| Was bleibt | erste Vermessung, um 2000, schnellster Schwund, letzte Vermessung (Aletsch: vier Szenarien) |
+
+Kommt ein Jahr in einem Diagramm doppelt vor, rückt der nächste Kandidat nach.
+
+```
+npm run data      # = python3 scripts/analyse.py, schreibt data/*.json
+```
+
+Die Texte rechnen ihre Zahlen zur Laufzeit aus diesen Dateien (`js/story.js`, `js/answers.js`). Fremde Zahlen stehen mit Quelle in `js/config.js` und `data/extern.json`. Das sind die Hochrechnung des Zählers und die Szenarien des Aletsch (Jouvet & Huss 2019); deren Werte stehen strukturiert unter `aletsch_szenarien.werte`.
+
+**Lücken.** Beim Claridenfirn fehlen 1994 und 1995. Im Raster erscheinen sie als gestrichelte Quadrate, in der Summenkurve als gestrichelter Abschnitt. Die Summe zählt nur gemessene Jahre, und das steht an jeder Stelle dabei. Seine Zunge wurde nur von 1893 bis 1942 gemessen.
+
+**Charakter-Zeilen aus den Daten.**
+- **Clariden, der Zähe:** 50 Plusjahre, mehr als jeder andere der vier, das letzte 2013. Bis 1990 lag er über seinem Stand von 1914.
+- **Silvretta, der Wetterfrosch:** die grösste Spanne zwischen bestem und schlimmstem Jahr und der grösste Einjahresverlust aller vier (2022).
+
+## Farben
+
+| Gletscher | Farbe |
+|---|---|
+| Aletsch | #1A47AA |
+| Silvretta | #008A70 |
+| Clariden | #E04BA6 |
+| Pizol | #ED5217 |
+
+Jeder Gletscher hat dazu eine Rampe in sechs Stufen. Der dataviz-Validator ist für alle Paare auf #F4F6F9 und #FFFFFF bestanden.
+
+## Fotos
+
+- Aletsch: Meizhi Lang, Unsplash License (aus V3).
+- Silvretta: 32-Fuß-Freak, Wikimedia Commons, CC BY-SA 4.0, «Silvrettagletscher.jpg», Juli 2020.
+- Clariden: Capricorn4049, Wikimedia Commons, CC BY-SA 4.0, «Claridenfirn as seen from Gemsfairenstock.jpg», September 2018.
+- Pizol: David Büsser, Wikimedia Commons, CC BY-SA 3.0, «Pizol2.JPG», Herbst 2006.
 
 ## Starten
 
 ```
-cd V4
+cd V5
 npm install
 cp .env.example .env      # API-Schlüssel eintragen (nur für den Chat nötig)
 npm start                 # http://localhost:8000
 ```
 
-Ohne Schlüssel läuft alles ausser dem KI-Gespräch: Zähler, Diagramme, Antworten beim Klick, Warum, Lesehilfe und Kurzantworten. Das Gespräch zeigt dann einen Hinweis.
+Ohne Schlüssel läuft alles ausser dem KI-Gespräch.
 
-## Aufbau
-
-```
-index.html            Hero (Zähler, Würfel, «Nicht wegen dir»), Bühne, Abspann, Dialoge
-css/tokens.css        Palette glacier (V3), Wasser- und Eistöne (V2 hell), Schriften
-css/style.css         Layout: Bühne mit drei Spalten / zwei Spalten / Handy
-js/main.js            verbindet alles: Antworten, Quiz, Zeichnen, Hintergrund, Tabelle
-js/ticker.js          Zähler (Zahl trocken und nass übereinander; die Wasserlinie setzt hero.js)
-js/hero.js            Einstieg: die eine Wasserfläche, Zähler rückt nach oben, Notiz → Banner
-js/cube.js            Eiswürfel im Massstab (aus V2)
-js/story.js           Schritt 0 und die zwei Wege (Aletsch 15, Pizol 10 Schritte), Lesehilfe und Fragen pro Diagramm
-js/chart.js           das zentrale Diagramm mit allen Ansichten und Übergängen
-js/answers.js         «Der Gletscher antwortet» und «Warum?» aus den Messdaten
-js/panel.js           Antwortspalte: Leerlauf, Antwort, Lesehilfe
-js/stage.js           festgehaltene Bühne, Scroll → Schritt, Kapitelleiste, Wegwahl
-js/chat.js            KI-Gespräch als Seitenleiste (Aletsch, Pizol, Erklärer, alle drei)
-js/tween.js           kleine Animationsmaschine (nur aktiv, solange sich etwas bewegt)
-js/i18n.js, js/en.js  Deutsch / Englisch; js/hintergrund_en.js englische Hintergründe (aus V3)
-api/chat.js           Serverfunktion (aus V3): Stimme, Datenpunkt, Diagramm, Team-Modus
-api/prompt.js         System Prompt, Datenpunkte und Diagramm-Beschreibungen (serverseitig)
-prompts/              basis.md (drei Stimmen), persona_aletsch/pizol/erklaerer.md, sprache_en.md
-data/                 Kopie der V3-Daten (aus den GLAMOS CSVs gerechnet)
-```
-
-## Daten
-
-Die Dateien in `data/` sind eine Kopie aus V3. Neu rechnen:
+## Dateien
 
 ```
-npm run data              # führt V3 scripts/analyse.py aus und kopiert die JSON-Dateien hierher
+index.html            Zähler, vier Gletscher, Story (Leiste, Abschnitte, Diagramm), Panel, Dialoge
+css/tokens.css        Palette (V4 + Silvretta, Clariden), Schriften (Basis: Montserrat), Abstände
+css/style.css         V4-Teile (Grundlagen, Kopf, Zähler, Chat, Blätter) + V5 (Bildwahl, Scrollytelling, Hotspots, Panel)
+js/main.js            verbindet alles: Bildwahl mit Zoom, Deep Links, Panel, Chat, Tabelle
+js/scrolly.js         Abschnitte, aktiver Abschnitt beim Scrollen, Kapitel-Leiste, Gletscherwechsel
+js/story.js           Kapitel und Abschnitte pro Gletscher (Texte DE/EN, Zahlen aus den Daten)
+js/chart.js           das Diagramm mit allen Ansichten und den Hotspot-Knöpfen
+js/answers.js         Inhalt des Panels pro Hotspot-Art; Lesehilfe pro Diagramm
+js/detail.js          das Panel: öffnen, blättern, schliessen, Scroll-Sperre, Fokus
+js/data.js            Daten laden, Farben, Namen, Charakter-Zeilen
+js/hero.js, ticker.js, cube.js, tween.js, i18n.js, util.js, config.js   aus V4
+js/chat.js            KI-Gespräch: vier Gletscher, Erklärer, Team (Gletscher, Vergleich, Erklärer)
+api/                  Server für den Chat; Diagramm-Beschreibungen werden aus den Daten gebaut
+prompts/              basis.md (fünf Stimmen), persona_*.md (neu: silvretta, clariden)
+scripts/analyse.py    GLAMOS → data/*.json, Hotspots nach festen Regeln
 ```
-
-Zahlen im Text der Schritte, die sich aus den Daten ableiten lassen (z. B. «Hälfte des Verlusts erreicht 1999», «11 von 15 Jahren»), werden in `js/story.js` aus den Daten gebaut. Ein paar Ereignistexte (1921, 2022, 2009) nennen Werte direkt; sie stimmen mit GLAMOS Release 2025 überein. Fremde Zahlen (Zähler, Szenarien) stehen mit Quelle in `js/config.js` bzw. `data/extern.json`.
 
 ## Offen
 
-- Chat mit echtem Schlüssel testen, besonders den Erklärer und den Team-Modus.
+- Chat mit echtem Schlüssel testen (Silvretta, Clariden und Team sind neu).
 - Namen im Abspann.
 - Die Einträge mit Status «prüfen» in `data/extern.json` (aus V3).

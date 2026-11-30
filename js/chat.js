@@ -2,33 +2,36 @@
 // gestreamt von /api/chat; der Server hält den API-Schlüssel und setzt Datenpunkt, Diagramm und
 // Modus in den Prompt.
 //
-// An: Aletsch, Pizol, Erklärer (erklärt Diagramme und Messmethoden) oder das Team (alle drei
-// beantworten dieselbe Frage nebeneinander, jeder aus seiner Sicht).
+// An: einen der vier Gletscher, den Erklärer (erklärt Diagramme und Messmethoden) oder das Team:
+// der gewählte Gletscher, sein Vergleichsgletscher und der Erklärer beantworten dieselbe Frage
+// nebeneinander, jeder aus seiner Sicht.
 // Marker [[zeige aletsch massenbilanz 2015-2025]] in einer Antwort werden zu einem Mini-Chart aus
 // den echten Daten (nicht aus Zahlen des Modells). Logik aus V3 übernommen.
 
 import { L, getLang, onLang } from './i18n.js';
 import { h, svgEl, signed } from './util.js';
-import { lossBin, ramp, nameOf, ROLE } from './data.js';
+import { lossBin, ramp, nameOf, ROLE, COLOR, NAME } from './data.js';
 import { CHAT_ENDPOINT } from './config.js';
 
 const MAX_QUESTIONS = 12; // pro Stimme und Besuch
-const MARKER = /\[\[zeige\s+(aletsch|pizol|beide)\s+(massenbilanz|laenge|flaeche|schneegrenze)\s+(\d{4})\s*[-–]\s*(\d{4})\]\]/g;
-const VOICES = ['aletsch', 'pizol', 'erklaerer'];
+const CHAT_FOCUS = { slug: 'aletsch' };
+const MARKER = /\[\[zeige\s+(aletsch|silvretta|clariden|pizol|beide)\s+(massenbilanz|laenge|flaeche|schneegrenze)\s+(\d{4})\s*[-–]\s*(\d{4})\]\]/g;
+const VOICES = ['aletsch', 'silvretta', 'clariden', 'pizol', 'erklaerer'];
 const SERIES_LABEL = {
   massenbilanz: ['Massenbilanz', 'mass balance'], laenge: ['Länge', 'length'],
   schneegrenze: ['Schneegrenze', 'snow line'], flaeche: ['Fläche', 'area'],
 };
 const CHART_LABEL = {
-  intro: ['Fläche im Massstab', 'area to scale'], grid: ['Quadrat pro Jahr', 'one square per year'], bars: ['Balken pro Jahr', 'bars per year'],
-  split: ['Winter und Sommer', 'winter and summer'], cum: ['Verlust seit 1915', 'loss since 1915'], pairs: ['Aletsch und Pizol 2007 bis 2021', 'Aletsch and Pizol 2007 to 2021'],
-  snow: ['Schneegrenze', 'snow line'], length: ['Länge der Zunge', 'tongue length'], scenario: ['Szenarien bis 2100', 'scenarios to 2100'],
-  'grid-pizol': ['Pizol, Quadrat pro Jahr', 'Pizol, one square per year'], 'split-pizol': ['Pizol, Winter und Sommer', 'Pizol, winter and summer'],
-  'cum-pizol': ['Pizol, Verlust seit 2007', 'Pizol, loss since 2007'], 'scenario-pizol': ['Pizol, Fläche 1961 und 2022', 'Pizol, area 1961 and 2022'],
+  areas: ['Vier Flächen im Massstab', 'four areas to scale'], grid: ['Quadrat pro Jahr', 'one square per year'], bars: ['Balken pro Jahr', 'bars per year'],
+  split: ['Winter und Sommer', 'winter and summer'], cum: ['Summe seit Messbeginn', 'total since the first year'], snow: ['Schneegrenze', 'snow line'],
+  length: ['Länge der Zunge', 'tongue length'], compare: ['Gleiche Sommer', 'same summers'], future: ['Was bleibt', 'what remains'],
 };
+const chartLabel = (id) => { const [v, s] = id.split('-'); const l = CHART_LABEL[v]; return l ? [`${l[0]} (${NAME[s] || ''})`, `${l[1]} (${NAME[s] || ''})`] : [id, id]; };
 
 const EXAMPLES = {
   aletsch: [['Was war dein schlimmstes Jahr?', 'What was your worst year?'], ['Bekommst du weniger Schnee als früher?', 'Do you get less snow than you used to?'], ['Warum bist du 1948 trotz Rekordplus kürzer geworden?', 'Why did you get shorter in 1948 despite your record gain?']],
+  silvretta: [['Warum schwankst du so stark?', 'Why do you swing so much?'], ['Was war 1947 los?', 'What happened in 1947?'], ['Wie oft lag deine Schneegrenze über dem Gipfel?', 'How often was your snow line above the top?']],
+  clariden: [['Warum hattest du mehr Plusjahre als die anderen?', 'Why did you have more gain years than the others?'], ['Warum fehlen 1994 und 1995?', 'Why are 1994 and 1995 missing?'], ['Warum wird deine Zunge nicht mehr gemessen?', 'Why is your tongue no longer measured?']],
   pizol: [['Wie ist es, kein Nährgebiet zu haben?', 'What is it like to have no accumulation area?'], ['Warum bist du in den 1960ern gewachsen?', 'Why did you grow in the 1960s?'], ['Warum wirst du nicht mehr gemessen?', 'Why are you no longer measured?']],
   erklaerer: [['Was heisst Massenbilanz?', 'What does mass balance mean?'], ['Wie wird ein Gletscher gemessen?', 'How is a glacier measured?'], ['Warum zählt ein Gletscherjahr von Oktober bis September?', 'Why does a glacier year run from October to September?']],
   team: [['Was war 2022 los?', 'What happened in 2022?'], ['Was könnt ihr voneinander lernen?', 'What can you learn from each other?'], ['Was wisst ihr über die Zukunft?', 'What do you know about the future?']],
@@ -44,12 +47,26 @@ export function initChat(data) {
   const ctxEl = dlg.querySelector('[data-chat-ctx]');
   const toGroup = dlg.querySelector('[data-chat-to]');
   const exEl = dlg.querySelector('[data-chat-examples]');
-  const history = { aletsch: [], pizol: [], erklaerer: [] };
+  const history = Object.fromEntries(VOICES.map((v) => [v, []]));
+  let focus = 'aletsch'; // Gletscher der Story: Team = er, sein Vergleich und der Erklärer
+  const PARTNER = { aletsch: 'silvretta', silvretta: 'aletsch', clariden: 'silvretta', pizol: 'aletsch' };
+  const teamOf = () => [focus, PARTNER[focus], 'erklaerer'];
   let to = 'team';
   let ctx = { point: null, chart: null };
   let busy = false;
 
   // ---------- Empfänger
+  function setFocus(slug) {
+    focus = slug;
+    CHAT_FOCUS.slug = slug;
+    const tb = toGroup.querySelector('[data-to="team"]');
+    if (tb) tb.title = teamOf().map(nameOf).join(', ');
+    renderTeamNote();
+  }
+  function renderTeamNote() {
+    const n = dlg.querySelector('[data-chat-team]');
+    if (n) n.textContent = L(`Team: ${teamOf().map(nameOf).join(', ')}`, `Team: ${teamOf().map(nameOf).join(', ')}`);
+  }
   function setTo(next) {
     to = next;
     for (const b of toGroup.querySelectorAll('[data-to]')) b.setAttribute('aria-checked', String(b.dataset.to === to));
@@ -69,7 +86,7 @@ export function initChat(data) {
   function renderCtx() {
     const parts = [];
     if (ctx.point) parts.push(L(`Datenpunkt: ${nameOf(ctx.point.glacier)}, ${SERIES_LABEL[ctx.point.series][0]} ${ctx.point.year}`, `Data point: ${nameOf(ctx.point.glacier)}, ${SERIES_LABEL[ctx.point.series][1]} ${ctx.point.year}`));
-    if (ctx.chart) parts.push(L(`Diagramm: ${CHART_LABEL[ctx.chart][0]}`, `Chart: ${CHART_LABEL[ctx.chart][1]}`));
+    if (ctx.chart) parts.push(L(`Diagramm: ${chartLabel(ctx.chart)[0]}`, `Chart: ${chartLabel(ctx.chart)[1]}`));
     ctxEl.hidden = !parts.length;
     ctxEl.replaceChildren(h('span', {}, parts.join('. ')));
     if (parts.length) {
@@ -88,7 +105,8 @@ export function initChat(data) {
   }
 
   /** Von aussen: Gespräch öffnen, optional mit Frage, Empfänger und Kontext */
-  function open({ q = '', to: target = null, point = null, chart = null, send = false } = {}) {
+  function open({ q = '', to: target = null, point = null, chart = null, send = false, glacier = null } = {}) {
+    if (glacier) setFocus(glacier);
     if (target) setTo(target === 'both' ? 'team' : target);
     ctx = { point, chart };
     renderCtx();
@@ -113,7 +131,7 @@ export function initChat(data) {
 
   async function ask(q) {
     if (busy) return;
-    const targets = to === 'team' ? VOICES : [to];
+    const targets = to === 'team' ? teamOf() : [to];
     for (const t of targets) {
       if (history[t].filter((m) => m.role === 'user').length >= MAX_QUESTIONS) {
         return showError(L(`Für diesen Besuch sind ${MAX_QUESTIONS} Fragen an ${nameOf(t)} möglich.`, `You can ask ${nameOf(t)} ${MAX_QUESTIONS} questions per visit.`));
@@ -179,6 +197,8 @@ export function initChat(data) {
       const li = h('li', { class: `turn turn--${s}` });
       li.append(h('span', { class: 'who-line' }, `${nameOf(s)} `), h('p', {}, {
         aletsch: L('Frag mich nach einem Jahr, irgendeinem seit 1915. Ich habe es aufgeschrieben.', 'Ask me about a year, any year since 1915. I have written it down.'),
+        silvretta: L('Frag mich nach dem Wetter eines Jahres. Ich habe es gespürt.', 'Ask me about the weather of a year. I felt it.'),
+        clariden: L('Ich bin auch seit 1915 dabei. Und ich gebe nicht so schnell auf.', 'I have been measured since 1915 too. And I don’t give up easily.'),
         pizol: L('Oder frag mich. Aber schnell.', 'Or ask me. But be quick.'),
         erklaerer: L('Und ich erkläre dir die Diagramme und wie gemessen wird.', 'And I explain the charts and how glaciers are measured.'),
       }[s]));
@@ -188,9 +208,10 @@ export function initChat(data) {
   }
   hello();
   renderExamples();
-  onLang(() => { renderExamples(); renderCtx(); if (!history.aletsch.length && !history.pizol.length && !history.erklaerer.length) hello(); });
+  onLang(() => { renderExamples(); renderCtx(); renderTeamNote(); if (VOICES.every((v) => !history[v].length)) hello(); });
+  setFocus('aletsch');
 
-  return open;
+  return { open, setFocus };
 }
 
 /** Text in Absätze, Marker in Mini-Charts. Kein HTML vom Modell. */
@@ -210,8 +231,8 @@ function fill(el, text, data) {
 
 function miniChart(data, who, series, a, b) {
   const from = Math.min(a, b), to = Math.max(a, b);
-  const slugs = who === 'beide' ? ['aletsch', 'pizol'] : [who];
-  const color = { aletsch: 'var(--aletsch)', pizol: 'var(--pizol)' };
+  const slugs = who === 'beide' ? [CHAT_FOCUS.slug, { aletsch: 'silvretta', silvretta: 'aletsch', clariden: 'silvretta', pizol: 'aletsch' }[CHAT_FOCUS.slug]] : [who];
+  const color = COLOR;
   const rows = slugs.map((s) => {
     const g = data[s];
     if (series === 'laenge') {
@@ -242,7 +263,7 @@ function miniChart(data, who, series, a, b) {
   rows.forEach((r, ri) => {
     const y0 = ri * (C + 8);
     const t = svgEl('text', { x: 0, y: y0 + C - 2, class: 'mini-label' }, svg);
-    t.textContent = r.s === 'aletsch' ? 'Aletsch' : 'Pizol';
+    t.textContent = NAME[r.s];
     r.cells.forEach((c, i) => {
       const rect = svgEl('rect', { x: LBL + i * (C + G) + 0.75, y: y0 + 0.75, width: C - 1.5, height: C - 1.5 }, svg);
       rect.style.fill = c.fill || 'transparent';

@@ -1,19 +1,20 @@
-// Einstieg: Sprache, Ticker und Würfel (aus V2), Daten laden, Bühne mit Diagramm und Antworten,
-// Gespräch (KI). Alles, was die Teile miteinander verbindet, steht hier.
+// Gletscherli V5: V2 ist die Hauptstory (reines Scrollen), V4 die Detailebene (Panel von rechts).
+// Hier wird alles verbunden: Zähler und Würfel, Gletscherwahl mit Zoom, Story, Diagramm,
+// Detail-Panel, Deep Links (?g=aletsch&punkt=bars-2022), Gespräch (KI).
 
 import { initLang, L, onLang, getLang } from './i18n.js';
 import { initTicker, onTick, tickerState } from './ticker.js';
 import { createScene } from './cube.js';
-import { loadData } from './data.js';
+import { loadData, SLUGS, NAME, hotspotsFor } from './data.js';
 import { createChart } from './chart.js';
-import { createStage } from './stage.js';
-import { createPanel } from './panel.js';
+import { createScrolly } from './scrolly.js';
+import { createDetail } from './detail.js';
 import { initChat } from './chat.js';
-import { buildRoutes, GUIDE } from './story.js';
 import { initHeroScroll } from './hero.js';
-import * as ANS from './answers.js';
+import { tag } from './answers.js';
+import { CHAPTERS } from './story.js';
 import { TICKER, CAR_M3, SCENARIO_SOURCE } from './config.js';
-import { fmt, signed, h, sourceItems, paragraphs, fmtDate, prefersReducedMotion } from './util.js';
+import { fmt, signed, h, sourceItems, paragraphs, prefersReducedMotion } from './util.js';
 import { HINTERGRUND_EN, BG_TITLES } from './hintergrund_en.js';
 
 initLang();
@@ -60,7 +61,7 @@ function renderSources() {
   el.append(h('li', {}, SCENARIO_SOURCE));
 }
 
-// ---------- Hintergrund-Dialog (zweite Lesetiefe)
+// ---------- Hintergrund-Dialog (Texte aus V3, nur Aletsch und Pizol)
 function initBackground(hintergrund) {
   const dlg = document.querySelector('[data-bg-dialog]');
   const title = dlg.querySelector('[data-bg-title]');
@@ -75,16 +76,15 @@ function initBackground(hintergrund) {
   };
 }
 
-// ---------- Tabelle: alle Werte ohne Diagramm (barrierefreier Weg)
-function initTable(data) {
+// ---------- Tabelle: alle Werte des gewählten Gletschers (barrierefreier Weg zu den Daten)
+function initTable(data, getSlug) {
   const dlg = document.querySelector('[data-table-dialog]');
   const box = dlg.querySelector('[data-table]');
   const table = (head, rows) => {
     const t = h('table');
     const tr = h('tr');
     head.forEach((c) => tr.append(h('th', { scope: 'col' }, c)));
-    t.append(h('thead'));
-    t.tHead.append(tr);
+    t.append(h('thead')); t.tHead.append(tr);
     const tb = h('tbody');
     for (const r of rows) {
       const row = h('tr');
@@ -92,23 +92,18 @@ function initTable(data) {
       tb.append(row);
     }
     t.append(tb);
-    const wrap = h('div', { class: 'table-wrap', tabindex: '0' });
+    const wrap = h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': head.join(', ') });
     wrap.append(t);
     return wrap;
   };
   const render = () => {
+    const g = data[getSlug()];
     box.replaceChildren(
-      h('h3', {}, L('Massenbilanz in mm Wasser', 'Mass balance in mm of water')),
-      table([L('Jahr', 'Year'), L('Aletsch Winter', 'Aletsch winter'), L('Aletsch Sommer', 'Aletsch summer'), L('Aletsch Jahr', 'Aletsch year'), L('Aletsch Summe (m)', 'Aletsch total (m)'), L('Schneegrenze (m)', 'Snow line (m)'), L('Pizol Jahr', 'Pizol year'), L('Pizol Schneegrenze (m)', 'Pizol snow line (m)')],
-        data.aletsch.massbalance.map((a) => {
-          const p = data.pizol.mbByYear.get(a.year);
-          return [a.year, signed(a.winter_mm), signed(a.summer_mm), signed(a.annual_mm), signed(a.cumulative_m_we, 1), fmt(a.ela_m), p ? signed(p.annual_mm) : '', p ? fmt(p.ela_m) : ''];
-        })),
-      ...['aletsch', 'pizol'].flatMap((s) => [
-        h('h3', {}, L(`Länge ${s === 'aletsch' ? 'Aletsch' : 'Pizol'} in m`, `Length ${s === 'aletsch' ? 'Aletsch' : 'Pizol'} in m`)),
-        table([L('von', 'from'), L('bis', 'to'), L('Änderung', 'change'), L('seit Beginn', 'since start')],
-          data[s].length.map((o) => [fmtDate(o.from, o.date_exact), fmtDate(o.to, o.date_exact), signed(o.dL_m, o.dL_m % 1 ? 1 : 0), signed(o.cumulative_m)])),
-      ]),
+      h('h3', {}, L(`${NAME[g.slug]}: Massenbilanz in mm Wasser`, `${NAME[g.slug]}: mass balance in mm of water`)),
+      table([L('Jahr', 'Year'), L('Winter', 'Winter'), L('Sommer', 'Summer'), L('Jahr', 'Year'), L('Summe (m)', 'Total (m)'), L('Schneegrenze (m)', 'Snow line (m)'), L('Nährgebiet (%)', 'Accumulation area (%)')],
+        g.massbalance.map((a) => [a.year, signed(a.winter_mm), signed(a.summer_mm), signed(a.annual_mm), signed(a.cumulative_m_we, 1), fmt(a.ela_m), fmt(a.aar_pct)])),
+      h('h3', {}, L(`${NAME[g.slug]}: Länge der Zunge in m`, `${NAME[g.slug]}: tongue length in m`)),
+      table([L('Jahr', 'Year'), L('Änderung', 'Change'), L('seit Beginn', 'Since the start')], g.length.map((o) => [o.year, signed(o.dL_m, o.dL_m % 1 ? 1 : 0), signed(o.cumulative_m)])),
     );
   };
   document.querySelector('[data-table-open]').addEventListener('click', () => { render(); dlg.showModal(); });
@@ -117,148 +112,168 @@ function initTable(data) {
 }
 
 // =====================================================================================
-// Daten, Bühne, Antworten
+// Daten, Gletscherwahl, Story, Detail
 // =====================================================================================
 try {
   const data = await loadData();
-  const routes = buildRoutes(data);
-  const openChat = initChat(data);
+  const url = new URL(window.location.href);
+  const fromUrl = SLUGS.includes(url.searchParams.get('g')) ? url.searchParams.get('g') : null;
+  let chosen = !!fromUrl;     // hat jemand ausdrücklich gewählt? (erst dann steht ?g= in der URL)
   const openBg = initBackground(data.hintergrund);
-  initTable(data);
+  const chat = initChat(data);
+  const story = document.querySelector('[data-story]');
 
-  const figure = document.querySelector('[data-figure]');
-  const board = document.querySelector('[data-board]');
-  const choose = document.querySelector('[data-choose]');
-  let stage = null;
-  let lastShown = null; // { type: 'pick', p } | { type: 'reveal', guess } – für den Sprachwechsel
-
-  const chart = createChart(figure, data, {
-    onPick: (p) => respond(p),
-    onReveal: (guess) => { lastShown = { type: 'reveal', guess }; panel.answer(revealAnswer(guess), 'cum', L('deine Schätzung', 'your guess')); },
-    onScenario: () => {},
-  });
-
-  /** Diagramm-ID für das Gespräch: Ansichten mit Pizol-Messreihe heissen «grid-pizol» usw. */
-  const chartId = (view = chart.view) => (chart.slug === 'pizol' && ['grid', 'split', 'cum', 'scenario'].includes(view) ? `${view}-pizol` : view);
-
-  const panel = createPanel(document.querySelector('[data-panel]'), {
-    openBg,
-    ask: (a) => openChat({ q: a.q, to: a.to, point: a.point || null, chart: chartId(a.chart || chart.view), send: !!a.q && a.to === 'team' }),
-    reanswer: () => { if (lastShown?.type === 'pick') respond(lastShown.p, false); else if (lastShown?.type === 'reveal') panel.answer(revealAnswer(lastShown.guess), 'cum', L('deine Schätzung', 'your guess')); },
-    route: (slug) => stage?.setRoute(slug),
-  });
-
-  document.querySelector('[data-explain]').addEventListener('click', () => panel.explain(chart.view, chart.slug));
-
-  /** Gewählter Wert für den Chip oben in der Antwort (der Gletscher steht schon in der Zeile darunter) */
-  function refOf(p) {
-    switch (p.kind) {
-      case 'mb': case 'cum': case 'pair': return String(p.year);
-      case 'ela': return L(`Schneegrenze ${p.year}`, `Snow line ${p.year}`);
-      case 'len': return L(`Zunge ${p.year}`, `Tongue ${p.year}`);
-      default: return null;
+  // Steckbrief unter den Bildern
+  const renderMeta = () => {
+    for (const el of document.querySelectorAll('[data-pick-meta]')) {
+      const S = data[el.dataset.pickMeta].summary;
+      el.textContent = L(`${fmt(S.inventory.area_km2, S.inventory.area_km2 < 1 ? 3 : 1)} km², gemessen ${S.first} bis ${S.last}`, `${fmt(S.inventory.area_km2, S.inventory.area_km2 < 1 ? 3 : 1)} km², measured ${S.first} to ${S.last}`);
     }
+  };
+  renderMeta();
+  onLang(renderMeta);
+
+  let scrolly = null;
+  const chart = createChart(document.querySelector('[data-figure]'), data, {
+    tag: (view, hs, slug) => tag(data, slug, view, hs),
+    onHotspot: (view, id, btn) => detail.open(scrolly.slug, view, id, btn),
+  });
+
+  const detail = createDetail(document.querySelector('[data-detail]'), data, {
+    openBg,
+    ask: (a, cur) => chat.open({ q: a.q, to: a.to, point: a.point || null, chart: `${cur.view}-${cur.slug}`, send: !!a.q && a.to === 'team', glacier: cur.slug }),
+    onChange: (cur) => {
+      if (chart.view === cur.view) {
+        chart.setActive(cur.id);
+        if (cur.view === 'future' && cur.slug === 'aletsch') chart.setScenario(cur.id);
+      }
+      writeUrl();
+    },
+    onClose: () => { chart.setActive(null); writeUrl(); },
+    fallbackFocus: (cur) => chart.button(cur?.id),
+  });
+
+  scrolly = createScrolly(story, data, {
+    chart,
+    onFact: (view, id, btn) => detail.open(scrolly.slug, view, id, btn),
+    onSwitch: (s, chapter) => switchGlacier(s, chapter),
+    onGlacier: (s) => chat.setFocus(s),
+  });
+  initTable(data, () => scrolly.slug);
+
+  // ---------- URL: ?g=<gletscher>&punkt=<ansicht>-<id>
+  function writeUrl() {
+    const u = new URL(window.location.href);
+    if (chosen) u.searchParams.set('g', scrolly.slug); else u.searchParams.delete('g');
+    const cur = detail.current;
+    if (cur && detail.isOpen) u.searchParams.set('punkt', `${cur.view}-${cur.id}`); else u.searchParams.delete('punkt');
+    history.replaceState(null, '', u);
+  }
+  /** 'bars-2022' → { view, id }; '2022' → erster Hotspot mit dieser ID in der Reihenfolge der Kapitel */
+  function parsePoint(p, slug) {
+    if (!p) return null;
+    const dash = p.indexOf('-');
+    const view = dash > 0 ? p.slice(0, dash) : null;
+    if (view && CHAPTERS.some((c) => c.view === view)) {
+      const id = p.slice(dash + 1);
+      return hotspotsFor(data, slug, view).some((x) => x.id === id) ? { view, id } : null;
+    }
+    for (const c of CHAPTERS) if (hotspotsFor(data, slug, c.view).some((x) => x.id === p)) return { view: c.view, id: p };
+    return null;
   }
 
-  /** Antwort auf einen gewählten Punkt (Klick im Diagramm, Vorschlag oder Schritt) */
-  function respond(p, checkQuiz = true) {
-    lastShown = { type: 'pick', p };
-    const step = stage?.step;
-    const quiz = step?.quiz;
-    if (checkQuiz && quiz && p.kind === 'mb' && p.slug === quiz.slug) {
-      const plus = quiz.plus && data[quiz.slug].summary.positive_years.includes(p.year);
-      const base = ANS.mbAnswer(data, quiz.slug, p.year);
-      if (p.year === quiz.year) {
-        chart.markTask(p.year, quiz.slug);
-        panel.answer({ ...base, voices: [{ slug: quiz.slug, text: L(...quiz.ok) }], ok: true }, chart.view, refOf(p), chart.slug);
-      } else {
-        panel.answer({ voices: [{ slug: quiz.slug, text: L(...(plus ? quiz.plus : quiz.miss)) }], why: null, bg: null, ask: null, ok: false }, chart.view, refOf(p), chart.slug);
-      }
+  // ---------- Gletscher wechseln (Leiste oben oder Ende): gleiches Kapitel, kurzer Fade
+  function switchGlacier(s, chapter = 0) {
+    chosen = true;
+    if (detail.isOpen) detail.close();
+    const run = () => {
+      const i = scrolly.setGlacier(s, { chapter });
+      if (i === 0) scrolly.scrollToStart(); else scrolly.scrollToStep(i, 'instant');
+      writeUrl();
+    };
+    if (prefersReducedMotion()) { run(); return; }
+    story.classList.add('is-switching');
+    setTimeout(() => {
+      run();
+      requestAnimationFrame(() => story.classList.remove('is-switching'));
+    }, 220);
+  }
+
+  // ---------- Gletscherwahl: Zoom ins Bild (ca. 1 s), die anderen blenden aus, dann Crossfade in die Story.
+  // Bei «weniger Bewegung» nur ein kurzer Fade.
+  const picker = document.querySelector('[data-picker]');
+  let picking = false;
+  function pickGlacier(card) {
+    if (picking) return;
+    picking = true;
+    chosen = true;
+    const s = card.dataset.pick;
+    const enter = () => {
+      scrolly.setGlacier(s);
+      scrolly.scrollToStart();
+      writeUrl();
+    };
+    if (prefersReducedMotion()) {
+      story.classList.add('is-switching');
+      setTimeout(() => {
+        enter();
+        requestAnimationFrame(() => story.classList.remove('is-switching'));
+        picking = false;
+        story.querySelector('.step-title')?.focus?.();
+      }, 160);
       return;
     }
-    panel.answer(answerFor(p), chart.view, refOf(p), chart.slug);
-  }
-
-  function answerFor(p) {
-    switch (p.kind) {
-      case 'mb': return ANS.mbAnswer(data, p.slug, p.year);
-      case 'cum': return ANS.cumAnswer(data, p.year, p.slug);
-      case 'pair': return ANS.pairAnswer(data, p.year);
-      case 'ela': return ANS.elaAnswer(data, p.slug, p.year);
-      case 'len': return ANS.lenAnswer(data, p.slug, p.obs || data[p.slug].lenByYear.get(p.year));
-      case 'intro': {
-        const a = ANS.introAnswer(data, p.slug);
-        // Wer gerade den anderen Weg hört, kann von hier aus wechseln
-        if (stage && stage.route !== p.slug) a.go = { slug: p.slug, label: L(`${p.slug === 'pizol' ? 'Pizol' : 'Aletsch'}: seine Geschichte hören`, `${p.slug === 'pizol' ? 'Pizol' : 'Aletsch'}: hear his story`) };
-        return a;
-      }
-      case 'scenario':
-        if (p.slug === 'pizol') return ANS.areaAnswer(data);
-        return { voices: [{ slug: 'erklaerer', text: L(...GUIDE.scenario) }], why: { kind: 'note', text: L('Das Modell rechnet mit den Schweizer Klimaszenarien CH2018. Es ist eine Rechnung, keine Messung. Für den Pizol gibt es keine solche Rechnung.', 'The model uses the Swiss CH2018 climate scenarios. It is a calculation, not a measurement. There is no such calculation for the Pizol.') }, bg: null, ask: { point: null, q: L('Was heissen diese Szenarien für dich?', 'What do these scenarios mean for you?'), to: 'aletsch' } };
-      default: return null;
-    }
-  }
-
-  /** Reaktion des Aletsch auf die gezeichnete Schätzung */
-  function revealAnswer(guess) {
-    const real = data.aletsch.summary.cumulative_m_we;
-    const base = ANS.cumAnswer(data, 2025);
-    let text;
-    if (guess == null) text = L(`So sieht es aus: ${signed(real, 1)} Meter bis 2025.`, `That is how it looks: ${signed(real, 1)} metres by 2025.`);
-    else if (guess > real + 8) text = L(`Du hast ${signed(guess)} Meter geschätzt. Gemessen sind ${signed(real, 1)}. Du hast mich unterschätzt; das tun die meisten. Die zweite Hälfte ging viel schneller als die erste.`, `You guessed ${signed(guess)} metres. The measurement is ${signed(real, 1)}. You underestimated me; most people do. The second half went much faster than the first.`);
-    else if (guess < real - 8) text = L(`Du hast ${signed(guess)} Meter geschätzt. Gemessen sind ${signed(real, 1)}. Du hast mehr erwartet. Schlimm genug ist es trotzdem.`, `You guessed ${signed(guess)} metres. The measurement is ${signed(real, 1)}. You expected more. It is bad enough as it is.`);
-    else text = L(`Gut geschätzt: ${signed(guess)} statt ${signed(real, 1)} Meter. Die zweite Hälfte meines Verlusts kam in ${data.aletsch.stats.last - data.aletsch.halfYear} Jahren.`, `Good guess: ${signed(guess)} instead of ${signed(real, 1)} metres. The second half of my loss came in ${data.aletsch.stats.last - data.aletsch.halfYear} years.`);
-    return { ...base, voices: [{ slug: 'aletsch', text }], ok: guess != null && Math.abs(guess - real) <= 8 };
-  }
-
-  stage = createStage(document.querySelector('#story'), routes, (i, s) => {
-    // Schritt 0: statt Diagramm und Antwort die zwei Fotos
-    const isChoose = s.view === 'choose';
-    board.classList.toggle('is-choose', isChoose);
-    choose.hidden = !isChoose;
-    if (isChoose) { lastShown = null; panel.close(); return; }
-    const slug = s.params?.slug || stage?.route || 'aletsch';
-    chart.show(s.view, s.params || {});
-    if (s.view === 'cum' && s.params?.mode === 'reveal' && !chart.revealed) chart.reveal();
-    if (s.focus) {
-      chart.highlight(s.focus);
-      lastShown = { type: 'pick', p: s.focus };
-      panel.answer(answerFor(s.focus), s.view, refOf(s.focus), chart.slug);
-    } else {
-      lastShown = null;
-      panel.idle(s, { slug, onChip: (pk) => { chart.highlight(pk); respond(pk); } });
-    }
-  });
-
-  // Bildwahl: Die Fotos bleiben, wie sie sind, und blenden nur ruhig aus. Animiert wird die Seite, auf
-  // der man landet: Text, Diagramm und Antwort kommen gestaffelt an ihren Platz (wie «Auto-Animate»).
-  // Während des Übergangs keine weiteren Klicks. Bei «weniger Bewegung» nur ein kurzer Fade.
-  let choosing = false;
-  const story = document.querySelector('#story');
-  function pickRoute(card) {
-    if (choosing) return;
-    choosing = true;
-    const still = prefersReducedMotion();
-    choose.inert = true;
-    choose.classList.add('is-leaving');
+    const img = card.querySelector('img');
+    const r = img.getBoundingClientRect();
+    const ov = h('div', { class: 'zoom', 'aria-hidden': 'true' });
+    const im = img.cloneNode();
+    im.removeAttribute('loading');
+    ov.append(im);
+    document.body.append(ov);
+    picker.classList.add('is-leaving');
+    card.classList.add('is-chosen');
+    const W = window.innerWidth, Hh = window.innerHeight;
+    const ease = 'cubic-bezier(0.65, 0, 0.35, 1)';
+    ov.animate([
+      { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` },
+      { left: '0px', top: '0px', width: `${W}px`, height: `${Hh}px` },
+    ], { duration: 1000, easing: ease, fill: 'forwards' });
+    im.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }], { duration: 1000, easing: ease, fill: 'forwards' });
     setTimeout(() => {
+      enter();
       story.classList.add('is-arriving');
-      stage.setRoute(card.dataset.chooseRoute);
-      setTimeout(() => {
+      const fade = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'ease', fill: 'forwards' });
+      fade.onfinish = () => {
+        ov.remove();
+        picker.classList.remove('is-leaving');
+        card.classList.remove('is-chosen');
         story.classList.remove('is-arriving');
-        choose.classList.remove('is-leaving');
-        choose.inert = false;
-        choosing = false;
-      }, still ? 260 : 1250);
-    }, still ? 200 : 300);
+        picking = false;
+      };
+    }, 1000);
   }
-  for (const b of choose.querySelectorAll('[data-choose-route]')) b.addEventListener('click', () => pickRoute(b));
+  for (const b of picker.querySelectorAll('[data-pick]')) b.addEventListener('click', () => pickGlacier(b));
 
-  // Knöpfe «… fragen» überall auf der Seite
+  // ---------- Start: Aletsch als Vorgabe (wer ohne Wahl weiterscrollt), oder der Gletscher aus der URL
+  scrolly.setGlacier(fromUrl || 'aletsch');
+  if (fromUrl) {
+    const pt = parsePoint(url.searchParams.get('punkt'), fromUrl);
+    const go = () => {
+      const i = pt ? scrolly.firstStepOf(pt.view) : 0;
+      if (i > 0) scrolly.scrollToStep(i, 'instant'); else scrolly.scrollToStart();
+      if (pt) requestAnimationFrame(() => detail.open(fromUrl, pt.view, pt.id, chart.button(pt.id)));
+      writeUrl();
+    };
+    // Erst wenn Schrift und Layout stehen, stimmt die Scrollposition
+    if (document.readyState === 'complete') requestAnimationFrame(go); else window.addEventListener('load', () => requestAnimationFrame(go), { once: true });
+  }
+
+  // ---------- «Fragen» überall auf der Seite
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-open-chat]');
     if (!b) return;
-    openChat({ to: b.dataset.openChat, chart: b.closest('#story') && !board.classList.contains('is-choose') ? chartId() : null });
+    const inStory = b.closest('#story');
+    chat.open({ to: b.dataset.openChat, chart: inStory && chart.view ? `${chart.view}-${scrolly.slug}` : null, glacier: scrolly.slug });
   });
 } catch (err) {
   console.error(err);

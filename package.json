@@ -1,11 +1,11 @@
 {
-  "name": "gletscherli-v4",
+  "name": "gletscherli-v5",
   "private": true,
   "type": "module",
-  "description": "Gletscherli V4: Zähler und Würfel aus V2, Aletsch und Pizol aus V3, eine Bühne mit animierten Diagrammen, Antworten pro Datenpunkt und Chat",
+  "description": "Gletscherli V5: Scrollytelling aus V2 als Hauptstory, V4 als Detail-Panel, vier Gletscher (Aletsch, Silvretta, Clariden, Pizol)",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
-    "data": "python3 ../V3_Zwei_Gletscher/scripts/analyse.py && cp ../V3_Zwei_Gletscher/data/aletsch.json ../V3_Zwei_Gletscher/data/pizol.json ../V3_Zwei_Gletscher/data/vergleich.json ../V3_Zwei_Gletscher/data/llm_kontext.json ../V3_Zwei_Gletscher/data/extern.json ../V3_Zwei_Gletscher/data/auffaelligkeiten.json data/"
+    "data": "python3 scripts/analyse.py"
   },
   "engines": {
     "node": ">=22"
