@@ -3672,5 +3672,29 @@
   "lengthchange": "GLAMOS (2025). Swiss Glacier Length Change, release 2025, doi:10.18750/lengthchange.2025.r2025",
   "volumechange": "GLAMOS (2024). Swiss Glacier Volume Change, release 2025, doi:10.18750/volumechange.2025.r2025",
   "glacier_list": "GLAMOS (1881-2025). The Swiss Glaciers 1880-2022/23, doi:10.18752/glrep_series"
+ },
+ "v6": {
+  "scale": {
+   "year": 2025,
+   "ice_m3": 5999069,
+   "annual_mm": -2272.0,
+   "area_km2": 2.24437,
+   "worst_year": 2022,
+   "worst_ice_m3": 9383572,
+   "rate_from": 2016,
+   "rate_to": 2025,
+   "rate_m3_s": 0.14881,
+   "ice_density": 850
+  },
+  "prognose": {
+   "cut": 1985,
+   "cut_m": -7.946,
+   "last": 2025,
+   "last_m": -43.235
+  },
+  "hero": {
+   "h_max_m": 3047.0,
+   "h_year": 2025
+  }
  }
 }

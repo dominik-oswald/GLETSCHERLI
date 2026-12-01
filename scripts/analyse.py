@@ -1,13 +1,13 @@
 """
-Gletscherli V5: Daten für vier Gletscher (Aletsch, Silvretta, Clariden, Pizol).
+Gletscherli V6 (Basis V5): Daten für vier Gletscher (Aletsch, Silvretta, Clariden, Pizol).
 
-Liest die Original-CSVs aus V2/data/GLAMOS und schreibt nach V5/data:
+Liest die Original-CSVs aus V2/data/GLAMOS und schreibt nach V6/data:
 
   <slug>.json        Faktenblatt pro Gletscher: Reihen, Eckwerte, Hotspots pro Diagramm
   vergleich.json     Flächen der vier, Paare für das Kapitel «Gleiche Sommer»
   llm_kontext.json   kompakter Kontext für das Gespräch (alle vier + Hintergrund + extern)
 
-Nur Python Standardbibliothek. Aufruf aus dem Ordner V5:
+Nur Python Standardbibliothek. Aufruf aus dem Ordner V6:
 
     python3 scripts/analyse.py
 
@@ -368,6 +368,38 @@ def pair(a_slug, b_slug, A, B):
     }
 
 
+# ---------------------------------------------------------------- V6: Massstab, Prognose, Hero
+
+ICE_DENSITY = 850   # kg/m³ für Wasser → Eis (Huss 2013, The Cryosphere 7, 877–887); Quelle auch in js/config.js
+YEAR_S = 365.25 * 24 * 3600
+
+
+def ice_m3(x):
+    """Eisvolumen eines Messjahrs in m³: Wasserschicht × Fläche ÷ Eisdichte (positiv = Verlust)."""
+    if x["annual_mm"] is None or x["area_km2"] is None:
+        return None
+    return -x["annual_mm"] / 1000 * x["area_km2"] * 1e6 * 1000 / ICE_DENSITY
+
+
+def v6(mb, s):
+    last = mb[-1]
+    recent = [ice_m3(x) for x in mb[-10:] if ice_m3(x) is not None]
+    rate = sum(recent) / len(recent) / YEAR_S
+    worst = min(mb, key=lambda x: x["annual_mm"])
+    # Prognose: die Linie steht bis zum Ende der «Pause» (lange Reihen), sonst bis zur Mitte
+    years = [x["year"] for x in mb]
+    cut = s["pause"]["to"] if s["pause"] and s["last"] - s["pause"]["to"] >= 15 else years[len(years) // 2]
+    cut_x = next(x for x in mb if x["year"] == cut)
+    return {
+        "scale": {"year": last["year"], "ice_m3": round(ice_m3(last)), "annual_mm": last["annual_mm"], "area_km2": last["area_km2"],
+                  "worst_year": worst["year"], "worst_ice_m3": round(ice_m3(worst)),
+                  "rate_from": mb[-10]["year"], "rate_to": last["year"], "rate_m3_s": round(rate, 5),
+                  "ice_density": ICE_DENSITY},
+        "prognose": {"cut": cut, "cut_m": cut_x["cumulative_m_we"], "last": s["last"], "last_m": mb[-1]["cumulative_m_we"]},
+        "hero": {"h_max_m": s["h_range"]["h_max_m"], "h_year": s["h_range"]["year"]},
+    }
+
+
 # ---------------------------------------------------------------- Ausgabe
 
 def main():
@@ -388,6 +420,7 @@ def main():
             "compare": {k: v for k, v in pr.items() if k != "hotspots"},
             "hotspots": hotspots(slug, r["mb"], r["ln"], r["vol"], s, pr),
             "sources": CITATIONS,
+            "v6": v6(r["mb"], s),
         }
         sheets[slug] = sheet
         (OUT / f"{slug}.json").write_text(json.dumps(sheet, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -424,6 +457,7 @@ def main():
             print(f"  {chart:8} " + ", ".join(f"{h['kind']}:{h['id']}" for h in lst))
         print("  records", [(r["year"], r["annual_mm"], r["held_years"]) for r in sh["summary"]["records"]][-4:])
         print("  pause", sh["summary"]["pause"], "half", sh["summary"]["half_year"], "sd", sh["summary"]["sd_annual_mm"], "mean", sh["summary"]["mean"])
+        print("  v6", sh["v6"])
         print("  partner", sh["compare"]["other"], "r", sh["compare"]["correlation"], "lastplus", sh["compare"]["last_plus"])
     print(f"\nllm_kontext.json: {len(json.dumps(ctx, ensure_ascii=False))} Zeichen")
 

@@ -8,7 +8,7 @@
 
 import { EN } from './en.js';
 
-const STORE = 'gletscherli-v5-lang';
+const STORE = 'gletscherli-v6-lang';
 const LANGS = ['de', 'en'];
 
 function initialLang() {
@@ -69,7 +69,7 @@ function setLang(next) {
   applyStatic();
   for (const fn of listeners) fn(lang);
 
-  if (anchor && window.scrollY > 0) {
+  if (anchor && anchor.isConnected && window.scrollY > 0) {
     window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' });
   }
 }

@@ -1,8 +1,8 @@
 {
-  "name": "gletscherli-v5",
+  "name": "gletscherli-v6",
   "private": true,
   "type": "module",
-  "description": "Gletscherli V5: Scrollytelling aus V2 als Hauptstory, V4 als Detail-Panel, vier Gletscher (Aletsch, Silvretta, Clariden, Pizol)",
+  "description": "Gletscherli V6: Berg-Hero nach Tres Mares (vier Gipfel), ein Gletscher pro Story, schlichte Scroll-Diagramme, eigene Prognose, Detail-Panel",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "data": "python3 scripts/analyse.py"
@@ -11,6 +11,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "latest"
+    "@anthropic-ai/sdk": "latest",
+    "three": "^0.171.0"
   }
 }

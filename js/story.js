@@ -1,249 +1,219 @@
-// Die Hauptstory: pro Gletscher eine Folge von Abschnitten. Jeder Abschnitt hat eine Headline,
-// einen kurzen Text (zwei bis drei Sätze) und sagt, was das Diagramm daneben zeigt (view, params).
-// Alle Zahlen kommen aus den Daten (scripts/analyse.py); hier wird nur gerechnet und formuliert.
-//
-// Fakten im Text, die zu einem Hotspot gehören, stehen als [[id|Text]]. Sie werden zu Knöpfen,
-// die dasselbe Detail-Panel öffnen wie der Hotspot im Diagramm.
-//
-// Texte stehen als [Deutsch, Englisch].
+// Story für EINEN Gletscher: Kopf mit Zahlenraster, dann wenige Kapitel. Jedes Kapitel ist eine hohe
+// Section mit stehender Bühne (V2): links Titel und ein, zwei Sätze, rechts das Diagramm, das sich mit
+// dem Scroll selbst aufbaut. Die Schritte wechseln an festen Schwellen (chapter.until).
 
-import { fmt, signed } from './util.js';
-import { NAME, SLUGS } from './data.js';
+import { L } from './i18n.js';
+import { h, splitWords, onScrollProgress, fmt, signed } from './util.js';
+import { FULLNAME, NAME, SLUGS } from './data.js';
+import { GUIDE, tag } from './answers.js';
+import { scaleChapter } from './charts/scale.js';
+import { cumChapter } from './charts/cum.js';
+import { barsChapter } from './charts/bars.js';
+import { lengthChapter, hasLength } from './charts/length.js';
+import { futureChapter } from './charts/future.js';
 
-export const CHAPTERS = [
-  { view: 'areas', name: ['Vier Gletscher', 'Four glaciers'] },
-  { view: 'grid', name: ['Ein Quadrat pro Jahr', 'One square per year'] },
-  { view: 'bars', name: ['Wie viel', 'How much'] },
-  { view: 'split', name: ['Das Warum', 'The why'] },
-  { view: 'cum', name: ['Alles zusammen', 'All added up'] },
-  { view: 'snow', name: ['Kein Oben mehr', 'No top left'] },
-  { view: 'length', name: ['Die Zunge', 'The tongue'] },
-  { view: 'compare', name: ['Gleiche Sommer', 'Same summers'] },
-  { view: 'future', name: ['Was bleibt', 'What remains'] },
-];
+export const VIEWS = ['cum', 'bars', 'length', 'future'];
+const stores = {};   // Prognose pro Gletscher, bleibt beim Sprachwechsel erhalten
 
-const both = (de, en) => [de, en];
+export function buildStory(root, data, slug, hooks) {
+  const G = data[slug];
+  const short = NAME[slug];
+  const store = (stores[slug] ||= {});
+  const ctx = { data, slug, G, short, store, onHotspot: hooks.onHotspot, ariaFor: (view) => (hs) => tag(data, slug, view, hs) };
+  const chapters = [scaleChapter(ctx), cumChapter(ctx), barsChapter(ctx)];
+  if (hasLength(G)) chapters.push(lengthChapter(ctx));
+  chapters.push(futureChapter(ctx));
 
-export function buildStory(data, slug) {
-  const G = data[slug], S = G.summary, nm = NAME[slug], n = S.n;
-  const hs = G.hotspots;
-  const id = (view, kind) => hs[view]?.find((h) => h.kind === kind)?.id;
-  const per = S.periods;
-  const steps = [];
-  const add = (view, title, text, params = {}) => steps.push({ view, params, title, text });
-  const areas = Object.fromEntries(data.vergleich.areas.map((a) => [a.slug, a]));
-  const km2 = (v) => fmt(v, v < 1 ? 3 : 1);
-  const gapDe = S.gaps.length ? ` Nur ${S.gaps.join(' und ')} fehlen.` : '';
-  const gapEn = S.gaps.length ? ` Only ${S.gaps.join(' and ')} are missing.` : '';
+  const offs = [];
+  const parts = [intro(data, G, slug)];
+  const built = chapters.map((c) => {
+    const b = chapterDom(c);
+    parts.push(b.section);
+    return b;
+  });
+  parts.push(outro(slug, hooks));
+  root.replaceChildren(...parts);
 
-  // ---------- 1 Vier Gletscher
-  {
-    const a = areas[slug];
-    const ratioA = areas.aletsch.area_km2 / a.area_km2;
-    const others = SLUGS.filter((s) => s !== 'aletsch').reduce((x, s) => x + areas[s].area_km2, 0);
-    const T = {
-      aletsch: both(
-        `Der Grosse Aletschgletscher bedeckt [[aletsch|${km2(a.area_km2)} km²]], rund ${fmt(a.area_km2 / others)}-mal so viel wie die drei anderen zusammen. Den [[pizol|Pizol]] musst du suchen.`,
-        `The Great Aletsch Glacier covers [[aletsch|${km2(a.area_km2)} km²]], about ${fmt(a.area_km2 / others)} times as much as the other three together. You have to look for the [[pizol|Pizol]].`),
-      silvretta: both(
-        `Der Silvrettagletscher ist mit [[silvretta|${km2(a.area_km2)} km²]] rund ${fmt(ratioA)}-mal kleiner als der [[aletsch|Aletsch]]. Gemessen wird er genauso lange: seit ${S.first}, jedes Jahr.`,
-        `At [[silvretta|${km2(a.area_km2)} km²]] the Silvretta Glacier is about ${fmt(ratioA)} times smaller than the [[aletsch|Aletsch]]. It has been measured just as long: every year since ${S.first}.`),
-      clariden: both(
-        `Der Claridenfirn liegt mit [[clariden|${km2(a.area_km2)} km²]] zwischen dem [[aletsch|Grossen]] und den Kleinen. Auch er wird seit ${S.first} gemessen.${gapDe}`,
-        `At [[clariden|${km2(a.area_km2)} km²]] the Clariden sits between the [[aletsch|big one]] and the small ones. It too has been measured since ${S.first}.${gapEn}`),
-      pizol: both(
-        `Der Pizolgletscher war ${a.area_year} noch [[pizol|${km2(a.area_km2)} km²]] gross, rund ${fmt(Math.round(ratioA / 100) * 100)}-mal kleiner als der [[aletsch|Aletsch]]. Gewogen wurde er nur ${n} Jahre lang, von ${S.first} bis ${S.last}.`,
-        `In ${a.area_year} the Pizol Glacier still covered [[pizol|${km2(a.area_km2)} km²]], about ${fmt(Math.round(ratioA / 100) * 100)} times smaller than the [[aletsch|Aletsch]]. It was only weighed for ${n} years, from ${S.first} to ${S.last}.`),
-    };
-    const titles = {
-      aletsch: both('Der Grösste der vier', 'The largest of the four'),
-      silvretta: both('Klein, aber lange gemessen', 'Small, but measured for a long time'),
-      clariden: both('In der Mitte', 'In the middle'),
-      pizol: both('Den musst du suchen', 'You have to look for this one'),
-    };
-    add('areas', titles[slug], T[slug]);
+  // erst einhängen, dann messen und zeichnen
+  for (const b of built) {
+    b.chapter.mount(b.box, b.api);
+    b.fit();
+    offs.push(onScrollProgress(b.section, (p) => b.progress(p)));
   }
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { threshold: 0.2 });
+  root.querySelectorAll('.intro .reveal, .intro .rise, .outro .reveal').forEach((el) => io.observe(el));
 
-  // ---------- 2 Ein Quadrat pro Jahr
-  const worst = S.worst[0], best = S.best[0], plus = S.positive_years.length, lp = S.last_positive_year;
-  add('grid', both(`${n} Jahre, ${n} Quadrate`, `${n} years, ${n} squares`), both(
-    `Seit ${S.first} wird jedes Jahr gemessen, wie viel Schnee dazukommt und wie viel schmilzt. Je dunkler ein Quadrat, desto mehr Eis ging verloren, am meisten [[${worst.year}|${worst.year}]].${gapDe}`,
-    `Since ${S.first} it has been measured every year: how much snow is added and how much melts. The darker a square, the more ice was lost, most of all in [[${worst.year}|${worst.year}]].${gapEn}`));
-  if (plus) {
-    add('grid', both(`${plus} Jahre mit Zuwachs`, `${plus} years with a gain`), both(
-      `Hohl sind die Jahre, in denen mehr Schnee liegen blieb, als wegschmolz: ${plus} von ${n}. Das beste war [[${best.year}|${best.year}]] mit ${signed(best.annual_mm)} mm.`,
-      `Hollow squares are the years in which more snow stayed than melted: ${plus} of ${n}. The best was [[${best.year}|${best.year}]] at ${signed(best.annual_mm)} mm.`), { emph: 'plus' });
-    add('grid', both(`Seit ${lp + 1} kein Plus mehr`, `No gain since ${lp + 1}`), both(
-      `Das letzte hohle Quadrat ist [[${lp}|${lp}]]. Seither ist jedes Jahr negativ, ${S.negative_streak_years} Jahre in Folge.`,
-      `The last hollow square is [[${lp}|${lp}]]. Every year since has been negative, ${S.negative_streak_years} in a row.`), { emph: 'streak' });
-  } else {
-    add('grid', both('Kein einziges Plus', 'Not a single gain'), both(
-      `Kein Quadrat ist hohl. Selbst das beste Jahr, [[${best.year}|${best.year}]], endete mit ${signed(best.annual_mm)} mm. Nach [[${S.last}|${S.last}]] wurde der ${nm} nicht mehr gewogen.`,
-      `Not one square is hollow. Even the best year, [[${best.year}|${best.year}]], ended at ${signed(best.annual_mm)} mm. After [[${S.last}|${S.last}]] the ${nm} was no longer weighed.`), { emph: 'streak' });
-  }
+  let rt = 0;
+  const onResize = () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => built.forEach((b) => { b.chapter.resize?.(); b.fit(); }), 120);
+  };
+  window.addEventListener('resize', onResize);
 
-  // ---------- 3 Wie viel
-  add('bars', both('Aus Quadraten werden Balken', 'Squares become bars'), both(
-    'Jetzt zeigt die Länge, wie viel. Nach unten: Verlust, nach oben: Zuwachs. −1 m heisst: Über die ganze Fläche fehlt danach eine Wasserschicht von einem Meter.',
-    'Now the length shows how much. Down: a loss, up: a gain. −1 m means a layer of water one metre deep is missing across the whole surface.'));
-  const recs = S.records;
-  if (recs.length >= 2) {
-    const prior = recs.slice(0, -1).sort((a, b) => b.held_years - a.held_years)[0];
-    const next = recs.find((r) => r.year === prior.held_until);
-    const cur = recs[recs.length - 1];
-    const tail = cur.year !== next.year
-      ? [` [[${cur.year}|${cur.year}]] waren es nochmals ${fmt(100 * (cur.annual_mm / next.annual_mm - 1))} Prozent mehr.`, ` In [[${cur.year}|${cur.year}]] it was another ${fmt(100 * (cur.annual_mm / next.annual_mm - 1))} per cent more.`]
-      : ['', ''];
-    add('bars', both(`Ein Rekord hält ${prior.held_years} Jahre`, `A record that stood for ${prior.held_years} years`), both(
-      `[[${prior.year}|${prior.year}]] verlor der ${nm} ${fmt(Math.abs(prior.annual_mm))} mm. Erst [[${next.year}|${next.year}]] war es mehr: ${fmt(Math.abs(next.annual_mm))} mm.${tail[0]}`,
-      `In [[${prior.year}|${prior.year}]] the ${nm} lost ${fmt(Math.abs(prior.annual_mm))} mm. Only in [[${next.year}|${next.year}]] was it more: ${fmt(Math.abs(next.annual_mm))} mm.${tail[1]}`), { emph: 'records' });
-  } else {
-    const w = S.worst;
-    add('bars', both('Das schlimmste Jahr', 'The worst year'), both(
-      `[[${w[0].year}|${w[0].year}]] verlor der ${nm} ${fmt(Math.abs(w[0].annual_mm))} mm, mehr als in jedem anderen seiner ${n} Jahre. Dahinter folgen [[${w[1].year}|${w[1].year}]] und [[${w[2].year}|${w[2].year}]].`,
-      `In [[${w[0].year}|${w[0].year}]] the ${nm} lost ${fmt(Math.abs(w[0].annual_mm))} mm, more than in any other of its ${n} years. Next come [[${w[1].year}|${w[1].year}]] and [[${w[2].year}|${w[2].year}]].`), { emph: 'records' });
-  }
-
-  // ---------- 4 Das Warum
-  add('split', both('Winter gibt, Sommer nimmt', 'Winter gives, summer takes'), both(
-    'Jeder Balken teilt sich: oben der Schnee aus dem Winter, unten die Schmelze im Sommer. Der schwarze Strich ist das Jahr, beides zusammen.',
-    'Each bar splits: up is the snow from winter, down is the melt in summer. The black tick is the year, both together.'));
-  if (per.length > 1) {
-    const [e, l] = per;
-    const dW = l.winter_mm - e.winter_mm, more = Math.round((l.summer_mm / e.summer_mm - 1) * 100);
-    const winterDe = dW >= 0 ? `sogar etwas mehr Schnee als ${e.from} bis ${e.to}: ${signed(l.winter_mm)} statt ${signed(e.winter_mm)} mm` : `etwas weniger Schnee als ${e.from} bis ${e.to}: ${signed(l.winter_mm)} statt ${signed(e.winter_mm)} mm`;
-    const winterEn = dW >= 0 ? `even a little more snow than in ${e.from} to ${e.to}: ${signed(l.winter_mm)} instead of ${signed(e.winter_mm)} mm` : `a little less snow than in ${e.from} to ${e.to}: ${signed(l.winter_mm)} instead of ${signed(e.winter_mm)} mm`;
-    add('split', Math.abs(dW) < Math.abs(l.summer_mm - e.summer_mm) / 3 ? both('Am Winter liegt es nicht', 'It is not the winter') : both('Weniger Schnee, viel mehr Schmelze', 'Less snow, much more melt'), both(
-      `Heute fällt im Mittel ${winterDe}. Die Schmelze im Sommer aber ist um ${more} Prozent gewachsen.`,
-      `Today there is on average ${winterEn}. But summer melt has grown by ${more} per cent.`));
-  } else {
-    const p = per[0];
-    add('split', both('Viel Schnee, noch mehr Schmelze', 'Lots of snow, even more melt'), both(
-      `Im Mittel brachte der Winter ${signed(p.winter_mm)} mm Schnee, der Sommer nahm ${fmt(Math.abs(p.summer_mm))} mm. Das reichte in keinem Jahr.`,
-      `On average winter brought ${signed(p.winter_mm)} mm of snow, summer took ${fmt(Math.abs(p.summer_mm))} mm. It was not enough in any year.`));
-  }
-  const dry = S.driest_winter, hot = S.record_summer;
-  add('split', both('Zu wenig Schnee, zu viel Sommer', 'Too little snow, too much summer'), both(
-    `[[${dry.year}|${dry.year}]] fehlte der Schnee: nur ${fmt(dry.winter_mm)} mm. [[${hot.year}|${hot.year}]] nahm der Sommer ${fmt(Math.abs(hot.summer_mm))} mm, so viel wie nie.`,
-    `In [[${dry.year}|${dry.year}]] the snow was missing: only ${fmt(dry.winter_mm)} mm. In [[${hot.year}|${hot.year}]] summer took ${fmt(Math.abs(hot.summer_mm))} mm, more than ever.`), { focus: [dry.year, hot.year] });
-
-  // ---------- 5 Alles zusammen
-  const iceM = Math.abs(S.cumulative_m_we) / 0.9;
-  add('cum', both('Die Linie zählt alles zusammen', 'The line adds it all up'), both(
-    `Jedes Jahr kommt dazu, was der ${nm} gewonnen oder verloren hat. So wird aus vielen kleinen Schritten ein Weg.${S.gaps.length ? ` ${S.gaps.join(' und ')} fehlen; die Linie ist dort gestrichelt.` : ''}`,
-    `Every year adds what the ${nm} gained or lost. Many small steps become a path.${S.gaps.length ? ` ${S.gaps.join(' and ')} are missing; the line is dashed there.` : ''}`));
-  if (S.pause) {
-    const pz = S.pause;
-    const extraDe = pz.cum_end_m > 0 ? ` Damit lag er ${fmt(pz.cum_end_m, 1)} m über dem Stand von ${S.first - 1}.` : ' Danach fiel sie steiler als je zuvor.';
-    const extraEn = pz.cum_end_m > 0 ? ` That put it ${fmt(pz.cum_end_m, 1)} m above its level of ${S.first - 1}.` : ' After that it fell more steeply than ever.';
-    add('cum', both('Eine Pause, dann der Absturz', 'A pause, then the fall'), both(
-      `Von ${pz.from} bis [[${pz.to}|${pz.to}]] stieg die Linie sogar: ${signed(pz.sum_mm / 1000, 1)} m in zwölf Jahren.${extraDe}`,
-      `From ${pz.from} to [[${pz.to}|${pz.to}]] the line actually rose: ${signed(pz.sum_mm / 1000, 1)} m in twelve years.${extraEn}`), { emph: 'pause' });
-  } else {
-    const A = data.aletsch, base = A.mbByYear.get(S.first - 1).cumulative_m_we, av = A.mbByYear.get(S.last).cumulative_m_we - base;
-    add('cum', both('Pro Quadratmeter fast gleich', 'Almost the same per square metre'), both(
-      `In denselben Jahren verlor der Aletsch ${fmt(Math.abs(av), 1)} m Wasser, der ${nm} ${fmt(Math.abs(S.cumulative_m_we), 1)} m. Gleich viel pro Quadratmeter heisst aber nicht gleich viel Gletscher.`,
-      `Over the same years the Aletsch lost ${fmt(Math.abs(av), 1)} m of water, the ${nm} ${fmt(Math.abs(S.cumulative_m_we), 1)} m. But the same per square metre does not mean the same amount of glacier.`));
-  }
-  const half = S.half_year;
-  add('cum', both(`${fmt(Math.abs(S.cumulative_m_we), Math.abs(S.cumulative_m_we) < 10 ? 1 : 0)} Meter`, `${fmt(Math.abs(S.cumulative_m_we), Math.abs(S.cumulative_m_we) < 10 ? 1 : 0)} metres`), both(
-    `Seit ${S.first} sind es [[${S.last}|${fmt(Math.abs(S.cumulative_m_we), 1)} m Wasser]], als Eis rund ${fmt(iceM)} m. Die erste Hälfte dauerte bis [[${half}|${half}]], ${half - S.first + 1} Jahre. Die zweite nur ${S.last - half}.`,
-    `Since ${S.first} that makes [[${S.last}|${fmt(Math.abs(S.cumulative_m_we), 1)} m of water]], about ${fmt(iceM)} m as ice. The first half took until [[${half}|${half}]], ${half - S.first + 1} years. The second only ${S.last - half}.`), { emph: 'half' });
-
-  // ---------- 6 Kein Oben mehr
-  if (per.length > 1) {
-    add('snow', both('Die Schneegrenze steigt', 'The snow line rises'), both(
-      `Nur über der Schneegrenze bleibt Schnee bis in den Herbst liegen und wird zu neuem Eis. ${per[0].from} bis ${per[0].to} lag sie im Mittel auf ${fmt(per[0].ela_m)} m, ${per[1].from} bis ${per[1].to} auf ${fmt(per[1].ela_m)} m.`,
-      `Only above the snow line does snow last into autumn and turn into new ice. In ${per[0].from} to ${per[0].to} it was at ${fmt(per[0].ela_m)} m on average, in ${per[1].from} to ${per[1].to} at ${fmt(per[1].ela_m)} m.`));
-  } else {
-    add('snow', both('Die Schneegrenze steigt', 'The snow line rises'), both(
-      `Nur über der Schneegrenze bleibt Schnee bis in den Herbst liegen und wird zu neuem Eis. Beim ${nm} lag sie im Mittel auf ${fmt(S.mean.ela_m)} m, sein höchster Punkt zuletzt auf ${fmt(S.h_range.h_max_m)} m.`,
-      `Only above the snow line does snow last into autumn and turn into new ice. On the ${nm} it was at ${fmt(S.mean.ela_m)} m on average; its highest point was lately at ${fmt(S.h_range.h_max_m)} m.`));
-  }
-  {
-    const hi = S.highest_ela[0], x = G.mbByYear.get(hi.year);
-    const nAbove = S.ela_above_top_years.length;
-    const ab = id('snow', 'abovetop');
-    const cmp = hs.snow.find((h) => h.kind === 'elacmp');
-    let tailDe, tailEn;
-    if (ab) {
-      tailDe = ` In ${nAbove} von ${n} Jahren lag sie sogar über dem höchsten Punkt, zuletzt [[${ab}|${ab}]].`;
-      tailEn = ` In ${nAbove} of ${n} years it was even above the highest point, most recently in [[${ab}|${ab}]].`;
-    } else if (cmp) {
-      const O = data[cmp.other];
-      tailDe = ` Beim [[${cmp.id}|${NAME[cmp.other]}]] lag sie in ${O.summary.ela_above_top_years.length} von ${O.summary.n} Jahren über dem Gipfel.`;
-      tailEn = ` On the [[${cmp.id}|${NAME[cmp.other]}]] it was above the top in ${O.summary.ela_above_top_years.length} of ${O.summary.n} years.`;
-    } else { tailDe = ''; tailEn = ''; }
-    add('snow', x.ela_m > x.h_max_m ? both(`${hi.year}: über dem Gipfel`, `${hi.year}: above the top`) : both(`${hi.year}: nur ${fmt(x.aar_pct)} Prozent Nährgebiet`, `${hi.year}: only ${fmt(x.aar_pct)} per cent accumulation area`), both(
-      `[[${hi.year}|${hi.year}]] stieg die Schneegrenze auf ${fmt(x.ela_m)} m, so hoch wie nie.${tailDe}`,
-      `In [[${hi.year}|${hi.year}]] the snow line rose to ${fmt(x.ela_m)} m, higher than ever.${tailEn}`), { focus: [hi.year, ...(ab ? [Number(ab)] : [])] });
-  }
-
-  // ---------- 7 Die Zunge
-  {
-    const Lg = S.length, y0 = Number(Lg.first_from.slice(0, 4));
-    const cum = Math.abs(Lg.cum_m);
-    const dist = cum >= 1000 ? [`${fmt(cum / 1000, 1)} Kilometer`, `${fmt(cum / 1000, 1)} kilometres`] : [`${fmt(cum)} Meter`, `${fmt(cum)} metres`];
-    const adv = Lg.biggest_advance;
-    let advDe = '', advEn = '';
-    if (adv.dL_m > 0) {
-      advDe = Lg.advances === 1 ? ` Nur einmal stiess sie vor: [[${adv.year}|${adv.year}]], um ${fmt(adv.dL_m, adv.dL_m % 1 ? 1 : 0)} m.` : ` ${Lg.advances}-mal stiess sie vor, am weitesten [[${adv.year}|${adv.year}]] um ${fmt(adv.dL_m, adv.dL_m % 1 ? 1 : 0)} m.`;
-      advEn = Lg.advances === 1 ? ` Only once did it advance: [[${adv.year}|${adv.year}]], by ${fmt(adv.dL_m, adv.dL_m % 1 ? 1 : 0)} m.` : ` It advanced ${Lg.advances} times, furthest in [[${adv.year}|${adv.year}]] by ${fmt(adv.dL_m, adv.dL_m % 1 ? 1 : 0)} m.`;
-    }
-    const endDe = Lg.last_year < 2000 ? ` Seit [[${Lg.last_year}|${Lg.last_year}]] wird sie nicht mehr gemessen.` : '';
-    const endEn = Lg.last_year < 2000 ? ` It has not been measured since [[${Lg.last_year}|${Lg.last_year}]].` : '';
-    add('length', both(`${dist[0]} zurück`, `${dist[1]} back`), both(
-      `Seit [[${Lg.first_year}|${y0}]] ist die Zunge des ${nm} ${dist[0]} kürzer geworden.${advDe}${endDe}`,
-      `Since [[${Lg.first_year}|${y0}]] the tongue of the ${nm} has become ${dist[1]} shorter.${advEn}${endEn}`));
-  }
-
-  // ---------- 8 Gleiche Sommer
-  {
-    const C = G.compare, o = NAME[C.other];
-    const more = Math.abs(C.sum_m.a) > Math.abs(C.sum_m.b);
-    const lpH = hs.compare.find((h) => h.kind === 'cmplastplus');
-    const recH = hs.compare.find((h) => h.kind === 'cmprecord');
-    let tDe = '', tEn = '';
-    if (recH) { tDe = ` [[${recH.id}|${recH.year}]] war für beide das schlimmste Jahr.`; tEn = ` [[${recH.id}|${recH.year}]] was the worst year for both.`; }
-    else if (lpH) { tDe = ` Das letzte Plus hatte der ${NAME[lpH.who]} [[${lpH.id}|${lpH.year}]].`; tEn = ` The ${NAME[lpH.who]} had the last gain in [[${lpH.id}|${lpH.year}]].`; }
-    add('compare', both('Gleiche Sommer, anderer Gletscher', 'Same summers, a different glacier'), both(
-      `Von ${C.from} bis ${C.to} wurden der ${nm} und der ${o} gleichzeitig gemessen. Pro Quadratmeter verlor ${more ? `der ${nm}` : `der ${o}`} mehr: ${signed(more ? C.sum_m.a : C.sum_m.b, 1)} gegen ${signed(more ? C.sum_m.b : C.sum_m.a, 1)} m.${tDe}`,
-      `From ${C.from} to ${C.to} the ${nm} and the ${o} were measured at the same time. Per square metre ${more ? `the ${nm}` : `the ${o}`} lost more: ${signed(more ? C.sum_m.a : C.sum_m.b, 1)} against ${signed(more ? C.sum_m.b : C.sum_m.a, 1)} m.${tEn}`));
-  }
-
-  // ---------- 9 Was bleibt
-  if (slug === 'aletsch') {
-    const v = data.scenarios.werte;
-    add('future', both('Was bis 2100 bleibt', 'What remains by 2100'), both(
-      `Das ist keine Messung, sondern eine Modellrechnung. Selbst wenn die [[paris|Pariser Ziele]] eingehalten werden, verliert der Aletsch bis 2100 rund ${v.paris} Prozent seines Eises.`,
-      `This is not a measurement but a model calculation. Even if the [[paris|Paris targets]] are met, the Aletsch loses about ${v.paris} per cent of its ice by 2100.`), { sc: 'paris' });
-    add('future', both('Wie viel bleibt, ist offen', 'How much remains is open'), both(
-      `Mit [[high|sehr hohen Emissionen]] blieben nur kleine Reste in den höchsten Lagen. Und selbst mit dem [[now|Klima von 2008 bis 2018]] ginge die Hälfte verloren.`,
-      `With [[high|very high emissions]] only small remnants would be left at the highest points. And even with the [[now|climate of 2008 to 2018]] half would be lost.`), { sc: 'high' });
-  } else {
-    const pts = G.area_points, p0 = pts[0], p1 = pts[pts.length - 1];
-    const pct = Math.round(100 * (1 - p1.area_km2 / p0.area_km2));
-    add('future', both('Was bleibt', 'What remains'), both(
-      `Gemessen, nicht gerechnet: [[${p0.year}|${p0.year}]] war der ${nm} ${km2(p0.area_km2)} km² gross, [[${p1.year}|${p1.year}]] noch ${km2(p1.area_km2)} km². Das sind ${pct} Prozent weniger, und im Mittel ist er ${fmt(Math.abs(p1.dh_mean_m), 1)} m dünner geworden.`,
-      `Measured, not modelled: in [[${p0.year}|${p0.year}]] the ${nm} covered ${km2(p0.area_km2)} km², in [[${p1.year}|${p1.year}]] only ${km2(p1.area_km2)} km². That is ${pct} per cent less, and on average it has become ${fmt(Math.abs(p1.dh_mean_m), 1)} m thinner.`));
-  }
-
-  // Kapitelindex pro Abschnitt
-  for (const s of steps) s.chapter = CHAPTERS.findIndex((c) => c.view === s.view);
-  return steps;
+  return {
+    slug,
+    button: (view, id) => built.find((b) => b.chapter.view === view)?.chapter.button?.(id),
+    setActive(view, id) { for (const b of built) b.chapter.setActive?.(b.chapter.view === view ? id : null); },
+    has: (view) => built.some((b) => b.chapter.view === view),
+    /** Scrollposition, an der das Kapitel bei Fortschritt p steht */
+    topOf(view, p = 1) {
+      const b = built.find((x) => x.chapter.view === view || x.chapter.id === view);
+      if (!b) return null;
+      const r = b.section.getBoundingClientRect();
+      return window.scrollY + r.top + p * (b.section.offsetHeight - window.innerHeight);
+    },
+    destroy() {
+      offs.forEach((off) => off());
+      io.disconnect();
+      window.removeEventListener('resize', onResize);
+    },
+  };
 }
 
-/** '[[id|Text]]' → Teile: { text } oder { id, text } */
-export function parseFacts(str) {
-  const out = [];
-  const re = /\[\[([^|\]]+)\|([^\]]+)\]\]/g;
-  let last = 0, mt;
-  while ((mt = re.exec(str))) {
-    if (mt.index > last) out.push({ text: str.slice(last, mt.index) });
-    out.push({ id: mt[1], text: mt[2] });
-    last = re.lastIndex;
+// ---------- Kapitel: Section, Bühne, Schritte, Diagramm
+function chapterDom(c) {
+  const section = h('section', { class: 'chapter', id: `k-${c.id}`, 'data-view': c.view || c.id });
+  section.style.height = `${c.height}svh`;
+  const stage = h('div', { class: 'stage' });
+  const textCol = h('div', { class: 'stage-text' });
+  const ol = h('ol', { class: 'steps' });
+  const lis = c.steps.map((s) => {
+    const li = h('li', { class: 'step' });
+    const t = splitWords(h('h2', { class: 'step-title' }), s.title);
+    const p = h('p', { class: 'step-text' });
+    p.innerHTML = s.text;
+    const ex = h('div', { class: 'step-extra' });
+    li.append(t, p, ex);
+    ol.append(li);
+    return li;
+  });
+  textCol.append(ol);
+  const guide = c.guide ? (typeof c.guide === 'string' ? GUIDE[c.guide] : c.guide) : null;
+  if (guide) {
+    const id = `g-${c.id}`;
+    const btn = h('button', { type: 'button', class: 'guide-btn', 'aria-expanded': 'false', 'aria-controls': id });
+    btn.append(h('i', { 'aria-hidden': 'true' }, '+'), document.createTextNode(c.id === 'scale' ? L('Wie ist das gerechnet?', 'How is this calculated?') : L('Was zeigt das Diagramm?', 'What does the chart show?')));
+    const txt = h('p', { class: 'guide-text', id, hidden: '' }, L(...guide));
+    btn.addEventListener('click', () => {
+      const open = txt.hidden;
+      txt.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      fit();
+    });
+    const gw = h('div', { class: 'guide' });
+    gw.append(btn, txt);
+    textCol.append(gw);
   }
-  if (last < str.length) out.push({ text: str.slice(last) });
-  return out;
+  const fig = h('figure', { class: 'fig' });
+  const cap = h('figcaption', { class: 'fig-cap' }, c.caption);
+  const box = h('div', { class: 'fig-box' });
+  fig.append(cap, box);
+  stage.append(textCol, fig);
+  section.append(stage);
+
+  let cur = -1;
+  function setStep(i) {
+    if (i === cur) return;
+    cur = i;
+    lis.forEach((li, k) => {
+      li.classList.toggle('on', k === i);
+      li.setAttribute('aria-hidden', String(k !== i));
+      if (k !== i) { li.classList.remove('in'); li.querySelector('.step-title').classList.remove('in'); }
+    });
+    const li = lis[i];
+    requestAnimationFrame(() => requestAnimationFrame(() => { li.classList.add('in'); li.querySelector('.step-title').classList.add('in'); }));
+  }
+  /** Höhe der Schrittliste = höchster Schritt (die Schritte liegen übereinander) */
+  function fit() { ol.style.height = `${Math.max(...lis.map((li) => li.scrollHeight))}px`; }
+
+  const api = {
+    textEl: (i) => lis[i].querySelector('.step-text'),
+    extraEl: (i) => lis[i].querySelector('.step-extra'),
+    setText(i, html) { lis[i].querySelector('.step-text').innerHTML = html; fit(); },
+    setTitle(i, text) {
+      const t = lis[i].querySelector('.step-title');
+      const wasIn = t.classList.contains('in');
+      splitWords(t, text);
+      if (wasIn) requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('in')));
+      fit();
+    },
+  };
+  return {
+    section, box, api, chapter: c, fit,
+    progress(p) {
+      const i = c.until.findIndex((u) => p < u);
+      setStep(i === -1 ? c.steps.length - 1 : i);
+      c.render(p, cur);
+    },
+  };
 }
 
+// ---------- Kopf: Name, zwei Sätze, Zahlenraster (Tres Mares: 2 Spalten, rechte versetzt)
+function intro(data, G, slug) {
+  const S = G.summary;
+  const sec = h('section', { class: 'band fade', id: 'intro' });
+  const wrap = h('div', { class: 'intro' });
+  const left = h('div');
+  left.append(
+    h('p', { class: 'intro-kicker' }, L(`Kanton ${G.canton}, gewogen seit ${S.first}`, `Canton of ${G.canton}, weighed since ${S.first}`)),
+    splitWords(h('h2', { class: 'intro-title' }), FULLNAME[slug]()),
+  );
+  const inv = S.inventory;
+  const l1 = h('p', { class: 'intro-lead rise' }, L(
+    `${fmt(inv.area_km2, inv.area_km2 < 1 ? 3 : 1)} km² Eis (${inv.area_year}), von ${fmt(S.h_range.h_min_m)} bis ${fmt(S.h_range.h_max_m)} m über Meer.`,
+    `${fmt(inv.area_km2, inv.area_km2 < 1 ? 3 : 1)} km² of ice (${inv.area_year}), from ${fmt(S.h_range.h_min_m)} to ${fmt(S.h_range.h_max_m)} m above sea level.`,
+  ));
+  const l2 = h('p', { class: 'intro-lead rise' }, L(
+    'Scroll weiter: ein Jahr Eisverlust im Massstab, die ganze Messreihe, und deine eigene Prognose.',
+    'Keep scrolling: one year of ice loss to scale, the whole record, and your own forecast.',
+  ));
+  left.append(l1, l2);
+
+  const cards = h('div', { class: 'cards' });
+  const card = (num, unit, text) => {
+    const c = h('div', { class: 'card rise' });
+    const n = h('p', { class: 'card-num' }, num);
+    if (unit) n.append(h('small', {}, unit));
+    c.append(n, h('p', { class: 'card-text' }, text));
+    cards.append(c);
+  };
+  card(signed(S.cumulative_m_we, 1), ' m', S.gaps.length
+    ? L(`Wasser seit ${S.first}, über die ganze Fläche (ohne ${S.gaps.join(' und ')})`, `of water since ${S.first}, across the whole glacier (without ${S.gaps.join(' and ')})`)
+    : L(`Wasser seit ${S.first}, über die ganze Fläche verteilt`, `of water since ${S.first}, spread across the whole glacier`));
+  if (S.last_positive_year) card(fmt(S.negative_streak_years), '', L(`Jahre in Folge Minus, seit dem letzten Plus ${S.last_positive_year}`, `years of loss in a row since the last gain in ${S.last_positive_year}`));
+  else card(`${S.n}/${S.n}`, '', L(`Messjahre im Minus, ${S.first} bis ${S.last}`, `measured years with a loss, ${S.first} to ${S.last}`));
+  if (hasLength(G)) {
+    const y0 = G.length[0].from.slice(0, 4);
+    card(signed(S.length.cum_m / 1000, 1), ' km', L(`Zunge seit ${y0}`, `tongue since ${y0}`));
+  }
+  else {
+    const most = SLUGS.every((o) => data[o].summary.positive_years.length <= S.positive_years.length);
+    card(fmt(S.positive_years.length), '', most
+      ? L(`Jahre mit Plus seit ${S.first}, mehr als bei den anderen drei`, `years with a gain since ${S.first}, more than the other three`)
+      : L(`Jahre mit Plus seit ${S.first}`, `years with a gain since ${S.first}`));
+  }
+  card(signed(-Math.abs(S.volume.area_change_pct), 1), ' %', L(`Fläche seit ${S.volume.from.slice(0, 4)}`, `area since ${S.volume.from.slice(0, 4)}`));
+  cards.querySelectorAll('.card').forEach((c, i) => { c.style.transitionDelay = `${(i % 4) * 90}ms`; });
+  wrap.append(left, cards);
+  sec.append(wrap);
+  return sec;
+}
+
+// ---------- Schluss: die anderen Gletscher
+function outro(slug, hooks) {
+  const sec = h('section', { class: 'band outro' });
+  sec.append(splitWords(h('h2', { class: 'outro-title' }), L('Ein Gletscher von vier. Wähl den nächsten.', 'One glacier of four. Pick the next one.')));
+  const row = h('div', { class: 'outro-picks' });
+  for (const s of SLUGS) {
+    const b = h('button', { type: 'button', 'aria-current': String(s === slug) }, NAME[s]);
+    b.addEventListener('click', () => hooks.onPick(s));
+    row.append(b);
+  }
+  const back = h('button', { type: 'button' }, L('Zurück zu den Bergen', 'Back to the mountains'));
+  back.addEventListener('click', () => hooks.onTop());
+  row.append(back);
+  sec.append(row);
+  return sec;
+}

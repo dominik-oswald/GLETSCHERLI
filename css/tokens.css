@@ -1,85 +1,61 @@
-/* Gletscherli V5 · Tokens (aus V4, erweitert um Silvretta und Clariden)
- * Palette «glacier» aus dem Moodboard (V3): #EAEDF4 · #A4B3BF · #95A2B3 · #61788C · #334456
- * Gletscher: Aletsch #1A47AA, Silvretta #008A70, Clariden #E04BA6, Pizol #ED5217
- *   (dataviz-Validator, alle Paare, Fläche #F4F6F9 und #FFFFFF: alle Prüfungen bestanden).
- * Winter/Sommer: #7FA3EE (Schnee, hell) und #1A47AA (Schmelze); Pizol #F68D6D und #B52A00.
- *   Die hellen Töne liegen unter 3:1 zum Papier: darum immer mit Beschriftung und Tabelle.
- * Schrift: Familjen Grotesk (Titel) + Montserrat (Basis, seit V5), Ziffern des Zählers in Bricolage Grotesque (V2). */
+/* Gletscherli V6: Werte nach dem Style Sheet «Berg Hero nach Tres Mares».
+   Ruhig, neblig, viel Luft. Fast monochrom, ein einziges Rot als Akzent. Eisblau nur für Flächen. */
 :root {
   color-scheme: light;
 
-  --paper: #EAEDF4;
-  --paper-2: #F4F6F9;
-  --paper-3: #DFE4EC;
-  --bubble: #FFFFFF;   /* Antwort-Sprechblase auf dem Board */
-  --rule: #A4B3BF;
-  --rule-2: #95A2B3;
-  --ink: #334456;
-  --ink-2: #4F6476;
-  --muted: #61788C;
+  /* Flächen und Text */
+  --bg: #ffffff;
+  --bg-2: #f7f7f7;
+  --bg-3: #ececec;
+  --line: #e5e5e5;
+  --line-2: #d5d5d5;
+  --ink: #2b2b2b;
+  --ink-2: #555555;
+  --mute: #6f6f6f;        /* statt #aaa: Text bleibt lesbar (AA) */
+  --accent: #e41613;
+  --accent-hover: #d30000;
+  --veil: rgba(43, 43, 43, 0.04);
 
-  --aletsch: #1A47AA;
-  --silvretta: #008A70;
-  --clariden: #E04BA6;
-  --pizol: #ED5217;
-  --win: #7FA3EE;
-  --a-win: #7FA3EE;
-  --s-win: #6FCDB6;
-  --c-win: #F494CA;
-  --p-win: #F68D6D;
-  --p-sum: #B52A00;
-  --explainer: #334456;
-  --error: #9A2A12;
-  --ok: #1F6B45;
-  --scrim: rgb(51 68 86 / 0.5);
+  /* Eis, nur für Flächen in Diagrammen und Bergen */
+  --ice-1: #eef4f8;
+  --ice-2: #c9d9e6;
+  --ice-3: #93abbd;
+  --ice-4: #5e7a90;
+  --water: #b9cedd;
+  --water-2: #a3bccf;
 
-  --a-1: #B5D2FF; --a-2: #88ADF5; --a-3: #5D89E2; --a-4: #3766C8; --a-5: #244894; --a-6: #142F67;
-  --s-1: #A8E6D6; --s-2: #6FCDB6; --s-3: #34AE93; --s-4: #008A70; --s-5: #006653; --s-6: #00463A;
-  --c-1: #FBC2E2; --c-2: #F494CA; --c-3: #E04BA6; --c-4: #B92E85; --c-5: #8A1A62; --c-6: #5E0D42;
-  --p-1: #FFBAA2; --p-2: #F68D6D; --p-3: #DF5E34; --p-4: #C22C00; --p-5: #8F1A00; --p-6: #630A00;
+  /* Namen aus V5 (Detail-Panel): alle vier im selben Ton, die Seite ist monochrom */
+  --aletsch: var(--ink); --silvretta: var(--ink); --clariden: var(--ink); --pizol: var(--ink);
+  --a-win: var(--ice-3); --s-win: var(--ice-3); --c-win: var(--ice-3); --p-win: var(--ice-3);
+  --paper: var(--bg); --paper-2: var(--bg-2); --paper-3: var(--bg-3); --bubble: var(--bg);
+  --rule: var(--line); --rule-2: var(--line-2); --muted: var(--mute);
 
-  /* Wasser und Eis im Zähler und im Würfel (helle Fassung der V2-Töne) */
-  --water: #9DB6E6;
-  --water-2: #6F92D6;
-  --water-ink: #2F5BB5;
-  --ice-1: #FFFFFF;
-  --ice-2: #DCE8FB;
-  --ice-3: #B3CAF0;
-  --ice-4: #7FA3EE;
-  --object: #95A2B3;
-  --object-2: #61788C;
-  --object-3: #C9D2DE;
-  --object-lit: #F4F6F9;
-
-  --font-display: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
-  --font-body: "Montserrat", ui-sans-serif, system-ui, sans-serif;
-  --font-ticker: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  /* Schrift */
+  --font-text: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+  --font-num: "Instrument Serif", Georgia, serif;
   --text-xs: 0.8125rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.1875rem;
+  --text-sm: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.25rem;
   --text-xl: 1.5rem;
-  --text-lead: clamp(1.125rem, 0.4vw + 1rem, 1.3125rem);
-  --text-h1: clamp(2rem, 2.2vw + 1.1rem, 3.25rem);
-  --text-h2: clamp(1.5rem, 1.2vw + 1rem, 2.25rem);
-  --text-step: clamp(1.5rem, 1vw + 1.05rem, 2.125rem);
-  --ticker-size: clamp(2.6rem, 9.4vw, 9.5rem);
-  --tracking-display: -0.025em;
+  --text-title: clamp(2.25rem, 3.7vw, 3.5rem);
+  --text-num: clamp(2.75rem, 5vw, 4rem);
 
+  /* Abstände */
   --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px;
-  --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
-  --container: 1440px;
-  --gutter: 40px;
-  --col-gap: 32px;
-  --nav-h: 56px;
+  --space-xl: 40px; --space-2xl: 64px; --space-3xl: 120px;
+  --gutter: max(4vw, 16px);
+  --head-h: 52px;
   --hair: 1px;
 
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur: 480ms;
-  --dur-short: 160ms;
+  /* Bewegung: weich und langsam auslaufend, nie federnd */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.5, 1, 0.89, 1);
+  --ease: var(--ease-out);
+  --dur: 600ms;
+  --dur-long: 1200ms;
 
-  --z-stage: 1; --z-bar: 40; --z-nav: 50; --z-tip: 80; --z-zoom: 95;
+  --z-head: 20;
+  --z-pill: 15;
+  --z-veil: 40;
 }
-
-@media (max-width: 68rem) { :root { --gutter: 24px; --col-gap: 20px; } }
-@media (max-width: 40rem) { :root { --gutter: 16px; --col-gap: 14px; --nav-h: 52px; } }

@@ -1,4 +1,4 @@
-// Detailebene: ein Panel, das von rechts hereinfährt (auf dem Handy als Blatt von unten).
+// Detailebene (aus V5, in V6 ohne KI-Knöpfe, wenn kein hooks.ask): ein Panel, das von rechts hereinfährt (auf dem Handy als Blatt von unten).
 // Inhalt wie die weissen Boxen aus V4: gewähltes Jahr als eigenes Label, der Gletscher in der Ich-Form
 // (ein Farbmarker), Kennzahlen, «Warum?» mit Balken, Links «Hintergrund lesen», «Mehr fragen»,
 // «Wie lese ich dieses Diagramm?». Im Panel blättert man durch die Punkte des aktuellen Diagramms.
@@ -122,7 +122,7 @@ export function createDetail(dlg, data, hooks) {
       b.addEventListener('click', () => hooks.openBg(a.bg));
       act.append(b);
     }
-    if (a.ask) {
+    if (a.ask && hooks.ask) {
       const b = h('button', { type: 'button', class: 'link-btn' }, L('Mehr fragen', 'Ask more'));
       b.append(h('span', { class: 'ai-tag' }, 'KI'));
       b.addEventListener('click', () => hooks.ask(a.ask, cur));
@@ -133,10 +133,12 @@ export function createDetail(dlg, data, hooks) {
     box.append(act);
     const guide = h('div', { class: 'd-guide', id: 'd-guide', hidden: '' });
     guide.append(h('p', { class: 'd-guide-who' }, L('Erklärer', 'Explainer')), h('p', {}, L(...GUIDE[cur.view])));
-    const own = h('button', { type: 'button', class: 'link-btn' }, L('Eigene Frage zum Diagramm', 'Your own question about the chart'));
-    own.append(h('span', { class: 'ai-tag' }, 'KI'));
-    own.addEventListener('click', () => hooks.ask({ q: '', to: 'erklaerer', point: null }, cur));
-    guide.append(own);
+    if (hooks.ask) {
+      const own = h('button', { type: 'button', class: 'link-btn' }, L('Eigene Frage zum Diagramm', 'Your own question about the chart'));
+      own.append(h('span', { class: 'ai-tag' }, 'KI'));
+      own.addEventListener('click', () => hooks.ask({ q: '', to: 'erklaerer', point: null }, cur));
+      guide.append(own);
+    }
     guideBtn.addEventListener('click', () => {
       const show = guide.hidden;
       guide.hidden = !show;

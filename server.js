@@ -44,6 +44,6 @@ createServer(async (req, res) => {
     res.writeHead(404).end('Nicht gefunden');
   }
 }).listen(PORT, () => {
-  console.log(`Gletscherli V5 läuft auf http://localhost:${PORT}`);
+  console.log(`Gletscherli V6 läuft auf http://localhost:${PORT}`);
   if (!process.env.ANTHROPIC_API_KEY) console.log('Hinweis: ANTHROPIC_API_KEY fehlt. Die Seite läuft, der Chat nicht. Siehe README.');
 });

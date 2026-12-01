@@ -1,63 +1,39 @@
-// Gletscherli V5: V2 ist die Hauptstory (reines Scrollen), V4 die Detailebene (Panel von rechts).
-// Hier wird alles verbunden: Zähler und Würfel, Gletscherwahl mit Zoom, Story, Diagramm,
-// Detail-Panel, Deep Links (?g=aletsch&punkt=bars-2022), Gespräch (KI).
+// Gletscherli V6: Berg-Hero nach Tres Mares (vier Gipfel = vier Gletscher), Klick wählt EINEN Gletscher,
+// dann eine ruhige Scroll-Story mit wenigen, schlichten Diagrammen (V2), eigener Prognose (V4) und
+// Detail-Panel auf Klick (V5). Deep Links: ?g=aletsch&punkt=cum-2022&lang=en
 
 import { initLang, L, onLang, getLang } from './i18n.js';
-import { initTicker, onTick, tickerState } from './ticker.js';
-import { createScene } from './cube.js';
-import { loadData, SLUGS, NAME, hotspotsFor } from './data.js';
-import { createChart } from './chart.js';
-import { createScrolly } from './scrolly.js';
+import { loadData, SLUGS, NAME, ROLE, hotspotsFor } from './data.js';
+import { buildStory, VIEWS } from './story.js';
 import { createDetail } from './detail.js';
-import { initChat } from './chat.js';
-import { initHeroScroll } from './hero.js';
-import { tag } from './answers.js';
-import { CHAPTERS } from './story.js';
-import { TICKER, CAR_M3, SCENARIO_SOURCE } from './config.js';
-import { fmt, signed, h, sourceItems, paragraphs, prefersReducedMotion } from './util.js';
+import { initHero } from './hero.js';
+import { SCALE_SOURCES, SCENARIO_SOURCE, GLAMOS_SOURCE, TICKER } from './config.js';
+import { initTicker } from './ticker.js';
+import { h, signed, fmt, sourceItems, paragraphs, prefersReducedMotion, splitWords, requestUpdate } from './util.js';
 import { HINTERGRUND_EN, BG_TITLES } from './hintergrund_en.js';
 
+const WEST_EAST = ['aletsch', 'clariden', 'pizol', 'silvretta'];   // Reihenfolge der Gipfel im Hero
+const reduce = prefersReducedMotion();
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
 initLang();
-initTicker();
-initHero();
-initHeroScroll();
+const veil = document.querySelector('[data-veil]');
+const head = document.querySelector('[data-head]');
+const claim = document.querySelector('[data-claim]');
+const main = document.querySelector('[data-story]');
+const peaksEl = document.querySelector('[data-peaks]');
+
+const splitClaim = () => { splitWords(claim, claim.textContent); requestAnimationFrame(() => requestAnimationFrame(() => claim.classList.add('in'))); };
+splitClaim();
+onLang(splitClaim);
 renderSources();
 onLang(renderSources);
-
-// ---------- Hero: Würfel wächst mit der Zeit, die du hier liest (aus V2), Mini-Zähler in der Navigation
-function initHero() {
-  const scene = createScene(document.querySelector('[data-scene="live"]'));
-  const visitEl = document.querySelector('[data-visit]');
-  const carsEl = document.querySelector('[data-cars]');
-  const mini = document.querySelector('[data-mini-visit]');
-  let since = 1, heroIn = true, carsShown = 0;
-  const carsText = (n) => ` ${L(`So viel passt in ${fmt(n)} ${n === 1 ? 'Auto' : 'Autos'}.`, `That would fill ${fmt(n)} ${n === 1 ? 'car' : 'cars'}.`)}`;
-  onTick((s, dt) => {
-    since += dt;
-    if (since < 0.25) return;
-    since = 0;
-    mini.textContent = fmt(s.visit);
-    if (!heroIn) return;
-    visitEl.textContent = fmt(s.visit);
-    scene.update(s.visit);
-    const cars = Math.floor(s.visit / CAR_M3);
-    if (cars >= 1 && cars !== carsShown) { carsShown = cars; carsEl.textContent = carsText(cars); }
-  });
-  new IntersectionObserver(([e]) => { heroIn = e.isIntersecting; }).observe(document.querySelector('#top'));
-  onLang(() => {
-    const { visit } = tickerState();
-    visitEl.textContent = fmt(visit); mini.textContent = fmt(visit);
-    scene.update(visit);
-    if (carsShown) carsEl.textContent = carsText(carsShown);
-  });
-}
+window.addEventListener('scroll', () => head.classList.toggle('is-solid', window.scrollY > window.innerHeight * 0.8), { passive: true });
+document.fonts?.ready.then(() => window.dispatchEvent(new Event('resize')));
 
 function renderSources() {
-  const el = document.querySelector('[data-all-sources]');
-  el.innerHTML = sourceItems([
-    ...TICKER.sources,
-    { label: 'GLAMOS Daten, Release 2025 (Massenbilanz, Länge, Volumen)', labelEn: 'GLAMOS data, release 2025 (mass balance, length, volume)', url: 'https://doi.glamos.ch/index.html' },
-  ]);
+  const el = document.querySelector('[data-sources]');
+  el.innerHTML = sourceItems([GLAMOS_SOURCE, ...SCALE_SOURCES, ...TICKER.sources]);
   el.append(h('li', {}, SCENARIO_SOURCE));
 }
 
@@ -76,210 +52,178 @@ function initBackground(hintergrund) {
   };
 }
 
-// ---------- Tabelle: alle Werte des gewählten Gletschers (barrierefreier Weg zu den Daten)
-function initTable(data, getSlug) {
-  const dlg = document.querySelector('[data-table-dialog]');
-  const box = dlg.querySelector('[data-table]');
-  const table = (head, rows) => {
-    const t = h('table');
-    const tr = h('tr');
-    head.forEach((c) => tr.append(h('th', { scope: 'col' }, c)));
-    t.append(h('thead')); t.tHead.append(tr);
-    const tb = h('tbody');
-    for (const r of rows) {
-      const row = h('tr');
-      r.forEach((c, i) => row.append(h(i === 0 ? 'th' : 'td', i === 0 ? { scope: 'row' } : {}, String(c))));
-      tb.append(row);
-    }
-    t.append(tb);
-    const wrap = h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': head.join(', ') });
-    wrap.append(t);
-    return wrap;
-  };
-  const render = () => {
-    const g = data[getSlug()];
-    box.replaceChildren(
-      h('h3', {}, L(`${NAME[g.slug]}: Massenbilanz in mm Wasser`, `${NAME[g.slug]}: mass balance in mm of water`)),
-      table([L('Jahr', 'Year'), L('Winter', 'Winter'), L('Sommer', 'Summer'), L('Jahr', 'Year'), L('Summe (m)', 'Total (m)'), L('Schneegrenze (m)', 'Snow line (m)'), L('Nährgebiet (%)', 'Accumulation area (%)')],
-        g.massbalance.map((a) => [a.year, signed(a.winter_mm), signed(a.summer_mm), signed(a.annual_mm), signed(a.cumulative_m_we, 1), fmt(a.ela_m), fmt(a.aar_pct)])),
-      h('h3', {}, L(`${NAME[g.slug]}: Länge der Zunge in m`, `${NAME[g.slug]}: tongue length in m`)),
-      table([L('Jahr', 'Year'), L('Änderung', 'Change'), L('seit Beginn', 'Since the start')], g.length.map((o) => [o.year, signed(o.dL_m, o.dL_m % 1 ? 1 : 0), signed(o.cumulative_m)])),
-    );
-  };
-  document.querySelector('[data-table-open]').addEventListener('click', () => { render(); dlg.showModal(); });
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
-  onLang(() => { if (dlg.open) render(); });
-}
-
-// =====================================================================================
-// Daten, Gletscherwahl, Story, Detail
-// =====================================================================================
 try {
   const data = await loadData();
   const url = new URL(window.location.href);
   const fromUrl = SLUGS.includes(url.searchParams.get('g')) ? url.searchParams.get('g') : null;
-  let chosen = !!fromUrl;     // hat jemand ausdrücklich gewählt? (erst dann steht ?g= in der URL)
+  let chosen = !!fromUrl;
+  let slug = fromUrl || 'aletsch';
+  let story = null;
   const openBg = initBackground(data.hintergrund);
-  const chat = initChat(data);
-  const story = document.querySelector('[data-story]');
 
-  // Steckbrief unter den Bildern
-  const renderMeta = () => {
-    for (const el of document.querySelectorAll('[data-pick-meta]')) {
-      const S = data[el.dataset.pickMeta].summary;
-      el.textContent = L(`${fmt(S.inventory.area_km2, S.inventory.area_km2 < 1 ? 3 : 1)} km², gemessen ${S.first} bis ${S.last}`, `${fmt(S.inventory.area_km2, S.inventory.area_km2 < 1 ? 3 : 1)} km², measured ${S.first} to ${S.last}`);
-    }
-  };
-  renderMeta();
-  onLang(renderMeta);
-
-  let scrolly = null;
-  const chart = createChart(document.querySelector('[data-figure]'), data, {
-    tag: (view, hs, slug) => tag(data, slug, view, hs),
-    onHotspot: (view, id, btn) => detail.open(scrolly.slug, view, id, btn),
+  // ---------- Knöpfe über den Gipfeln
+  const peakButtons = WEST_EAST.map((s, k) => {
+    const b = h('button', { type: 'button', class: 'peak', 'data-pick': s });
+    b.style.setProperty('--k', k);
+    const inner = h('span', { class: 'peak-in' });
+    const label = h('span', { class: 'peak-label' });
+    label.append(h('span', { class: 'peak-name' }), h('span', { class: 'peak-meta' }));
+    inner.append(label, h('span', { class: 'peak-stem', 'aria-hidden': 'true' }), h('span', { class: 'peak-dot', 'aria-hidden': 'true' }));
+    // Stiele abwechselnd lang, damit sich die Schilder auf schmalen Bildschirmen nicht decken
+    if (k % 2) inner.querySelector('.peak-stem').style.height = 'clamp(40px, 9vh, 80px)';
+    b.append(inner);
+    b.addEventListener('click', () => pick(s, 'hero'));
+    peaksEl.append(b);
+    return b;
   });
+  const renderPeaks = () => peakButtons.forEach((b) => {
+    const s = b.dataset.pick, S = data[s].summary;
+    b.querySelector('.peak-name').textContent = NAME[s];
+    const meta = b.querySelector('.peak-meta');
+    meta.replaceChildren(h('b', {}, `${signed(S.cumulative_m_we, 1)} m`), document.createTextNode(L(` seit ${S.first}, ${fmt(S.h_range.h_max_m)} m ü. M.`, ` since ${S.first}, ${fmt(S.h_range.h_max_m)} m a.s.l.`)));
+    b.setAttribute('aria-label', L(
+      `${NAME[s]}, ${ROLE[s]()}: ${fmt(Math.abs(S.cumulative_m_we), 1)} Meter Wasser verloren seit ${S.first}. Geschichte öffnen.`,
+      `${NAME[s]}, ${ROLE[s]()}: lost ${fmt(Math.abs(S.cumulative_m_we), 1)} metres of water since ${S.first}. Open the story.`,
+    ));
+  });
+  renderPeaks();
+  onLang(renderPeaks);
 
+  const hero = initHero(document.querySelector('#gl'), peaksEl, WEST_EAST.map((s, i) => ({ slug: s, hMax: data[s].v6.hero.h_max_m, button: peakButtons[i] })));
+  if (!hero.ok) {
+    document.documentElement.classList.add('no-gl');
+    claim.parentElement.append(peaksEl);
+  }
+  // Intro: weisse Fläche über dem Hero blendet in 3 s aus
+  requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.add('off')));
+
+  // ---------- Kopf: Gletscher wählen
+  const nav = document.querySelector('[data-head-nav]');
+  const navButtons = WEST_EAST.map((s) => {
+    const b = h('button', { type: 'button', 'data-pick': s }, NAME[s]);
+    b.addEventListener('click', () => pick(s, 'nav'));
+    nav.append(b);
+    return b;
+  });
+  const updateNav = () => navButtons.forEach((b) => b.setAttribute('aria-current', String(chosen && b.dataset.pick === slug)));
+
+  // ---------- Detail-Panel (V5)
   const detail = createDetail(document.querySelector('[data-detail]'), data, {
     openBg,
-    ask: (a, cur) => chat.open({ q: a.q, to: a.to, point: a.point || null, chart: `${cur.view}-${cur.slug}`, send: !!a.q && a.to === 'team', glacier: cur.slug }),
-    onChange: (cur) => {
-      if (chart.view === cur.view) {
-        chart.setActive(cur.id);
-        if (cur.view === 'future' && cur.slug === 'aletsch') chart.setScenario(cur.id);
-      }
-      writeUrl();
-    },
-    onClose: () => { chart.setActive(null); writeUrl(); },
-    fallbackFocus: (cur) => chart.button(cur?.id),
+    onChange: (cur) => { story.setActive(cur.view, cur.id); writeUrl(); },
+    onClose: () => { story.setActive(null, null); writeUrl(); },
+    fallbackFocus: (cur) => story.button(cur?.view, cur?.id),
   });
 
-  scrolly = createScrolly(story, data, {
-    chart,
-    onFact: (view, id, btn) => detail.open(scrolly.slug, view, id, btn),
-    onSwitch: (s, chapter) => switchGlacier(s, chapter),
-    onGlacier: (s) => chat.setFocus(s),
-  });
-  initTable(data, () => scrolly.slug);
+  function render(s) {
+    story?.destroy();
+    slug = s;
+    story = buildStory(main, data, s, {
+      onHotspot: (view, id, btn) => detail.open(slug, view, id, btn),
+      onPick: (x) => pick(x, 'outro'),
+      onTop: () => window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }),
+    });
+    updateNav();
+    requestUpdate(true);
+  }
+  const introTop = () => document.querySelector('#intro').getBoundingClientRect().top + window.scrollY;
+
+  // ---------- Gletscher wählen. Vom Hero aus: Kamera fliegt zum Gipfel, Nebel deckt zu, Story erscheint.
+  let busy = false;
+  async function pick(s, from) {
+    if (busy) return;
+    busy = true;
+    chosen = true;
+    if (detail.isOpen) detail.close();
+    const fromHero = from === 'hero' && hero.ok && !reduce && window.scrollY < window.innerHeight * 0.5;
+    if (fromHero) {
+      peaksEl.classList.add('is-leaving');
+      const flight = hero.flyTo(s);
+      await wait(520);
+      veil.style.transition = '';
+      veil.classList.add('cover');
+      await Promise.all([flight, wait(720)]);
+      render(s);
+      window.scrollTo({ top: introTop(), behavior: 'instant' });
+      hero.resetCamera();
+      peaksEl.classList.remove('is-leaving');
+      await wait(60);
+      veil.style.transition = 'opacity 0.9s ease';
+      veil.classList.remove('cover');
+      main.querySelectorAll('.intro .reveal').forEach((el) => el.classList.add('in'));
+    } else {
+      main.classList.add('is-switching');
+      await wait(reduce ? 0 : 250);
+      render(s);
+      window.scrollTo({ top: introTop(), behavior: 'instant' });
+      requestAnimationFrame(() => main.classList.remove('is-switching'));
+    }
+    writeUrl();
+    main.querySelector('.intro-title')?.setAttribute('tabindex', '-1');
+    main.querySelector('.intro-title')?.focus({ preventScroll: true });
+    busy = false;
+  }
 
   // ---------- URL: ?g=<gletscher>&punkt=<ansicht>-<id>
   function writeUrl() {
     const u = new URL(window.location.href);
-    if (chosen) u.searchParams.set('g', scrolly.slug); else u.searchParams.delete('g');
+    if (chosen) u.searchParams.set('g', slug); else u.searchParams.delete('g');
     const cur = detail.current;
     if (cur && detail.isOpen) u.searchParams.set('punkt', `${cur.view}-${cur.id}`); else u.searchParams.delete('punkt');
     history.replaceState(null, '', u);
   }
-  /** 'bars-2022' → { view, id }; '2022' → erster Hotspot mit dieser ID in der Reihenfolge der Kapitel */
-  function parsePoint(p, slug) {
+  function parsePoint(p, s) {
     if (!p) return null;
     const dash = p.indexOf('-');
     const view = dash > 0 ? p.slice(0, dash) : null;
-    if (view && CHAPTERS.some((c) => c.view === view)) {
+    if (view && VIEWS.includes(view)) {
       const id = p.slice(dash + 1);
-      return hotspotsFor(data, slug, view).some((x) => x.id === id) ? { view, id } : null;
+      return story.has(view) && hotspotsFor(data, s, view).some((x) => x.id === id) ? { view, id } : null;
     }
-    for (const c of CHAPTERS) if (hotspotsFor(data, slug, c.view).some((x) => x.id === p)) return { view: c.view, id: p };
+    for (const v of VIEWS) if (story.has(v) && hotspotsFor(data, s, v).some((x) => x.id === p)) return { view: v, id: p };
     return null;
   }
 
-  // ---------- Gletscher wechseln (Leiste oben oder Ende): gleiches Kapitel, kurzer Fade
-  function switchGlacier(s, chapter = 0) {
-    chosen = true;
-    if (detail.isOpen) detail.close();
-    const run = () => {
-      const i = scrolly.setGlacier(s, { chapter });
-      if (i === 0) scrolly.scrollToStart(); else scrolly.scrollToStep(i, 'instant');
-      writeUrl();
-    };
-    if (prefersReducedMotion()) { run(); return; }
-    story.classList.add('is-switching');
-    setTimeout(() => {
-      run();
-      requestAnimationFrame(() => story.classList.remove('is-switching'));
-    }, 220);
-  }
+  // ---------- Sprache: Story neu bauen, Scrollposition halten (Höhen hängen nicht von der Sprache ab)
+  onLang(() => {
+    const y = window.scrollY;
+    render(slug);
+    window.scrollTo({ top: y, behavior: 'instant' });
+    main.querySelectorAll('.intro .reveal, .intro .rise').forEach((el) => el.classList.add('in'));
+  });
 
-  // ---------- Gletscherwahl: Zoom ins Bild (ca. 1 s), die anderen blenden aus, dann Crossfade in die Story.
-  // Bei «weniger Bewegung» nur ein kurzer Fade.
-  const picker = document.querySelector('[data-picker]');
-  let picking = false;
-  function pickGlacier(card) {
-    if (picking) return;
-    picking = true;
-    chosen = true;
-    const s = card.dataset.pick;
-    const enter = () => {
-      scrolly.setGlacier(s);
-      scrolly.scrollToStart();
-      writeUrl();
-    };
-    if (prefersReducedMotion()) {
-      story.classList.add('is-switching');
-      setTimeout(() => {
-        enter();
-        requestAnimationFrame(() => story.classList.remove('is-switching'));
-        picking = false;
-        story.querySelector('.step-title')?.focus?.();
-      }, 160);
-      return;
-    }
-    const img = card.querySelector('img');
-    const r = img.getBoundingClientRect();
-    const ov = h('div', { class: 'zoom', 'aria-hidden': 'true' });
-    const im = img.cloneNode();
-    im.removeAttribute('loading');
-    ov.append(im);
-    document.body.append(ov);
-    picker.classList.add('is-leaving');
-    card.classList.add('is-chosen');
-    const W = window.innerWidth, Hh = window.innerHeight;
-    const ease = 'cubic-bezier(0.65, 0, 0.35, 1)';
-    ov.animate([
-      { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` },
-      { left: '0px', top: '0px', width: `${W}px`, height: `${Hh}px` },
-    ], { duration: 1000, easing: ease, fill: 'forwards' });
-    im.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }], { duration: 1000, easing: ease, fill: 'forwards' });
-    setTimeout(() => {
-      enter();
-      story.classList.add('is-arriving');
-      const fade = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: 'ease', fill: 'forwards' });
-      fade.onfinish = () => {
-        ov.remove();
-        picker.classList.remove('is-leaving');
-        card.classList.remove('is-chosen');
-        story.classList.remove('is-arriving');
-        picking = false;
-      };
-    }, 1000);
-  }
-  for (const b of picker.querySelectorAll('[data-pick]')) b.addEventListener('click', () => pickGlacier(b));
+  // ---------- Live-Ticker: unten rechts, sobald der Nebel weg ist; nicht hinter dem Detail-Panel
+  const ticker = initTicker(document.querySelector('[data-ticker]'), {
+    current: () => {
+      if (!chosen) return null;
+      const sc = data[slug].v6.scale;
+      return { slug, name: NAME[slug], rate: sc.rate_m3_s, from: sc.rate_from, to: sc.rate_to };
+    },
+  });
+  const tickerStart = performance.now() + (reduce || fromUrl ? 0 : 2200);
+  const narrow = window.matchMedia('(max-width: 820px)');
+  setInterval(() => {
+    ticker.dock(narrow.matches || window.scrollY > window.innerHeight * 0.85);
+    ticker.show(performance.now() > tickerStart && !detail.isOpen && !veil.classList.contains('cover'));
+  }, 200);
 
-  // ---------- Start: Aletsch als Vorgabe (wer ohne Wahl weiterscrollt), oder der Gletscher aus der URL
-  scrolly.setGlacier(fromUrl || 'aletsch');
+  // ---------- Start
+  render(slug);
   if (fromUrl) {
     const pt = parsePoint(url.searchParams.get('punkt'), fromUrl);
     const go = () => {
-      const i = pt ? scrolly.firstStepOf(pt.view) : 0;
-      if (i > 0) scrolly.scrollToStep(i, 'instant'); else scrolly.scrollToStart();
-      if (pt) requestAnimationFrame(() => detail.open(fromUrl, pt.view, pt.id, chart.button(pt.id)));
+      window.scrollTo({ top: pt ? story.topOf(pt.view, 1) : introTop(), behavior: 'instant' });
+      main.querySelectorAll('.intro .reveal, .intro .rise').forEach((el) => el.classList.add('in'));
+      if (pt) setTimeout(() => detail.open(fromUrl, pt.view, pt.id, story.button(pt.view, pt.id)), 120);
       writeUrl();
     };
-    // Erst wenn Schrift und Layout stehen, stimmt die Scrollposition
     if (document.readyState === 'complete') requestAnimationFrame(go); else window.addEventListener('load', () => requestAnimationFrame(go), { once: true });
   }
-
-  // ---------- «Fragen» überall auf der Seite
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-open-chat]');
-    if (!b) return;
-    const inStory = b.closest('#story');
-    chat.open({ to: b.dataset.openChat, chart: inStory && chart.view ? `${chart.view}-${scrolly.slug}` : null, glacier: scrolly.slug });
-  });
 } catch (err) {
   console.error(err);
-  const p = h('p', { class: 'load-error', role: 'alert' }, L(
+  main.prepend(h('p', { class: 'load-error', role: 'alert' }, L(
     'Die Messdaten konnten nicht geladen werden. Öffne die Seite über «npm start» (siehe README).',
     'The measurement data could not be loaded. Open the page via “npm start” (see README).',
-  ));
-  document.querySelector('#story').prepend(p);
+  )));
+  veil.classList.add('off');
 }

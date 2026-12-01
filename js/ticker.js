@@ -1,92 +1,82 @@
-// Kapitel 1: Live Ticker. Grosse Zahl (Verlust seit 2000). Die Zahl gibt es zweimal übereinander:
-// trocken und darunter blau verzerrt («nass»). Wo die Wasserlinie liegt, entscheidet js/hero.js:
-// Dort gibt es genau EINE Wasserfläche, die beide Ziffernreihen an ihrer Welle zuschneidet.
-//
-// verlust(t) = start + rate × t. Die Zahl wird 10× pro Sekunde gesetzt, nicht bei jedem Bild.
+// Live-Ticker, klein (Tres Mares): im Hero unten rechts eine Karte mit Haarlinie; in der Story (und auf dem
+// Handy immer) eine Zeile in der Kopfzeile, damit er keine Diagramme verdeckt.
+//   Zeile 1  Eisverlust aller Schweizer Gletscher seit 2000, hochgerechnet bis jetzt (TICKER in config.js)
+//   Zeile 2  «Seit du hier bist»: vor der Wahl für die ganze Schweiz, danach für den gewählten Gletscher
+//            (Mittel seiner letzten zehn Messjahre, data/<slug>.json → v6.scale.rate_m3_s)
+// Ein Klick klappt auf, wie gerechnet ist, mit Quellen. Die Zahl wird 10× pro Sekunde gesetzt, nicht pro Bild.
 
 import { TICKER } from './config.js';
-import { fmt, sourceItems } from './util.js';
+import { fmt, fmtVolume, sourceItems, prefersReducedMotion } from './util.js';
 import { L, onLang } from './i18n.js';
 
-const TICK_MS = 100;
-const listeners = [];
-const state = {
-  total: 0,       // m³ seit 2000
-  visit: 0,       // m³ seit dem Öffnen der Seite
-  seconds: 0,     // Sekunden auf der Seite
-  rate: TICKER.rateM3PerSecond,
-  heroVisible: true,
-};
+export function initTicker(root, { current }) {
+  const num = root.querySelector('[data-ticker-num]');
+  const visit = root.querySelector('[data-ticker-visit]');
+  const sr = root.querySelector('[data-ticker-sr]');
+  const btn = root.querySelector('[data-ticker-toggle]');
+  const more = root.querySelector('[data-ticker-more]');
+  const note = root.querySelector('[data-ticker-note]');
+  const t0 = performance.now();
+  const startMs = new Date(TICKER.startDate).getTime();
+  const total = () => TICKER.startLossM3 + TICKER.rateM3PerSecond * Math.max(0, (Date.now() - startMs) / 1000);
 
-/** Andere Module (Würfel, Mini-Ticker, Chat) hören hier mit. Aufruf 10× pro Sekunde. */
-export function onTick(fn) { listeners.push(fn); }
-export function tickerState() { return state; }
-
-export function initTicker() {
-  const root = document.querySelector('[data-ticker]');
-  const dry = root.querySelector('[data-digits]');
-  const wet = root.querySelector('[data-digits-wet]');
-  const srText = root.querySelector('[data-ticker-text]');
-  const summer = document.querySelector('[data-summer]');
-  const displace = document.querySelector('#ripple feDisplacementMap');
-
-  const renderSources = () => { document.querySelector('[data-ticker-sources]').innerHTML = sourceItems(TICKER.sources); };
-  renderSources();
-  summer.addEventListener('change', () => {
-    state.rate = summer.checked ? TICKER.summerRateM3PerSecond : TICKER.rateM3PerSecond;
+  btn.addEventListener('click', () => {
+    const open = more.hidden;
+    more.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
   });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !more.hidden) { more.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
 
-  const elapsed = (Date.now() - new Date(TICKER.startDate).getTime()) / 1000;
-  state.total = TICKER.startLossM3 + TICKER.rateM3PerSecond * Math.max(0, elapsed);
-
-  // ---------- Ziffern als feste Zellen, damit die Zahl beim Zählen nicht wackelt
-  let lastText = '';
-  function renderDigits(text) {
-    if (text === lastText) return;
-    if (text.length !== lastText.length) {
-      const html = [...text].map((c) => `<span class="${/\d/.test(c) ? 'd' : 's'}">${c}</span>`).join('');
-      dry.innerHTML = html;
-      wet.innerHTML = html;
-    } else {
-      const a = dry.children, b = wet.children;
-      for (let i = 0; i < text.length; i++) {
-        if (text[i] !== lastText[i]) { a[i].textContent = text[i]; b[i].textContent = text[i]; }
-      }
-    }
-    lastText = text;
+  function renderNote() {
+    const g = current();
+    const extra = g
+      ? L(` «Seit du hier bist» rechnet mit dem mittleren Verlust des ${g.name} in den Messjahren ${g.from} bis ${g.to}.`, ` “Since you arrived” uses the ${g.name}’s mean loss in the measured years ${g.from} to ${g.to}.`)
+      : '';
+    note.textContent = L(
+      `Hochrechnung, keine Messung. Ende 2025 fehlten den Schweizer Gletschern rund 30 km³ Eis gegenüber dem Jahr 2000, im Jahr 2026 kamen rund 2.5 km³ dazu. Seither zählt der Ticker mit dem Jahresmittel weiter: ${TICKER.rateM3PerSecond} m³ pro Sekunde.${extra}`,
+      `An estimate, not a measurement. By the end of 2025 Swiss glaciers had lost about 30 km³ of ice since 2000, and 2026 added about 2.5 km³. Since then the ticker counts on at the annual mean: ${TICKER.rateM3PerSecond} m³ per second.${extra}`,
+    );
+    root.querySelector('[data-ticker-sources]').innerHTML = sourceItems(TICKER.sources);
   }
+  renderNote();
+  onLang(renderNote);
 
-  // Verzerrung der nassen Ziffern im Verhältnis zur Schriftgrösse, damit die Zahl auf dem Handy lesbar bleibt
-  const measure = () => displace.setAttribute('scale', (parseFloat(getComputedStyle(root).fontSize) * 0.1).toFixed(1));
-  new IntersectionObserver(([e]) => { state.heroVisible = e.isIntersecting; }).observe(root);
-  window.addEventListener('resize', measure);
-  document.fonts?.ready.then(measure);
-
-  const srSentence = () => L(`${fmt(state.total)} Kubikmeter Eis seit dem Jahr 2000.`, `${fmt(state.total)} cubic metres of ice since the year 2000.`);
-  onLang(() => {
-    renderSources();
-    renderDigits(fmt(state.total)); // anderes Tausenderzeichen
-    srText.textContent = srSentence();
-  });
-
-  // ---------- Zähltakt
-  let last = performance.now();
-  let srTimer = 0;
+  let lastNum = '', lastVisit = '', lastSr = 0, lastSlug = null;
   function tick() {
+    const n = fmt(total());
+    if (n !== lastNum) { num.textContent = n; lastNum = n; }
+    const s = (performance.now() - t0) / 1000;
+    const g = current();
+    const html = g
+      ? L(`Seit du hier bist, verlor der ${g.name} <b>${fmtVolume(g.rate * s)}</b>`, `Since you arrived, the ${g.name} lost <b>${fmtVolume(g.rate * s)}</b>`)
+      : L(`Seit du hier bist: <b>${fmtVolume(TICKER.rateM3PerSecond * s)}</b>`, `Since you arrived: <b>${fmtVolume(TICKER.rateM3PerSecond * s)}</b>`);
+    if (html !== lastVisit) { visit.innerHTML = html; lastVisit = html; }
+    if ((g?.slug ?? null) !== lastSlug) { lastSlug = g?.slug ?? null; renderNote(); }
     const now = performance.now();
-    const dt = Math.min(1, (now - last) / 1000); // Hintergrund-Tab: Browser drosselt, wir holen nach
-    last = now;
-    state.seconds += dt;
-    state.total += state.rate * dt;
-    state.visit += state.rate * dt;
-    if (state.heroVisible) renderDigits(fmt(state.total));
-    if (now - srTimer > 10000) {
-      srTimer = now;
-      srText.textContent = srSentence();
+    if (now - lastSr > 15000) {
+      lastSr = now;
+      sr.textContent = L(`${n} Kubikmeter Eis haben die Schweizer Gletscher seit 2000 verloren, hochgerechnet bis jetzt.`, `Swiss glaciers have lost ${n} cubic metres of ice since 2000, estimated up to now.`);
     }
-    for (const fn of listeners) fn(state, dt);
   }
   tick();
-  measure();
-  setInterval(tick, TICK_MS);
+  setInterval(tick, prefersReducedMotion() ? 1000 : 100);
+  onLang(() => { lastNum = ''; lastVisit = ''; lastSr = 0; tick(); });
+
+  const close = () => { if (!more.hidden) { more.hidden = true; btn.setAttribute('aria-expanded', 'false'); } };
+  let docked = null, swapping = 0, wantOn = false;
+  return {
+    /** sichtbar oder nicht (z. B. hinter dem Detail-Panel) */
+    show(on) { wantOn = on; if (!swapping) root.classList.toggle('on', on); if (!on) close(); },
+    /** in die Kopfzeile oder als Karte: kurz ausblenden, Platz wechseln, wieder einblenden */
+    dock(d) {
+      if (d === docked) return;
+      const first = docked === null;
+      docked = d;
+      close();
+      if (first || !root.classList.contains('on')) { root.classList.toggle('is-docked', d); return; }
+      clearTimeout(swapping);
+      root.classList.remove('on');
+      swapping = setTimeout(() => { root.classList.toggle('is-docked', docked); swapping = 0; root.classList.toggle('on', wantOn); }, 350);
+    },
+  };
 }

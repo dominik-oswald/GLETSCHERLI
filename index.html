@@ -3,213 +3,71 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-i18n="metaTitle">Gletscherli: Vier Gletscher, ein Klima</title>
-  <meta name="description" data-i18n-attr="content:metaDesc" content="Wie viel Eis die Schweizer Gletscher verlieren, und warum. Aletsch, Silvretta, Clariden und Pizol erzählen ihre GLAMOS-Messdaten. Wer mehr wissen will, klickt auf die Punkte im Diagramm.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='13' height='13' fill='%231A47AA'/%3E%3Crect x='17' y='2' width='13' height='13' fill='%23008A70'/%3E%3Crect x='2' y='17' width='13' height='13' fill='%23E04BA6'/%3E%3Crect x='17' y='17' width='13' height='13' fill='%23ED5217'/%3E%3C/svg%3E">
+  <title>Gletscherli: Vier Gletscher, hundert Jahre Messung</title>
+  <meta name="description" content="Vier Schweizer Gletscher, wähl einen: Wie viel Eis er verliert, im Massstab, Jahr für Jahr, mit deiner eigenen Prognose. Daten: GLAMOS.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 27 12 9l5 8 4-5 9 15Z' fill='%232b2b2b'/%3E%3Cpath d='M12 9l3 5-3 2-2-3Z' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500&family=Familjen+Grotesk:wght@500;600;700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/style.css">
-  <script>document.documentElement.classList.add('js')</script>
+  <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <a class="skip" href="#gletscher" data-i18n="skip">Zu den Gletschern</a>
-
-  <!-- Wasser-Verzerrung für den Zähler (aus V2, fester Filter) -->
-  <svg class="defs" aria-hidden="true" focusable="false">
-    <filter id="ripple" x="-5%" y="-20%" width="110%" height="140%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.06" numOctaves="2" seed="4" result="noise" />
-      <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" xChannelSelector="R" yChannelSelector="G" />
-    </filter>
-  </svg>
-
-  <header class="nav">
-    <div class="nav-in">
-      <a class="wordmark" href="#top"><span class="marks" aria-hidden="true"><i class="mark mark--aletsch"></i><i class="mark mark--silvretta"></i><i class="mark mark--clariden"></i><i class="mark mark--pizol"></i></span>Gletscherli</a>
-      <a class="nav-live" href="#top" data-notyou-open>
-        <span class="live-dot" aria-hidden="true"></span>
-        <span data-i18n="liveLabel">Während du liest</span>
-        <strong class="num" data-mini-visit>0</strong>&nbsp;<span>m³</span>
-        <span class="nav-live-note" data-i18n="liveNote">läuft auch ohne dich</span>
-      </a>
-      <div class="nav-end">
-        <div class="lang" role="group" aria-label="Sprache" data-i18n-attr="aria-label:langLabel">
-          <button type="button" data-lang="de" aria-pressed="true">DE</button>
-          <button type="button" data-lang="en" aria-pressed="false">EN</button>
-        </div>
-        <button type="button" class="btn btn--small" data-open-chat="team"><span data-i18n="navAsk">Fragen</span><span class="ai-tag">KI</span></button>
-      </div>
+  <header class="head" data-head>
+    <a class="logo" href="#top">Gletscherli</a>
+    <nav class="head-nav" aria-label="Gletscher wählen" data-i18n-attr="aria-label:navLabel" data-head-nav></nav>
+    <div class="lang" role="group" aria-label="Sprache" data-i18n-attr="aria-label:langLabel">
+      <button type="button" data-lang="de" aria-pressed="true">DE</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
     </div>
   </header>
 
-  <main id="main">
+  <canvas class="hero-gl" id="gl" aria-hidden="true"></canvas>
+  <div class="veil" data-veil aria-hidden="true"></div>
 
-    <!-- 1 · Der Zähler (aus V4): zuerst nur Zähler und «Nicht wegen dir». Beim Scrollen rückt der Zähler
-         nach oben, die Notiz wird zum Banner (ohne Punkt). Genau eine Wasserfläche. -->
-    <section id="top" class="hero" aria-labelledby="hero-title" data-hero>
-      <div class="hero-pin" data-hero-pin>
-        <div class="hero-head" data-hero-head>
-          <figure class="ticker" data-ticker aria-labelledby="hero-title">
-            <p class="ticker-dry" data-digits aria-hidden="true"></p>
-            <div class="ticker-below" aria-hidden="true"><p class="ticker-wet" data-digits-wet></p></div>
-            <p class="visually-hidden" data-ticker-text></p>
-          </figure>
-          <p class="ticker-unit container"><span class="on-water" data-i18n="tickerUnit">Kubikmeter Eis haben die Schweizer Gletscher seit 2000 verloren, hochgerechnet bis jetzt.</span></p>
-          <div class="hero-note-slot" data-note-slot>
-            <div id="nicht-wegen-dir" class="not-you" data-not-you>
-              <h2 data-i18n="notYouTitle">Nicht wegen dir.</h2>
-              <p data-i18n="notYouText">Der Zähler läuft auch, wenn niemand zuschaut. Er rechnet nur hoch, wie viel Eis in der Zeit schmilzt, in der du hier bist. Er misst Zeit, nicht Schuld.</p>
-            </div>
-            <p class="not-you-banner" data-not-you-banner>
-              <strong data-i18n="notYouTitle">Nicht wegen dir.</strong>
-              <span class="not-you-short" data-i18n="notYouShort">Der Zähler misst Zeit, nicht Schuld.</span>
-              <button type="button" class="link-btn" data-notyou-open data-i18n="notYouMore">Mehr dazu</button>
-            </p>
-          </div>
-        </div>
+  <section class="hero" id="top" aria-labelledby="claim">
+    <div class="peaks" data-peaks></div>
+    <div class="claim">
+      <h1 class="claim-text" id="claim" data-claim data-i18n="claim">Vier Gletscher. Hundert Jahre Messung. Wähl einen.</h1>
+      <p class="small" data-i18n="claimNote">Jeder Gipfel steht für den höchsten Punkt eines Gletschers, von West nach Ost. Die Zahl ist sein Verlust seit Messbeginn, als Wasserschicht.</p>
+    </div>
+    <p class="scroll-cue" aria-hidden="true" data-i18n="scroll">Scroll</p>
+  </section>
 
-        <div class="hero-body container" data-hero-body>
-          <div class="hero-grid">
-            <div class="hero-text">
-              <h1 id="hero-title" data-i18n="heroTitle">So viel Eis ist seit 2000 geschmolzen. Vier Gletscher erzählen, warum.</h1>
-              <p class="lead" data-i18n="heroLead">Wähle einen Gletscher. Er führt dich durch seine Geschichte. Wer mehr wissen will, klickt auf die nummerierten Punkte im Diagramm.</p>
-              <p class="actions">
-                <a class="btn" href="#gletscher" data-i18n="heroStart">Gletscher wählen</a>
-                <button type="button" class="btn btn--line" data-open-chat="team"><span data-i18n="heroAsk">Gletscher fragen</span><span class="ai-tag">KI</span></button>
-              </p>
-            </div>
-            <figure class="hero-cube">
-              <svg class="cube" data-scene="live" role="img" data-i18n-attr="aria-label:cubeAlt" aria-label="Grössenvergleich: das Eis, das in der Zeit geschmolzen ist, in der du liest, als Würfel neben einem Menschen und einem Auto."></svg>
-              <figcaption><span data-i18n="visitPre">In der Zeit, in der du liest:</span> <strong class="num" data-visit>0</strong>&nbsp;<span data-i18n="visitPost">m³ Eis.</span><span data-cars></span></figcaption>
-            </figure>
-          </div>
-        </div>
+  <main class="story" id="story" data-story aria-live="off"></main>
 
-        <!-- Die eine Wasserfläche: steigt nach dem Laden einmal auf und bleibt auf Höhe des Zählers -->
-        <div class="water" data-water aria-hidden="true">
-          <svg preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="water-fill" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" class="water-stop-top" />
-                <stop offset="0.45" class="water-stop-mid" />
-                <stop offset="1" class="water-stop-end" />
-              </linearGradient>
-            </defs>
-            <path class="water-body" fill="url(#water-fill)" />
-            <path class="water-edge" />
-          </svg>
-        </div>
-
-        <button class="water-toggle" type="button" data-pause aria-pressed="false" data-i18n-attr="aria-label:waterPause" aria-label="Wellen anhalten">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-pause" d="M7 5h3v14H7zM14 5h3v14h-3z" /><path class="icon-play" d="M8 5l11 7-11 7z" /></svg>
-        </button>
-        <a class="scroll-cue" href="#gletscher" aria-hidden="true" tabindex="-1" data-scroll-cue><span data-i18n="scrollCue">Scrollen</span></a>
-      </div>
-    </section>
-
-    <!-- 2 · Vier Gletscher: gleich grosse Bilder im weissen Panel. Ein Klick zoomt ins Bild und
-         blendet in die Geschichte dieses Gletschers über. -->
-    <section id="gletscher" class="picker container" aria-labelledby="picker-title" data-picker>
-      <header class="picker-head">
-        <h2 id="picker-title" data-i18n="pickTitle">Vier Gletscher, vier Geschichten</h2>
-        <p class="lead" data-i18n="pickLead">Alle vier werden seit Jahrzehnten von GLAMOS gemessen. Wähle einen: Er erzählt dir seine Geschichte in der Ich-Form.</p>
-      </header>
-      <ul class="pick-list" role="list">
-        <li><button type="button" class="pick-card" data-pick="aletsch" aria-describedby="pick-role-aletsch">
-          <span class="pick-photo"><img src="assets/photos/aletsch.jpg" width="1400" height="933" alt="" loading="lazy"></span>
-          <span class="pick-name"><i class="mark mark--aletsch" aria-hidden="true"></i>Aletsch</span>
-          <span class="pick-role" id="pick-role-aletsch"><span data-i18n="roleAletsch">der Archivar</span></span>
-          <span class="pick-meta small" data-pick-meta="aletsch"></span>
-        </button></li>
-        <li><button type="button" class="pick-card" data-pick="silvretta" aria-describedby="pick-role-silvretta">
-          <span class="pick-photo"><img src="assets/photos/silvretta.jpg" width="1280" height="720" alt="" loading="lazy"></span>
-          <span class="pick-name"><i class="mark mark--silvretta" aria-hidden="true"></i>Silvretta</span>
-          <span class="pick-role" id="pick-role-silvretta"><span data-i18n="roleSilvretta">der Wetterfrosch</span></span>
-          <span class="pick-meta small" data-pick-meta="silvretta"></span>
-        </button></li>
-        <li><button type="button" class="pick-card" data-pick="clariden" aria-describedby="pick-role-clariden">
-          <span class="pick-photo"><img src="assets/photos/clariden.jpg" width="1280" height="960" alt="" loading="lazy"></span>
-          <span class="pick-name"><i class="mark mark--clariden" aria-hidden="true"></i>Clariden</span>
-          <span class="pick-role" id="pick-role-clariden"><span data-i18n="roleClariden">der Zähe</span></span>
-          <span class="pick-meta small" data-pick-meta="clariden"></span>
-        </button></li>
-        <li><button type="button" class="pick-card" data-pick="pizol" aria-describedby="pick-role-pizol">
-          <span class="pick-photo"><img src="assets/photos/pizol.jpg" width="1280" height="960" alt="" loading="lazy"></span>
-          <span class="pick-name"><i class="mark mark--pizol" aria-hidden="true"></i>Pizol</span>
-          <span class="pick-role" id="pick-role-pizol"><span data-i18n="rolePizol">der Seismograf</span></span>
-          <span class="pick-meta small" data-pick-meta="pizol"></span>
-        </button></li>
-      </ul>
-    </section>
-
-    <!-- 3 · Die Geschichte: reines Scrollen. Links die Abschnitte, rechts das Diagramm, das stehen bleibt. -->
-    <section id="story" class="story" aria-label="Die Geschichte" data-i18n-attr="aria-label:storyLabel" data-story>
-      <div class="story-bar" data-story-bar>
-        <div class="story-bar-in">
-          <div class="switch-g" role="radiogroup" aria-label="Gletscher wechseln" data-i18n-attr="aria-label:switchLabel" data-switch></div>
-          <nav class="rail" aria-label="Kapitel" data-i18n-attr="aria-label:railLabel" data-rail></nav>
-        </div>
-      </div>
-      <div class="scrolly" data-scrolly>
-        <div class="scrolly-fig">
-          <figure class="board" data-figure>
-            <figcaption class="fig-head">
-              <span class="fig-title" data-chart-title></span>
-              <span class="legend" data-chart-legend></span>
-            </figcaption>
-            <div class="fig-plot">
-              <svg class="chart" data-chart role="img"></svg>
-              <div class="hs-layer" data-hotspots></div>
-            </div>
-            <p class="fig-note small" data-chart-note hidden></p>
-            <p class="fig-foot small"><span data-i18n="figSource">Daten: GLAMOS, Release 2025</span> <span class="fig-hint" data-i18n="figHint">Nummerierte Punkte öffnen Details.</span> <button type="button" class="link-btn" data-table-open data-i18n="tableOpen">Alle Werte als Tabelle</button></p>
-          </figure>
-        </div>
-        <div class="scrolly-steps" data-steps></div>
-      </div>
-      <div class="story-end container" data-story-end>
-        <h2 data-i18n="endTitle">Ein anderer Gletscher?</h2>
-        <p class="lead" data-i18n="endLead">Alle vier haben dieselben Sommer erlebt. Jeder erzählt sie anders.</p>
-        <p class="end-actions" data-end-actions></p>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <div class="container footer-in">
-      <p class="footer-mark"><span class="marks" aria-hidden="true"><i class="mark mark--aletsch"></i><i class="mark mark--silvretta"></i><i class="mark mark--clariden"></i><i class="mark mark--pizol"></i></span>Gletscherli</p>
-      <div class="footer-cols">
-        <div>
-          <p class="col-label" data-i18n="fSources">Quellen</p>
-          <ul class="sources" data-all-sources></ul>
-        </div>
-        <div>
-          <p class="col-label" data-i18n="fNote">Hinweise</p>
-          <p class="small" data-i18n="fNoteText">Ein Jahr ist das hydrologische Jahr: 2022 heisst Oktober 2021 bis September 2022. Alle Werte in der Geschichte und im Detail-Panel sind aus den Messdaten gerechnet. Beim Claridenfirn fehlen die Jahre 1994 und 1995. Die Gespräche führt ein Sprachmodell (Claude) mit denselben Daten als Grundlage.</p>
-          <p class="col-label footer-sub" data-i18n="fPhotos">Fotos</p>
-          <ul class="sources">
-            <li>Aletsch (Fieschertal): Meizhi Lang, Unsplash License</li>
-            <li><a href="https://commons.wikimedia.org/wiki/File:Silvrettagletscher.jpg" target="_blank" rel="noopener">Silvretta (Juli 2020): 32-Fuß-Freak, Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></li>
-            <li><a href="https://commons.wikimedia.org/wiki/File:Claridenfirn_as_seen_from_Gemsfairenstock.jpg" target="_blank" rel="noopener">Clariden (September 2018): Capricorn4049, Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></li>
-            <li><a href="https://commons.wikimedia.org/wiki/File:Pizol2.JPG" target="_blank" rel="noopener">Pizol (Herbst 2006): David Büsser, Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></li>
-          </ul>
-        </div>
-        <div>
-          <p class="col-label" data-i18n="fTeam">Team</p>
-          <ul class="team">
-            <li><span data-i18n="tData">Daten:</span> <span class="fill" data-i18n="tbd">Name folgt</span></li>
-            <li><span data-i18n="tDesign">Design:</span> <span class="fill" data-i18n="tbd">Name folgt</span></li>
-            <li><span data-i18n="tFront">Frontend:</span> <span class="fill" data-i18n="tbd">Name folgt</span></li>
-            <li><span data-i18n="tChat">Chatbot:</span> <span class="fill" data-i18n="tbd">Name folgt</span></li>
-          </ul>
-          <p class="small" data-i18n="fCredit">ZHdK, Data Visualization, 3. Semester, 2026</p>
-        </div>
-      </div>
+  <footer class="foot">
+    <div>
+      <h2 data-i18n="fData">Daten</h2>
+      <ul data-sources></ul>
+    </div>
+    <div>
+      <h2 data-i18n="fMethod">So ist gerechnet</h2>
+      <p data-i18n="fMethodText">Massenbilanz: Schnee im Winter minus Schmelze im Sommer, als Wasserschicht über die ganze Gletscherfläche. Für Volumen in Eis teilen wir durch die Eisdichte 850&nbsp;kg/m³. Jahr heisst hydrologisches Jahr (2022 = Oktober 2021 bis September 2022).</p>
+    </div>
+    <div>
+      <h2 data-i18n="fCredits">Bilder und Stil</h2>
+      <p data-i18n="fCreditsText">Die Berge sind aus Rauschen gerechnet, keine Fotos. Stil nach dem Hero von tresmarescapital.com. ZHdK, Data Visualization, 3. Semester, 2026.</p>
     </div>
   </footer>
 
-  <!-- Detailebene: Panel von rechts (Handy: Blatt von unten) -->
+  <!-- Live-Ticker: klein, unten rechts (Handy: in der Kopfzeile) -->
+  <aside class="ticker" data-ticker aria-label="Live-Ticker" data-i18n-attr="aria-label:tickerLabel">
+    <div class="ticker-more" id="ticker-more" data-ticker-more hidden>
+      <p data-ticker-note></p>
+      <ul class="ticker-sources" data-ticker-sources></ul>
+    </div>
+    <button type="button" class="ticker-main" data-ticker-toggle aria-expanded="false" aria-controls="ticker-more">
+      <span class="ticker-row"><span class="ticker-dot" aria-hidden="true"></span><span class="ticker-num" data-ticker-num aria-hidden="true"></span><span class="ticker-unit" aria-hidden="true">m³</span><span class="ticker-short" aria-hidden="true" data-i18n="tickerShort">Eis seit 2000</span></span>
+      <span class="ticker-cap" data-i18n="tickerCap">Eis seit 2000, alle Schweizer Gletscher</span>
+      <span class="visually-hidden" data-ticker-sr></span>
+    </button>
+    <p class="ticker-visit" data-ticker-visit></p>
+  </aside>
+
+  <!-- Detailebene: Panel von rechts (Handy: Blatt von unten), aus V5 -->
   <dialog class="detail" data-detail aria-labelledby="detail-title">
     <div class="detail-in">
       <div class="detail-bar">
@@ -224,61 +82,12 @@
     </div>
   </dialog>
 
-  <!-- Gespräch (KI) -->
-  <dialog class="chat" data-chat aria-labelledby="chat-title">
-    <header class="chat-head">
-      <h2 id="chat-title" data-i18n="chatTitle">Frag die Gletscher</h2>
-      <button type="button" class="link-btn" data-chat-close data-i18n="close">Schliessen</button>
-    </header>
-    <div class="chat-to" role="radiogroup" aria-label="An wen" data-i18n-attr="aria-label:chatToLabel" data-chat-to>
-      <button type="button" role="radio" aria-checked="false" data-to="aletsch"><i class="mark mark--aletsch" aria-hidden="true"></i>Aletsch</button>
-      <button type="button" role="radio" aria-checked="false" data-to="silvretta"><i class="mark mark--silvretta" aria-hidden="true"></i>Silvretta</button>
-      <button type="button" role="radio" aria-checked="false" data-to="clariden"><i class="mark mark--clariden" aria-hidden="true"></i>Clariden</button>
-      <button type="button" role="radio" aria-checked="false" data-to="pizol"><i class="mark mark--pizol" aria-hidden="true"></i>Pizol</button>
-      <button type="button" role="radio" aria-checked="false" data-to="erklaerer"><i class="mark mark--x" aria-hidden="true"></i><span data-i18n="chatExplainer">Erklärer</span></button>
-      <button type="button" role="radio" aria-checked="true" data-to="team" data-i18n="chatTeam">Team</button>
-    </div>
-    <p class="chat-team small" data-chat-team></p>
-    <ol class="chat-log" data-chat-log aria-live="polite"></ol>
-    <div class="chat-examples" data-chat-examples></div>
-    <form class="chat-form" data-chat-form>
-      <p class="chat-ctx small" data-chat-ctx hidden></p>
-      <div class="chat-row">
-        <label class="visually-hidden" for="chat-input" data-i18n="chatLabel">Deine Frage</label>
-        <textarea id="chat-input" rows="1" maxlength="600" placeholder="Was war 2022 los?" data-i18n-attr="placeholder:chatPlaceholder"></textarea>
-        <button type="submit" class="btn" data-i18n="chatSend">Fragen</button>
-      </div>
-      <p class="chat-error" data-chat-error role="alert" hidden></p>
-      <p class="chat-note small" data-i18n="chatNote">Antworten von einer KI (Claude), gebaut auf den GLAMOS-Messwerten. Was nicht gemessen wurde, sagen die Gletscher auch so.</p>
-    </form>
-  </dialog>
-
-  <dialog class="sheet" data-notyou-dialog aria-labelledby="notyou-title">
-    <form method="dialog" class="sheet-close"><button type="submit" class="link-btn" data-i18n="close">Schliessen</button></form>
-    <h2 id="notyou-title" data-i18n="notYouTitle">Nicht wegen dir.</h2>
-    <div class="sheet-body">
-      <p data-i18n="notYouText">Der Zähler läuft auch, wenn niemand zuschaut. Er rechnet nur hoch, wie viel Eis in der Zeit schmilzt, in der du hier bist. Er misst Zeit, nicht Schuld.</p>
-      <p data-i18n="notYouCause">Dass die Schweizer Gletscher schmelzen, liegt an einem wärmeren Klima. Die Klimaforschung führt die Erwärmung hauptsächlich auf Treibhausgase zurück, die wir alle zusammen ausstossen, nicht auf einen Klick.</p>
-      <h3 data-i18n="srcQ">Woher kommt die Zahl?</h3>
-      <p data-i18n="srcP1">Ende 2025 lagen in den Schweizer Gletschern noch 45.1&nbsp;km³ Eis, 30&nbsp;km³ weniger als im Jahr 2000. 2026 kamen rund 2.5&nbsp;km³ dazu. Verteilt aufs Jahr sind das rund 79&nbsp;m³ pro Sekunde.</p>
-      <p data-i18n="srcP2">Eine Hochrechnung, kein Messwert: Im Sommer schmilzt viel mehr, im Winter fast nichts.</p>
-      <label class="switch"><input type="checkbox" data-summer> <span data-i18n="srcSummer">Sommerrate zeigen (Juli bis September 2026, rund 277&nbsp;m³/s)</span></label>
-      <ul class="sources" data-ticker-sources></ul>
-    </div>
-  </dialog>
-
   <dialog class="sheet" data-bg-dialog aria-labelledby="bg-title">
     <form method="dialog" class="sheet-close"><button type="submit" class="link-btn" data-i18n="close">Schliessen</button></form>
-    <p class="col-label" data-i18n="bgLabel">Hintergrund</p>
+    <p class="small" data-i18n="bgLabel">Hintergrund</p>
     <h2 id="bg-title" data-bg-title></h2>
     <div class="sheet-body" data-bg-body></div>
     <p class="small" data-i18n="bgNote">[extern] heisst: nicht aus den GLAMOS-Messdaten, sondern aus einer anderen Quelle.</p>
-  </dialog>
-
-  <dialog class="sheet sheet--wide" data-table-dialog aria-labelledby="table-title">
-    <form method="dialog" class="sheet-close"><button type="submit" class="link-btn" data-i18n="close">Schliessen</button></form>
-    <h2 id="table-title" data-i18n="tableTitle">Alle Werte</h2>
-    <div class="sheet-body" data-table></div>
   </dialog>
 </body>
 </html>

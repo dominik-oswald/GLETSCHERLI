@@ -1,4 +1,4 @@
-// Kleine Helfer: Zahlenformat, SVG und DOM, Bewegung. Zusammengeführt aus V2 und V3.
+// Kleine Helfer: Zahlenformat, SVG und DOM, Bewegung, Scroll-Fortschritt. Aus V2, V3 und V5.
 
 import { L } from './i18n.js';
 
@@ -68,4 +68,78 @@ export function paragraphs(text) {
     });
     return p;
   });
+}
+
+/** Volumen in Worten: unter 1 m³ in Litern, grosse Zahlen in Millionen/Milliarden */
+export function fmtVolume(m3) {
+  if (m3 >= 1e9) return `${fmt(m3 / 1e9, 1)} ${L('Milliarden', 'billion')} m³`;
+  if (m3 >= 1e6) return `${fmt(m3 / 1e6, 1)} ${L('Millionen', 'million')} m³`;
+  if (m3 >= 10) return `${fmt(m3)} m³`;
+  if (m3 >= 1) return `${fmt(m3, 1)} m³`;
+  return `${fmt(m3 * 1000)} ${L('Liter', 'litres')}`;
+}
+
+/** Dauer im Dativ: «einem Jahr», «3 Tagen» (aus V2) */
+export function fmtDuration(s) {
+  const units = [
+    [365.25 * 86400, L('einem Jahr', 'one year'), L('Jahren', 'years')],
+    [30.44 * 86400, L('einem Monat', 'one month'), L('Monaten', 'months')],
+    [7 * 86400, L('einer Woche', 'one week'), L('Wochen', 'weeks')],
+    [86400, L('einem Tag', 'one day'), L('Tagen', 'days')],
+    [3600, L('einer Stunde', 'one hour'), L('Stunden', 'hours')],
+    [60, L('einer Minute', 'one minute'), L('Minuten', 'minutes')],
+    [1, L('einer Sekunde', 'one second'), L('Sekunden', 'seconds')],
+  ];
+  for (const [size, one, many] of units) {
+    if (s >= size * 0.999) {
+      const v = Math.round(s / size);
+      return v === 1 ? one : `${v} ${many}`;
+    }
+  }
+  return L('einer Sekunde', 'one second');
+}
+
+// ---------- Scroll-Fortschritt pro Kapitel (aus V2): 0 = Kapitel beginnt, 1 = Bühne wird losgelassen
+const watchers = [];
+let ticking = false;
+
+export function onScrollProgress(section, fn) {
+  const w = { section, fn, last: -1 };
+  watchers.push(w);
+  requestUpdate();
+  return () => { const i = watchers.indexOf(w); if (i >= 0) watchers.splice(i, 1); };
+}
+function update() {
+  ticking = false;
+  if (document.documentElement.classList.contains('panel-open')) return;
+  const vh = window.innerHeight;
+  // erst alle Lagen lesen, dann zeichnen: sonst erzwingt jedes Kapitel ein neues Layout
+  const due = [];
+  for (const w of watchers) {
+    const r = w.section.getBoundingClientRect();
+    if (r.bottom < -vh || r.top > 2 * vh) continue;
+    const travel = r.height - vh;
+    const p = travel > 0 ? clamp(-r.top / travel) : clamp((vh - r.top) / vh);
+    if (Math.abs(p - w.last) > 0.0005) { w.last = p; due.push([w, p]); }
+  }
+  for (const [w, p] of due) w.fn(p);
+}
+export function requestUpdate(force = false) {
+  if (force) watchers.forEach((w) => (w.last = -1));
+  if (!ticking) { ticking = true; requestAnimationFrame(update); }
+}
+window.addEventListener('scroll', () => requestUpdate(), { passive: true });
+window.addEventListener('resize', () => requestUpdate(true));
+
+/** Text in Wörter zerlegen, jedes Wort gleitet aus einer Maske (Tres Mares). Gibt das Element zurück. */
+export function splitWords(el, text) {
+  el.replaceChildren();
+  el.classList.add('reveal');
+  text.trim().split(/\s+/).forEach((w, i) => {
+    const o = document.createElement('span'); o.className = 'w';
+    const s = document.createElement('span'); s.textContent = w; s.style.setProperty('--i', i);
+    o.append(s);
+    el.append(o, document.createTextNode(' '));
+  });
+  return el;
 }

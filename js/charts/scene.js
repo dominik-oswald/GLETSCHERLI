@@ -1,10 +1,14 @@
-// Hero: Eiswürfel neben Objekten mit bekannter Grösse (aus V2 js/scene.js). Die Kante ist die
-// dritte Wurzel des Volumens. Jedes Objekt wird EINMAL in Metern gezeichnet; pro Update ändert
-// sich nur ein transform pro Gruppe.
+// Aus V2 übernommen. Grössenvergleich (Diagramm): Eiswürfel neben Objekten mit bekannter Grösse, Seitenansicht.
+// Die Kante ist die dritte Wurzel des Volumens (ehrlicher Vergleich, nicht linear skaliert).
+//
+// Jedes Objekt wird EINMAL in Metern gezeichnet (y nach oben negativ, Boden bei 0).
+// Pro Update ändert sich nur ein transform pro Gruppe: das spart Rechenleistung.
+// V6: Massstab und Boden gleiten weich zum Ziel (kein Springen, wenn ein Objekt dazukommt), Objekte
+// blenden nach Grösse ein und aus, und die Masse der Fläche werden nur bei resize gelesen.
 
-import { REFERENCES } from './config.js';
-import { svgEl, fmtMeters, clamp } from './util.js';
-import { L, onLang } from './i18n.js';
+import { REFERENCES } from '../config.js';
+import { svgEl, fmtMeters, clamp } from '../util.js';
+import { L, onLang } from '../i18n.js';
 
 const DEPTH = 0.34; // Tiefe der schrägen Würfelseiten (Anteil der Kante)
 const NS = { 'vector-effect': 'non-scaling-stroke' };
@@ -34,30 +38,48 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
     for (const r of refs) r.lw = r.text.getComputedTextLength() || r.text.textContent.length * 7;
     measured = refs.every((r) => r.lw > 0);
   }
+  let W = 0, H = 0;
+  const readSize = () => { W = svg.clientWidth || 600; H = svg.clientHeight || 300; };
+  const view = { k: 0, g: 0 };   // angezeigter Massstab (px pro m) und Boden (px)
 
-  /** Würfel mit diesem Volumen zeichnen, `current` hervorheben. Gibt die Kante in Metern zurück. */
-  function update(volumeM3, current) {
-    const W = svg.clientWidth || 600;
-    const H = svg.clientHeight || 300;
+  /** Grösster Massstab, bei dem die sichtbare Reihe in die Breite passt (stetig, per Halbierung) */
+  function fitK(edge, k0, current) {
+    if (rowWidth(edge, k0, W, current) <= W) return k0;
+    let lo = k0 * 0.02, hi = k0;
+    for (let i = 0; i < 18; i++) { const m = Math.sqrt(lo * hi); if (rowWidth(edge, m, W, current) <= W) lo = m; else hi = m; }
+    return lo;
+  }
+
+  /**
+   * Würfel mit diesem Volumen zeichnen, `current` hervorheben. dt = Sekunden seit dem letzten Bild
+   * (0 = sofort ans Ziel). Gibt { edge, settled } zurück; settled = Massstab und Boden sind angekommen.
+   */
+  function update(volumeM3, current, dt = 0) {
+    if (!W) readSize();
     if (!measured) measureLabels();
     const edge = Math.cbrt(Math.max(0, volumeM3));
     const padTop = 30, padBottom = 36;
     const baseY = H - padBottom;
     const viewM = Math.max(edge * (1 + DEPTH) / 0.6, minViewM);
-    // Pixel pro Meter: nach Höhe, aber der Würfel nimmt höchstens 45 % der Breite ein (Handy)
-    let k = Math.min((baseY - padTop) / viewM, (W * 0.5) / Math.max(edge * (PUDDLE_L + PUDDLE_R), 0.001));
-    // Passen die sichtbaren Objekte nicht nebeneinander, herauszoomen, bis sie passen
-    for (let i = 0; i < 16 && rowWidth(edge, k, W, current) > W; i++) k *= 0.9;
-
+    // Pixel pro Meter: nach Höhe, aber der Würfel nimmt höchstens die halbe Breite ein (Handy)
+    const k0 = Math.min((baseY - padTop) / viewM, (W * 0.5) / Math.max(edge * (PUDDLE_L + PUDDLE_R), 0.001));
+    const kT = fitK(edge, k0, current);
     // Boden: unten, oder so, dass die Reihe in der Mitte steht
-    let groundY = baseY;
+    let gT = baseY;
     if (center) {
       const tallest = Math.max(
-        edge * k * (1 + DEPTH * 0.6) + 28,
-        ...refs.filter((r) => isShown(r, edge, k, current)).map((r) => drawnHeight(r) * k + 24),
+        edge * kT * (1 + DEPTH * 0.6) + 28,
+        ...refs.filter((r) => isShown(r, edge, kT, current)).map((r) => drawnHeight(r) * kT + 24),
       );
-      groundY = Math.min(baseY, Math.round((H + tallest) / 2));
+      gT = Math.min(baseY, Math.round((H + tallest) / 2));
     }
+    // weich nachführen (Massstab im Log-Raum), Zeitkonstante 0.22 s
+    const f = dt > 0 && view.k > 0 ? 1 - Math.exp(-dt / 0.22) : 1;
+    view.k = view.k > 0 ? Math.exp(Math.log(view.k) + (Math.log(kT) - Math.log(view.k)) * f) : kT;
+    view.g += (gT - view.g) * f;
+    const settled = Math.abs(Math.log(view.k / kT)) < 0.002 && Math.abs(view.g - gT) < 0.3;
+    if (settled) { view.k = kT; view.g = gT; }
+    const k = view.k, groundY = Math.round(view.g * 10) / 10;
 
     ground.setAttribute('x2', W);
     ground.setAttribute('y1', groundY); ground.setAttribute('y2', groundY);
@@ -68,8 +90,8 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
     cube.g.setAttribute('transform', `translate(${x0.toFixed(1)},${groundY}) scale(${e.toFixed(3)})`);
     cube.detail.style.display = e > 40 ? '' : 'none';
     cubeLabel.textContent = edge > 0.05 ? `${fmtMeters(edge)} ${L('Kante', 'edge')}` : '';
-    cubeLabel.setAttribute('x', x0 + e * (0.5 + DEPTH / 2));
-    cubeLabel.setAttribute('y', Math.max(14, groundY - e * (1 + DEPTH * 0.6) - 10));
+    cubeLabel.setAttribute('x', (x0 + e * (0.5 + DEPTH / 2)).toFixed(1));
+    cubeLabel.setAttribute('y', Math.max(14, groundY - e * (1 + DEPTH * 0.6) - 10).toFixed(1));
 
     // Referenzen rechts vom Würfel; jedes bekommt so viel Platz wie seine Beschriftung
     let x = x0 + e * PUDDLE_R + Math.max(12, e * 0.06);
@@ -77,31 +99,34 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
       r.g.classList.toggle('is-current', r.key === current);
       const t = r.show === 0 ? 1 : clamp((edge - r.show) / (r.show * 0.35));
       const w = r.w * k, h = r.h * k;
-      if (t <= 0 || !isShown(r, edge, k, current)) { r.g.style.display = 'none'; continue; }
-      r.g.style.display = '';
-      r.g.style.opacity = t;
-      const big = Math.max(w, h) > 16;
-      r.text.style.display = big ? '' : 'none';
+      if (t <= 0 || !isShown(r, edge, k, current)) { if (r.on !== false) { r.g.style.display = 'none'; r.on = false; } continue; }
+      if (r.on !== true) { r.g.style.display = ''; r.on = true; }
+      // kleine Objekte blenden nach ihrer Grösse in Pixeln aus, statt plötzlich zu verschwinden
+      const px = Math.max(w, h), min = minPx(r, current);
+      const a = t * (r.key === current ? 1 : clamp((px - min) / (min * 1.5)));
+      r.g.style.opacity = a.toFixed(3);
+      const big = px > 16;
+      if (r.big !== big) { r.text.style.display = big ? '' : 'none'; r.big = big; }
       const slot = Math.max(w, big ? r.lw : 0);
       const ox = x + (slot - w) / 2;
       r.body.setAttribute('transform', `translate(${ox.toFixed(1)},${groundY}) scale(${k.toFixed(4)})`);
       const lx = Math.max(r.lw / 2, Math.min(x + slot / 2, W - r.lw / 2 - 4));
       // Beschriftung, die auf den Würfel rutschen würde, weglassen
-      if (big && lx - r.lw / 2 < x0 + e * (1 + DEPTH) + 4) r.text.style.display = 'none';
+      if (big && lx - r.lw / 2 < x0 + e * (1 + DEPTH) + 4) { r.text.style.display = 'none'; r.big = null; }
       r.text.setAttribute('x', lx.toFixed(1));
       r.text.setAttribute('y', r.key === 'field' ? groundY + 18 : (groundY - drawnHeight(r) * k - 8).toFixed(1));
       x += slot + Math.max(12, 0.02 * W);
     }
-    return edge;
+    return { edge, settled };
   }
 
+  const minPx = (r, current) => (center && r.key !== current ? 10 : 1.2);
   /** Ist das Objekt bei diesem Massstab im Bild? */
   function isShown(r, edge, k, current) {
     if (r.show > 0 && edge <= r.show) return false;
     // Schmaler Bildschirm: neben dem Würfel nur das Objekt, von dem der Text spricht
-    if (center && svg.clientWidth < 600) return r.key === current;
-    const smallest = center && r.key !== current ? 10 : 1.2; // Pixel
-    return Math.max(r.w, r.h) * k >= smallest;
+    if (center && W < 600) return r.key === current;
+    return Math.max(r.w, r.h) * k >= minPx(r, current);
   }
 
   /** Breite der ganzen Reihe in Pixeln bei diesem Massstab (gleiche Abstände wie beim Zeichnen) */
@@ -116,7 +141,7 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
     return x - Math.max(12, 0.02 * W);
   }
 
-  window.addEventListener('resize', () => { measured = false; });
+  window.addEventListener('resize', () => { measured = false; W = 0; });
   onLang(() => {
     for (const r of refs) r.text.textContent = L(r.label, r.labelEn);
     measured = false;
@@ -292,3 +317,7 @@ const DRAW = {
   },
 };
 
+/** Welches Referenzobjekt hat der Würfel überholt (nach Höhe)? */
+export function overtaken(edge) {
+  return REFERENCES.filter((r) => r.phrase && edge > r.h).sort((a, b) => b.h - a.h)[0] || null;
+}
