@@ -61,16 +61,19 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
    */
   // V9: allow = Liste der Objekte, die gezeigt werden dürfen (Aufbau im Massstab); null = alle
   // V10: shift = 0 Würfel mittig … 1 links (Platz für die Vergleiche), gleitet wie Massstab und Boden
-  let allowSet = null;
-  function update(volumeM3, current, dt = 0, allow = null, shift = 1) {
+  // V11: force = Objekte, die zusätzlich zur normalen Reihe immer dabei sind (Burj Khalifa nach der Staumauer)
+  let allowSet = null, forceSet = null;
+  function update(volumeM3, current, dt = 0, allow = null, shift = 1, force = null) {
     allowSet = allow ? new Set(allow) : null;
+    forceSet = force ? new Set(force) : null;
     if (!W) readSize();
     if (!measured) measureLabels();
     const edge = Math.cbrt(Math.max(0, volumeM3));
     const padTop = 30, padBottom = 36;
     const baseY = H - padBottom;
     // V10: ausdrücklich erlaubte Objekte (Burj Khalifa) passen immer ganz ins Bild, auch neben einem kleinen Würfel
-    const refTall = allowSet ? Math.max(0, ...refs.filter((r) => allowSet.has(r.key)).map(drawnHeight)) : 0;
+    const pinned = (r) => allowSet?.has(r.key) || forceSet?.has(r.key);
+    const refTall = Math.max(0, ...refs.filter(pinned).map(drawnHeight));
     const viewM = Math.max(edge * (1 + DEPTH) / 0.6, minViewM, refTall / 0.9);
     // Pixel pro Meter: nach Höhe, aber der Würfel nimmt höchstens die halbe Breite ein (Handy)
     const k0 = Math.min((baseY - padTop) / viewM, (W * 0.5) / Math.max(edge * (PUDDLE_L + PUDDLE_R), 0.001));
@@ -116,7 +119,7 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
       r.g.classList.toggle('is-current', r.key === current);
       // V10: in der Mitte-Ansicht ist ein Objekt ganz da oder gar nicht (keine halb durchsichtigen Reste im
       // Stillstand). Es erscheint, wenn es gross genug ist (isShown), und blendet dann in der Zeit ein (CSS).
-      const t = allowSet || r.show === 0 || center ? 1 : clamp((edge - r.show) / (r.show * 0.35));
+      const t = allowSet || forceSet?.has(r.key) || r.show === 0 || center ? 1 : clamp((edge - r.show) / (r.show * 0.35));
       const w = r.w * k, h = r.h * k;
       if (t <= 0 || !isShown(r, edge, k, current)) { if (r.on !== false) { r.g.style.display = 'none'; r.on = false; } continue; }
       if (r.on !== true) {
@@ -126,7 +129,7 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
       // ohne Mitte-Ansicht: kleine Objekte blenden nach ihrer Grösse in Pixeln aus, statt plötzlich zu verschwinden
       const px = Math.max(w, h), min = minPx(r, current);
       if (!center) r.g.style.opacity = (t * (r.key === current ? 1 : clamp((px - min) / (min * 1.5)))).toFixed(3);
-      const big = px > 16 || !!allowSet;
+      const big = px > 16 || !!allowSet || !!forceSet?.has(r.key);
       if (r.big !== big) { r.text.style.display = big ? '' : 'none'; r.big = big; }
       const slot = Math.max(w, big ? r.lw : 0);
       const ox = x + (slot - w) / 2;
@@ -144,6 +147,7 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
   const minPx = (r, current) => (center && r.key !== current ? 18 : 1.2);
   /** Ist das Objekt bei diesem Massstab im Bild? */
   function isShown(r, edge, k, current) {
+    if (forceSet?.has(r.key)) return true;
     if (allowSet) return allowSet.has(r.key);
     // V10: in der Mitte-Ansicht kommen Vergleiche erst, wenn der Würfel sie klar überholt (früher: Einblenden nach Grösse)
     if (r.show > 0 && edge <= r.show * (center && r.key !== current ? 1.35 : 1)) return false;
@@ -306,30 +310,59 @@ const DRAW = {
     svgEl('rect', { class: 'obj-3', x: 9.9, y: -2.6, width: 2.2, height: 2.6 }, g);
   },
   bundeshaus(g) {
-    // V10: Parlamentsgebäude in Bern, schematisch, in derselben Schrägsicht wie der Würfel (Tiefe nach hinten oben),
-    // damit es als Körper wirkt: Seitenwand, Dach, Front mit Fensterreihen, Mittelbau mit Giebel, Tambour und Kuppel
+    // V10: Parlamentsgebäude in Bern, schematisch, in derselben Schrägsicht wie der Würfel (Tiefe nach hinten oben).
+    // V11: fertig gebaut. Der Mittelbau ist ein eigener Körper (Seite und Dach über den Flügeln), der Tambour steht
+    // auf seinem Dach, der Giebel davor deckt seinen Fuss ab, die Kuppel sitzt auf dem Tambour, darauf die Laterne.
     const { w, body, mid, dome } = BH, dx = BH_DX, dy = BH_DY;
+    const ox = DEPTH, oy = DEPTH * 0.6;                       // Versatz pro Meter Tiefe
+    const P = (x, z, yy) => `${(x + z * ox).toFixed(2)},${(-(yy + z * oy)).toFixed(2)}`;
+    const poly = (cls, pts, extra = {}) => svgEl('path', { class: cls, d: `M${pts.join(' L')} Z`, ...extra }, g);
+    // Flügel: Seitenwand, Dach, Front mit Fensterreihen, Sockel
     svgEl('path', { class: 'bh-side', d: `M${w},0 L${w + dx},${-dy} L${w + dx},${-body - dy} L${w},${-body} Z` }, g);
     svgEl('path', { class: 'bh-roof', d: `M0,${-body} L${dx},${-body - dy} L${w + dx},${-body - dy} L${w},${-body} Z` }, g);
     svgEl('rect', { class: 'bh-front', x: 0, y: -body, width: w, height: body }, g);
-    // Fensterreihen (drei Geschosse), Sockel
     let win = '';
-    for (const y of [-6, -12.5, -19]) for (let x = 3.5; x < w - 3; x += 4.6) if (x < 30 || x > 59) win += `M${x.toFixed(1)},${y} h1.8 v-3.2 h-1.8 Z `;
+    for (const y of [-6, -12.5, -19]) for (let x = 3.5; x < w - 3; x += 4.6) if (x < 28 || x > 60) win += `M${x.toFixed(1)},${y} h1.8 v-3.2 h-1.8 Z `;
     svgEl('path', { class: 'bh-win', d: win }, g);
     svgEl('rect', { class: 'bh-base', x: 0, y: -2.2, width: w, height: 2.2 }, g);
-    // Mittelbau mit Säulen und Giebel
-    svgEl('rect', { class: 'bh-mid', x: 30, y: -mid, width: 30, height: mid }, g);
+    svgEl('rect', { class: 'bh-cornice', x: -0.6, y: -body - 0.8, width: w + 1.2, height: 1.2 }, g);
+
+    // Mittelbau als Körper: x 30 … 60, 30 m tief, ragt über die Flügel
+    const m0 = 30, m1 = 60, mz = 30;
+    poly('bh-side', [P(m1, 0, body), P(m1, 0, mid), P(m1, mz, mid), P(m1, mz, body)]);
+    poly('bh-roof', [P(m0, 0, mid), P(m0, mz, mid), P(m1, mz, mid), P(m1, 0, mid)]);
+
+    // Tambour (Zylinder) mitten auf dem Dach des Mittelbaus
+    const [cx, base] = P(45, mz / 2, mid).split(',').map(Number);
+    const r = 9, ry = 1.8, top = base - 12;
+    svgEl('path', { class: 'bh-mid', d: `M${cx - r},${base} V${top} H${cx + r} V${base} A${r},${ry} 0 0 1 ${cx - r},${base} Z` }, g);
+    svgEl('path', { class: 'bh-shade', d: `M${cx + r * 0.35},${base + ry * 0.94} V${top} H${cx + r} V${base} A${r},${ry} 0 0 1 ${cx + r * 0.35},${base + ry * 0.94} Z` }, g);
+    let slits = '';
+    for (const f of [-0.75, -0.42, -0.1, 0.22, 0.54]) slits += `M${(cx + f * r).toFixed(2)},${(top + 3).toFixed(2)} v5.5 h1.3 v-5.5 Z `;
+    svgEl('path', { class: 'bh-win', d: slits }, g);
+    svgEl('rect', { class: 'bh-cornice', x: cx - r - 1, y: top - 1.2, width: 2 * r + 2, height: 1.4 }, g);
+
+    // Front des Mittelbaus mit Säulen, Giebel davor (deckt den Fuss des Tambours ab)
+    svgEl('rect', { class: 'bh-mid', x: m0, y: -mid, width: m1 - m0, height: mid }, g);
     let cols = '';
     for (let x = 33; x <= 57; x += 4) cols += `M${x},-3 V${-mid + 6} `;
     svgEl('path', { class: 'bh-col', d: cols, 'vector-effect': 'non-scaling-stroke' }, g);
-    svgEl('path', { class: 'bh-roof', d: `M28,${-mid} L45,${-mid - 6} L62,${-mid} Z` }, g);
-    // Tambour und Kuppel, etwas nach hinten versetzt (Mitte der Tiefe)
-    const cx = 45 + dx / 2, by = -mid - dy / 2 - 2;
-    svgEl('rect', { class: 'bh-mid', x: cx - 9, y: by - 9, width: 18, height: 9 }, g);
-    svgEl('path', { class: 'bh-dome', d: `M${cx - 10},${by - 9} C${cx - 10},${by - 23} ${cx + 10},${by - 23} ${cx + 10},${by - 9} Z` }, g);
-    svgEl('path', { class: 'bh-dome-hi', d: `M${cx - 7},${by - 11} C${cx - 6},${by - 19} ${cx - 1},${by - 21} ${cx + 2},${by - 21}`, 'vector-effect': 'non-scaling-stroke' }, g);
-    svgEl('rect', { class: 'bh-mid', x: cx - 1.6, y: -dome - 2, width: 3.2, height: dome + 2 + by - 20 }, g);
-    svgEl('circle', { class: 'bh-dome', cx, cy: -dome - 2.5, r: 1.2 }, g);
+    svgEl('rect', { class: 'bh-cornice', x: m0 - 1, y: -mid - 0.6, width: m1 - m0 + 2, height: 1.2 }, g);
+    const gy = -mid - 0.6, gt = gy - 6.5;
+    poly('bh-roof', [`45,${gt}`, `${m1 + 2},${gy}`, P(m1 + 2, 5, -gy), P(45, 5, -gt)]);
+    svgEl('path', { class: 'bh-gable', d: `M${m0 - 2},${gy} L45,${gt} L${m1 + 2},${gy} Z` }, g);
+    svgEl('path', { class: 'bh-tymp', d: `M${m0 + 2.5},${gy - 0.7} L45,${gt + 1.6} L${m1 - 2.5},${gy - 0.7} Z` }, g);
+
+    // Kuppel auf dem Tambour, Laterne mit kleiner Haube und Kugel
+    const kb = top - 1.2, kh = 12.5;
+    svgEl('path', { class: 'bh-dome', d: `M${cx - r - 0.5},${kb} C${cx - r - 0.5},${kb - kh * 1.33} ${cx + r + 0.5},${kb - kh * 1.33} ${cx + r + 0.5},${kb} Z` }, g);
+    svgEl('path', { class: 'bh-dome-sh', d: `M${cx + 2},${kb} C${cx + 4.5},${kb - kh * 1.1} ${cx + r + 0.5},${kb - kh * 0.9} ${cx + r + 0.5},${kb} Z` }, g);
+    svgEl('path', { class: 'bh-dome-hi', d: `M${cx - 6.5},${kb - 2} C${cx - 5.5},${kb - 9} ${cx - 1.5},${kb - 11.5} ${cx + 1.5},${kb - 12}`, 'vector-effect': 'non-scaling-stroke' }, g);
+    const lb = kb - kh + 0.6, lt = -dome + 1.5;
+    svgEl('rect', { class: 'bh-mid', x: cx - 1.8, y: lt, width: 3.6, height: lb - lt }, g);
+    svgEl('rect', { class: 'bh-shade', x: cx + 0.4, y: lt, width: 1.4, height: lb - lt }, g);
+    svgEl('path', { class: 'bh-dome', d: `M${cx - 2.4},${lt} C${cx - 2.4},${lt - 3} ${cx + 2.4},${lt - 3} ${cx + 2.4},${lt} Z` }, g);
+    svgEl('circle', { class: 'bh-dome', cx, cy: lt - 3, r: 0.9 }, g);
   },
   burj(g) {
     // V10: Burj Khalifa (828 m) als gestufte Silhouette mit Spitze. Rechte Hälfte im Schatten.

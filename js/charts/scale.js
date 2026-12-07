@@ -5,7 +5,7 @@
 //   0  nur der Würfel (V10: mittig), er wächst auf das Eis einer Minute
 //   1  ein Mensch kommt dazu, der Würfel gleitet nach links   2  Auto und Bus kommen dazu
 //   3–7  1 Stunde, 1 Tag, 1 Woche, 1 Monat, 1 Jahr (V10: erst jetzt erscheint die Zeitachse, mit «1 Min.»)
-//   8  V10: der Würfel eines Jahres neben dem Burj Khalifa (828 m)
+//   8  V10: der Würfel eines Jahres neben dem Burj Khalifa (828 m). V11: die Reihe bleibt, der Burj kommt nach der Staumauer
 // Kein Rekordjahr mehr (2022 fällt hier weg).
 // Grundlage: Eisverlust im letzten Messjahr = Wasserschicht × Fläche ÷
 // Eisdichte (scripts/analyse.py → v6.scale). Der Würfel gleitet weich (eigene Bildschleife, schläft im Stillstand).
@@ -28,7 +28,8 @@ const STOPS = [
 const PHASES = [
   { stop: 0, allow: [] }, { stop: 0, allow: ['person'] }, { stop: 0, allow: ['person', 'car', 'bus'] },
   { stop: 1 }, { stop: 2 }, { stop: 3 }, { stop: 4 }, { stop: 5 },
-  { stop: 5, allow: ['burj'], burj: true },
+  // V11: der Burj Khalifa steht nicht mehr allein, er kommt in der Reihe direkt nach der Staumauer dazu
+  { stop: 5, burj: true },
 ];
 const AXIS_FROM = 3;   // V10: Zeitachse erst ab «1 Stunde»
 const times = (n) => (n < 10 ? fmt(n, 1) : fmt(n));
@@ -77,7 +78,7 @@ export function scaleChapter({ G }) {
     if (Math.abs(goal - shown) < 0.002) shown = goal;
     const v = Math.exp(shown);
     const cur = burj ? 'burj' : allow && !allow.length ? null : compare(v).key;
-    const { settled } = scene.update(v, cur, reduce ? 0 : dt, allow, shift);
+    const { settled } = scene.update(v, cur, reduce ? 0 : dt, allow, shift, burj ? ['burj'] : null);
     if (shown !== goal || !settled) raf = requestAnimationFrame(frame);
     else lastT = 0;
   }

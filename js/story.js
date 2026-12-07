@@ -157,7 +157,7 @@ export const guideText = (c) => L(...(typeof c.guide === 'string' ? GUIDE[c.guid
 /** «+ Was zeigt das Diagramm?»: öffnet die Erklärung in der Info-Spalte neben dem Diagramm (js/info.js) */
 function guideEl(c, hooks) {
   const btn = h('button', { type: 'button', class: 'guide-btn', 'aria-expanded': 'false' });
-  btn.append(h('i', { 'aria-hidden': 'true' }, '+'), document.createTextNode(c.guideLabel || L('Was zeigt das Diagramm?', 'What does the chart show?')));
+  btn.append(h('i', { 'aria-hidden': 'true' }), document.createTextNode(c.guideLabel || L('Was zeigt das Diagramm?', 'What does the chart show?')));
   btn.addEventListener('click', () => hooks.onGuide?.(c.view, btn, guideText(c)));
   const gw = h('div', { class: 'guide' });
   gw.append(btn);
@@ -168,7 +168,7 @@ function guideEl(c, hooks) {
 function popGuide(c) {
   const id = `g-${c.id}`;
   const btn = h('button', { type: 'button', class: 'guide-btn', 'aria-expanded': 'false', 'aria-controls': id });
-  btn.append(h('i', { 'aria-hidden': 'true' }, '+'), document.createTextNode(c.guideLabel || L('Woher kommt diese Zahl?', 'Where does this number come from?')));
+  btn.append(h('i', { 'aria-hidden': 'true' }), document.createTextNode(c.guideLabel || L('Woher kommt diese Zahl?', 'Where does this number come from?')));
   const card = h('div', { class: 'guide-pop', id, role: 'note', hidden: '' });
   const close = h('button', { type: 'button', class: 'guide-pop-x', 'aria-label': L('Schliessen', 'Close') }, '×');
   card.append(h('p', {}, guideText(c)), close);
@@ -327,7 +327,7 @@ function overview(data, G, slug) {
     section: sec,
     mountMap: () => createMap(box, {
       key: slug, tiles: K.karten[slug], focus: { rect: K.karten[slug].rect }, outline: outline.rings,
-      places: K.orte[slug], label: NAME[slug], fit: 0.84,
+      places: K.orte[slug], label: NAME[slug], fit: 0.8,
     }),
   };
 }

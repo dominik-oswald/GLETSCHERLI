@@ -82,7 +82,7 @@ button { font: inherit; color: inherit; }
 .ht-cap b, .ht-visit b { color: var(--accent-text); font-weight: 600; }
 .ht-visit { margin-top: var(--space-lg); font-size: clamp(1rem, 1.25vw, 1.1875rem); }
 .ht-link { display: inline-flex; align-items: center; gap: 10px; margin-top: var(--space-md); font-size: var(--text-md); text-decoration: none; }
-.ht-link i { width: 24px; height: 24px; border-radius: 50%; border: var(--hair) solid currentColor; display: grid; place-items: center; font-style: normal; font-size: 15px; }
+.ht-link i { position: relative; flex: none; width: 24px; height: 24px; border-radius: 50%; border: var(--hair) solid currentColor; box-sizing: border-box; font-size: 0; color: inherit; }
 .ht-link:hover span { text-decoration: underline; }
 .hero-ticker.is-back { pointer-events: none; }
 .hero-ticker .ht-link, .hero-ticker .ht-visit, .hero-ticker .ht-cap { transition: opacity 0.4s ease; }
@@ -214,7 +214,12 @@ main { position: relative; z-index: 3; background: var(--bg); }
 .step.on.in .step-extra { opacity: 1; }
 .guide { margin-top: var(--space-lg); }
 .guide-btn { display: inline-flex; align-items: center; gap: 10px; background: none; border: 0; padding: 8px 0; cursor: pointer; font-size: var(--text-sm); letter-spacing: 0.01em; }
-.guide-btn i { width: 22px; height: 22px; border-radius: 50%; border: var(--hair) solid var(--ink); display: grid; place-items: center; font-style: normal; font-size: 14px; line-height: 1; transition: transform 0.4s var(--ease-out); }
+.guide-btn i { position: relative; flex: none; width: 22px; height: 22px; border-radius: 50%; border: var(--hair) solid currentColor; color: var(--ink); box-sizing: border-box; font-size: 0; transition: transform 0.4s var(--ease-out); }
+/* V11: Plus als zwei Balken statt Schriftzeichen, damit es in jeder Schrift exakt mittig sitzt */
+.ht-link i::before, .ht-link i::after, .guide-btn i::before, .guide-btn i::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 1.5px; background: currentColor; border-radius: 1px; transform: translate(-50%, -50%);
+}
+.ht-link i::after, .guide-btn i::after { transform: translate(-50%, -50%) rotate(90deg); }
 .guide-btn[aria-expanded="true"] i { transform: rotate(45deg); }
 .guide-text { margin-top: var(--space-xs); font-size: var(--text-sm); color: var(--ink-2); max-width: 36ch; line-height: 1.45; }
 
@@ -876,6 +881,9 @@ main { position: relative; z-index: 3; background: var(--bg); }
 .overview > .ov-text { grid-column: 1; grid-row: 1; }
 .overview > .facts { grid-column: 1; grid-row: 2; }
 .overview > .ov-map { grid-column: 2; grid-row: 2; align-self: stretch; position: relative; display: block; min-height: 260px; }
+/* V11: Die Karte war als flacher Streifen (so hoch wie die Tabelle) abgeschnitten. Jetzt reicht sie vom Titel bis zur
+   letzten Tabellenlinie, der Gletscher hat oben und unten Luft und läuft nicht mehr in den Verlauf. */
+.overview > .ov-map { grid-row: 1 / span 2; }
 .ov-map .map-box { aspect-ratio: auto; height: 100%; }
 .ov-map > .fig-cap { position: absolute; top: calc(100% + 10px); left: 0; right: 0; margin: 0; }
 @media (max-width: 820px) {
@@ -891,3 +899,19 @@ main { position: relative; z-index: 3; background: var(--bg); }
 .ticker.is-docked[data-fit="2"] .ticker-short { display: none; }
 /* V10: Vergleichsobjekte im Massstab blenden in der Zeit ein, nie halb durchsichtig im Stillstand (scene.js) */
 .ref-group { transition: opacity 0.45s var(--ease-out); }
+
+/* V11: Legende im Text des Zeichen-Diagramms (gemessen, deine Linie, die anderen) */
+.step-text .lg { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; font-size: var(--text-sm); color: var(--ink-2); }
+.step-text .lg-row { display: flex; align-items: center; gap: 10px; }
+.lg-sw { flex: none; width: 22px; height: 0; border-top: 2px solid var(--ink); border-radius: 2px; }
+.lg-sw--real { border-top-width: calc(var(--line-w, 2) * 1px); }
+.lg-sw--you { border-top-color: var(--accent); }
+.lg-sw--crowd { border-top-width: 1.5px; border-top-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+/* V11: Bundeshaus fertig gebaut */
+.bh-cornice { fill: #b9b9b9; }
+.bh-gable { fill: #c6c6c6; }
+.bh-tymp { fill: #b2b2b2; }
+.bh-shade { fill: #000; opacity: 0.12; }
+.bh-dome-sh { fill: #000; opacity: 0.1; }
+/* V11: Die Karte beginnt jetzt im hellen Verlauf unter der Kopfzeile, ein weisser Kasten würde dort als Kante sichtbar */
+.ov-map .map { background: transparent; }

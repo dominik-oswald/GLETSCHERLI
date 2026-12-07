@@ -1,8 +1,8 @@
 {
-  "name": "tales-v10",
+  "name": "tales-v11",
   "private": true,
   "type": "module",
-  "description": "tales V10: Flug unter dem Ticker durch die Wolken auf eine Relief-Karte der Schweiz, Schwenk auf die vier Gletscher, Wahl ist Pflicht, Loop am Seitenende, Massstab mit Bundeshaus und Burj Khalifa",
+  "description": "tales V11 (Plus mittig, Karte hoch, Bundeshaus fertig, Burj nach der Staumauer, fremde Linien erst nach Prüfen). V10: Flug unter dem Ticker durch die Wolken auf eine Relief-Karte der Schweiz, Schwenk auf die vier Gletscher, Wahl ist Pflicht, Loop am Seitenende, Massstab mit Bundeshaus und Burj Khalifa",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "data": "python3 scripts/analyse.py",

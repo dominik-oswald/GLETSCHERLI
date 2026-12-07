@@ -5,8 +5,9 @@
 //   0  nur der Startpunkt, Zoom: die Null oben ist die Zunge bei der ersten Messung
 //   1  die ersten Messungen kommen dazu, Zoom-out: jede Messung ein Punkt
 //   2  die ganze Breite, die Linie wächst bis zum Stichjahr (v7.length_cut)
-//   3  «Zeichne selber weiter»: Zoom auf die Zeichenzone (gross), Striche anderer Personen blass dahinter
-//   4  Auflösung: die gemessene Linie zeichnet sich ein, Zoom zurück auf alles, Urteil
+//   3  «Zeichne selber weiter»: Zoom auf die Zeichenzone (gross)
+//   4  Auflösung: die gemessene Linie zeichnet sich ein, Zoom zurück auf alles, Urteil. V11: erst jetzt die Striche
+//      der anderen Personen, dazu eine Legende im Text (gemessen, deine Linie, die anderen)
 //   5  Karte: Kreis mit Radius = verlorene Länge um den Zürich HB
 // V8 (Feedback V7): keine Zeilen mehr über dem Diagramm, y-Achse heisst nur «Zungenlänge» (ohne Jahreszahl),
 // Ticks «−1 km». Das Blau liegt UNTER der Linie: das Eis, das noch da ist. So schrumpft die Fläche mit dem Rückzug.
@@ -64,10 +65,16 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
   // ---------- Linien «der drei Personen vor dir»: simuliert, bei jedem Laden neu (js/charts/striche.js)
   // einmal pro Laden und Gletscher (bleibt beim Sprachwechsel gleich)
   const crowd = { list: (store.crowd ||= fakeStriche({ cut, last, cutV, real, lo, top: cutV + Math.abs(lo) * 0.05 })) };
-  // V10: erst sichtbar, wenn die eigene Linie bis zum Schluss gezeichnet ist (oder nach der Auflösung)
-  const crowdOn = () => (hasGuessAll() && !drawing) || !!store.lrevealed;
-  const crowdLine = () => (crowdOn() ? L(' Blass dahinter: die Linien der drei Personen vor dir.', ' Faint behind it: the lines of the three people before you.') : '');
+  // V11: erst nach «Prüfen» sichtbar (vorher verraten sie die Antwort)
+  const crowdOn = () => !!store.lrevealed;
   const crowdVerdict = () => '';
+  // V11: Legende im Text links, damit klar ist, welche Linie was ist
+  const sw = (cls) => `<i class="lg-sw ${cls}" aria-hidden="true"></i>`;
+  const legend = (withGuess) => `<span class="lg">${[
+    `${sw('lg-sw--real')}${L(`Gemessen: meine Zunge bis ${last}`, `Measured: my tongue up to ${last}`)}`,
+    withGuess ? `${sw('lg-sw--you')}${L('Deine Linie', 'Your line')}` : '',
+    crowd.list.length ? `${sw('lg-sw--crowd')}${L('Die Linien der drei Personen vor dir', 'The lines of the three people before you')}` : '',
+  ].filter(Boolean).map((t) => `<span class="lg-row">${t}</span>`).join('')}</span>`;
 
   // ---------- Texte (Ich-Form)
   const tempo = () => {
@@ -117,20 +124,20 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
       return {
         title: L('Zeichne selber weiter.', 'Draw it yourself.'),
         text: L(
-          `Wie ging es mit mir nach ${cut} weiter? Zieh die Linie im Diagramm bis ${last} und drück dann <b>Prüfen</b>.`,
-          `What happened to me after ${cut}? Drag the line in the chart up to ${last}, then press <b>Check</b>.`,
-        ) + crowdLine(),
+          `Wie ging es mit mir nach ${cut} weiter? Die <b>schwarze Linie</b> zeigt, wie viel kürzer meine Zunge bis ${cut} war. Zieh sie im Diagramm als <span class="hot">deine Linie</span> weiter bis ${last} und drück dann <b>Prüfen</b>. Danach siehst du, was gemessen wurde und wie die Personen vor dir geschätzt haben.`,
+          `What happened to me after ${cut}? The <b>black line</b> shows how much shorter my tongue was by ${cut}. Continue it in the chart as <span class="hot">your line</span> up to ${last}, then press <b>Check</b>. Afterwards you will see what was measured and how the people before you guessed.`,
+        ),
       };
     }
     const g = store.lfinal;
     const tol = Math.max(Math.abs(real - cutV) * 0.15, km ? 0.05 : 15);
     const head = `<span class="verdict">${len(real)}</span>`;
     const others = crowdVerdict();
-    if (g == null) return { title: L(`Gemessen: ${len(real)} kürzer.`, `Measured: ${len(real)} shorter.`), text: `${head}${L(`Von ${len(cutV)} im Jahr ${cut} auf ${len(real)} im Jahr ${last}.`, `From ${len(cutV)} in ${cut} to ${len(real)} in ${last}.`)} ${tempo()}${others}` };
+    if (g == null) return { title: L(`Gemessen: ${len(real)} kürzer.`, `Measured: ${len(real)} shorter.`), text: `${head}${L(`Von ${len(cutV)} im Jahr ${cut} auf ${len(real)} im Jahr ${last}.`, `From ${len(cutV)} in ${cut} to ${len(real)} in ${last}.`)} ${tempo()}${others}${legend(false)}` };
     const you = L(`Du hast <span class="hot">${len(g)}</span> geschätzt, gemessen sind <b>${len(real)}</b>.`, `You guessed <span class="hot">${len(g)}</span>; the measurement is <b>${len(real)}</b>.`);
-    if (g > real + tol) return { title: L('Unterschätzt.', 'Underestimated.'), text: `${head}${you} ${tempo()}${others}` };
-    if (g < real - tol) return { title: L('Schwärzer gesehen.', 'Darker than reality.'), text: `${head}${you} ${L('Du hast mehr Rückzug erwartet. Viel ist es trotzdem.', 'You expected more retreat. It is still a lot.')}${others}` };
-    return { title: L('Gut geschätzt.', 'Good guess.'), text: `${head}${you} ${L(`Du lagst ${len(g - real)} daneben.`, `You were ${len(g - real)} off.`)} ${tempo()}${others}` };
+    if (g > real + tol) return { title: L('Unterschätzt.', 'Underestimated.'), text: `${head}${you} ${tempo()}${others}${legend(true)}` };
+    if (g < real - tol) return { title: L('Schwärzer gesehen.', 'Darker than reality.'), text: `${head}${you} ${L('Du hast mehr Rückzug erwartet. Viel ist es trotzdem.', 'You expected more retreat. It is still a lot.')}${others}${legend(true)}` };
+    return { title: L('Gut geschätzt.', 'Good guess.'), text: `${head}${you} ${L(`Du lagst ${len(g - real)} daneben.`, `You were ${len(g - real)} off.`)} ${tempo()}${others}${legend(true)}` };
   }
 
   // ---------- Ausschnitt pro Schritt (Jahre, Werte) und Ziel je nach Scroll (wie bars.js)
@@ -296,7 +303,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
     if (!els.crowd) return;
     const inStep = curI >= DRAW && curI <= MEAS && crowd.list.length > 0;
     els.crowd.style.display = inStep ? '' : 'none';
-    // V10: blendet ein, sobald die eigene Linie steht
+    // V11: blendet erst nach «Prüfen» ein
     els.crowd.classList.toggle('is-on', inStep && crowdOn());
     if (!inStep) return;
     const paths = crowd.list.slice(-60).map((v) => {
