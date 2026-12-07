@@ -1,8 +1,8 @@
 {
-  "name": "tales-v14",
+  "name": "tales-v15",
   "private": true,
   "type": "module",
-  "description": "tales V14 (Pizol als Geist, ruhiger Massstab, Titel der Highlights aus den Daten, Zunge: erst zeichnen, eigener Standort, Orte korrigiert, lange Wörter passen). V13: (schärferes Relief im Hero, Bühne im Massstab, Plus-Jahre erklärt, Strecke drehbar und eigener Startort). V12: (Plus mittig, Karte hoch, Bundeshaus fertig, Burj nach der Staumauer, fremde Linien erst nach Prüfen). V10: Flug unter dem Ticker durch die Wolken auf eine Relief-Karte der Schweiz, Schwenk auf die vier Gletscher, Wahl ist Pflicht, Loop am Seitenende, Massstab mit Bundeshaus und Burj Khalifa",
+  "description": "tales V15 (neues Logo, ohne Wappen, Achse unter dem Diagramm, einfache Highlight-Texte, Pause beim Erklären, pro Gletscher einmal zeichnen, Loop-Hinweis). V14: (Pizol als Geist, ruhiger Massstab, Titel der Highlights aus den Daten, Zunge: erst zeichnen, eigener Standort, Orte korrigiert, lange Wörter passen). V13: (schärferes Relief im Hero, Bühne im Massstab, Plus-Jahre erklärt, Strecke drehbar und eigener Startort). V12: (Plus mittig, Karte hoch, Bundeshaus fertig, Burj nach der Staumauer, fremde Linien erst nach Prüfen). V10: Flug unter dem Ticker durch die Wolken auf eine Relief-Karte der Schweiz, Schwenk auf die vier Gletscher, Wahl ist Pflicht, Loop am Seitenende, Massstab mit Bundeshaus und Burj Khalifa",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "data": "python3 scripts/analyse.py",

@@ -1,8 +1,17 @@
-# tales (V14)
+# tales (V15)
 
-V14 baut auf V13 auf. V2 bis V13 bleiben unverändert.
+V15 baut auf V14 auf. V2 bis V14 bleiben unverändert.
 
-## Was neu ist in V14
+## Was neu ist in V15
+
+- **Logo** oben links aus `Logo/Logo_Tales.svg` (als `assets/logo/tales.svg`), auch auf der Ticker-Seite.
+- **Übersicht:** ohne Kantonswappen, der Name des Gletschers in Akzentfarbe.
+- **Unter den Diagrammen:** links die Beschriftung der y-Achse und die Quelle, rechts «Angaben ohne Gewähr», bündig mit der letzten Jahreszahl (`axisLabel` am Kapitel, `figNote` in `js/story.js`, `alignNote` in `js/charts/frame.js`).
+- **Highlights im Balkendiagramm:** kurze Texte ohne Ränge (was geschah, warum, was es heisst), Titel ohne Ränge. Beim Aufbau geht es pro Erklärungsschritt erst nach einer Sekunde weiter (`maxP` in `js/charts/bars.js`).
+- **Zunge:** Pro Gletscher muss man die Linie einmal fertig zeichnen, egal wie man ankommt. Der Merker gilt für den Besuch (sessionStorage `tales-drawn`). Sind alle gezeichnet, scrollt man frei.
+- **Schluss:** Gletscher in derselben Reihenfolge wie die Kopfzeile (`MENU_ORDER` in `js/data.js`), ohne «Zurück zu den Bergen». Am Seitenende ein Hinweis, dass der Loop weiterführt.
+
+## Was neu war in V14
 
 - **Pizol heisst «der Geist»** (statt Seismograf): Er gilt seit 2022 als erloschen.
 - **Massstab ruhiger** (`js/charts/scene.js`, `js/charts/scale.js`): Der Massstab folgt dem Würfel ohne Verzögerung, nur der Sprung beim Dazukommen eines Objekts gleitet (0.28 s). Vorher wurde der Würfel bei jedem Zeitschritt kurz zu gross und zoomte zurück. Auto und Bus kommen nacheinander. Beim Burj bleibt der Würfel auf einem Jahr (vorher wuchs er nochmals vom Monat aus, und bei kleinen Gletschern verschwand dabei die Staumauer). Mensch, Auto und Bus bleiben nach dem Aufbau stehen, bis sie zu klein sind (vorher verschwand der Bus bei Silvretta, Clariden und Pizol mit «1 Stunde» und kam später wieder). Nach einer Pause gleitet die Szene im ersten Bild (vorher Zeitabstand 0 = sofortiger Sprung). Die Bergkette im Hintergrund ist wieder weg (`scripts/panorama.py` bleibt als Werkzeug liegen).

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'dist');
-const COPY = ['index.html', 'ticker.html', 'css', 'js', 'data', 'assets/relief', 'assets/tiles', 'assets/wappen'];
+const COPY = ['index.html', 'ticker.html', 'css', 'js', 'data', 'assets/relief', 'assets/tiles', 'assets/logo'];   // V15: ohne Wappen, mit Logo
 
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });

@@ -34,7 +34,8 @@ export function tag(data, slug, view, hs) {
     case 'first': return L(`${y}: Messbeginn`, `${y}: first year`);
     case 'best': return G.mbByYear.get(y).annual_mm > 0 ? L(`${y}: bestes Jahr`, `${y}: best year`) : L(`${y}: bestes Jahr, trotzdem Minus`, `${y}: best year, still a loss`);
     case 'lastplus': return L(`${y}: letztes Plus`, `${y}: last gain`);
-    case 'plus': return hs.rank === 1 ? L(`${y}: grösstes Plus`, `${y}: biggest gain`) : L(`${y}: ${hs.rank}. grösstes Plus`, `${y}: ${ordinalEn(hs.rank)} biggest gain`);
+    // V15: ohne Ränge, nur das grösste Plus heisst so
+    case 'plus': return hs.rank === 1 ? L(`${y}: grösstes Plus`, `${y}: biggest gain`) : L(`${y}: ein grosses Plus`, `${y}: a big gain`);
     case 'last': return L(`${y}: letztes Messjahr`, `${y}: last measured year`);
     // V14: eigene Titel aus den Daten statt dreimal «neuer Rekord» (lossTag)
     case 'worst': case 'record': case 'y2003': return lossTag(G, hs);
@@ -96,12 +97,12 @@ function lossTag(G, hs) {
   if (dW > 0 && wR > 5) { cDe += ' trotz viel Schnee'; cEn += ' despite lots of snow'; }
   cDe = cDe.charAt(0).toUpperCase() + cDe.slice(1);
   cEn = cEn.charAt(0).toUpperCase() + cEn.slice(1);
+  // V15: ohne Ränge: nur der grösste Verlust und frühere Rekorde werden genannt
   const rec = S.records.find((r) => r.year === y);
-  let rDe, rEn;
+  let rDe = '', rEn = '';
   if (rank === 1) { rDe = 'grösster Verlust'; rEn = 'biggest loss'; }
   else if (rec && rec.held_until) { rDe = `Rekord für ${rec.held_years} Jahre`; rEn = `a record for ${rec.held_years} years`; }
-  else { rDe = `${rank}. grösster Verlust`; rEn = `${ordinalEn(rank)} biggest loss`; }
-  return L(`${y}: ${cDe}, ${rDe}`, `${y}: ${cEn}, ${rEn}`);
+  return rDe ? L(`${y}: ${cDe}, ${rDe}`, `${y}: ${cEn}, ${rEn}`) : `${y}: ${L(cDe, cEn)}`;
 }
 
 const roleOf = (s) => ({ aletsch: L('der Archivar', 'the archivist'), silvretta: L('der Wetterfrosch', 'the weather frog'), clariden: L('der Zähe', 'the tough one'), pizol: L('der Geist', 'the ghost') })[s];
@@ -210,44 +211,41 @@ function areaIntro(data, s) {
 }
 
 // ---------- Ein Jahr der Massenbilanz (Raster, Balken, Winter/Sommer, Schritt in der Summe)
+/**
+ * V15: einfache Texte für die Punkte im Balkendiagramm, ohne Ränge: Was geschah, warum (Winter, Sommer), was es heisst.
+ * Die Zahlen stehen darunter in den Kennzahlen und im «Warum?»-Diagramm.
+ */
 function mbDetail(data, slug, hs, G) {
-  const y = hs.year, x = G.mbByYear.get(y), S = G.summary, n = S.n;
-  const a = x.annual_mm, rank = G.rank.get(y);
-  let lead;
-  switch (hs.kind) {
-    case 'first': lead = L(`${y} beginnt meine Messreihe.`, `${y} is where my record begins.`); break;
-    case 'best': lead = a > 0 ? L(`${y} war mein bestes Jahr.`, `${y} was my best year.`) : L(`${y} war mein bestes Jahr, und trotzdem ein Verlust.`, `${y} was my best year, and still a loss.`); break;
-    case 'lastplus': lead = L(`${y} habe ich zum letzten Mal zugelegt. Seither ist jedes Jahr negativ, ${S.negative_streak_years} Jahre in Folge.`, `${y} was the last time I gained. Every year since has been negative, ${S.negative_streak_years} in a row.`); break;
-    case 'last': lead = L(`${y} ist mein letztes Messjahr. Danach wurde ich nicht mehr gewogen.`, `${y} is my last measured year. After that I was no longer weighed.`); break;
-    case 'record': {
-      const r = S.records.find((q) => q.year === y);
-      lead = L(`${y} habe ich meinen eigenen Rekord gebrochen: ${mmS(a)}, mehr Verlust als ${r.previous_year ?? S.first} (${mmS(r.previous)}).`, `In ${y} I broke my own record: ${mmS(a)}, a bigger loss than ${r.previous_year ?? S.first} (${mmS(r.previous)}).`);
-      lead += r.held_until ? L(` Der Rekord hielt ${r.held_years} Jahre, bis ${r.held_until}.`, ` The record stood for ${r.held_years} years, until ${r.held_until}.`) : L(' Er gilt bis heute.', ' It still stands.');
-      break;
-    }
-    case 'y2003': lead = L(`2003 war der Hitzesommer. Bei mir schmolzen ${fmt(abs(x.summer_mm))} mm, Rang ${G.summerRank.get(y)} von ${n} beim Sommer.`, `2003 was the heatwave summer. ${fmt(abs(x.summer_mm))} mm of me melted, rank ${G.summerRank.get(y)} of ${n} for summers.`); break;
-    case 'drywinter': lead = L(`${y} kam so wenig Schnee wie in keinem anderen Jahr: ${fmt(x.winter_mm)} mm.`, `In ${y} I received less snow than in any other year: ${fmt(x.winter_mm)} mm.`); break;
-    case 'mildsummer': lead = L(`${y} schmolz im Sommer so wenig wie nie: ${fmt(abs(x.summer_mm))} mm.`, `In ${y} summer melted less than ever: ${fmt(abs(x.summer_mm))} mm.`); break;
-    case 'snowwinter': lead = L(`${y} brachte so viel Schnee wie kein anderes Jahr: ${fmt(x.winter_mm)} mm. Der Sommer nahm trotzdem ${fmt(abs(x.summer_mm))} mm.`, `${y} brought more snow than any other year: ${fmt(x.winter_mm)} mm. Summer still took ${fmt(abs(x.summer_mm))} mm.`); break;
-    case 'hotsummer': lead = L(`${y} schmolz im Sommer so viel wie nie: ${fmt(abs(x.summer_mm))} mm.`, `In ${y} summer melted more than ever: ${fmt(abs(x.summer_mm))} mm.`); break;
-    case 'step': lead = L(`${y} war der grösste Schritt nach unten in meiner Summe.`, `${y} was the biggest step down in my running total.`); break;
-    case 'plus': lead = plusWhy(G, x, hs.rank); break;
-    default: lead = '';
+  const y = hs.year, x = G.mbByYear.get(y), S = G.summary, s = G.stats, a = x.annual_mm;
+  const dW = x.winter_mm - s.wMean, dS = x.summer_mm - s.sMean;   // dS > 0: weniger Schmelze als im Mittel
+  const wR = G.winterRank.get(y), mR = G.summerRank.get(y), rank = G.rank.get(y);
+  let text;
+  if (a > 0) {
+    const why = dW > 0 && dS > 0
+      ? L('Im Winter fiel viel Schnee, und der Sommer war kühl.', 'A lot of snow fell in winter, and the summer was cool.')
+      : dS > 0
+        ? L('Vor allem der Sommer war kühl: Es schmolz wenig.', 'Above all, the summer was cool: little melted.')
+        : L('Vor allem fiel im Winter sehr viel Schnee.', 'Above all, a great deal of snow fell in winter.');
+    text = L(`${y} habe ich zugelegt: Über meine ganze Fläche kam eine Wasserschicht von ${layer(a)} dazu. ${why} So blieb mehr Schnee liegen, als wegschmolz.`,
+      `In ${y} I gained: a layer of water ${layer(a)} deep was added across my whole surface. ${why} So more snow stayed than melted away.`);
+  } else {
+    const why = [];
+    if (y === 2022 && rank === 1) why.push(L('Im Frühling färbte Saharastaub meinen Schnee dunkel, so schluckte er mehr Sonne. Dazu kamen Hitzewellen ab Mai.', 'In spring Saharan dust turned my snow dark, so it absorbed more sun. On top came heatwaves from May.'));
+    else if (y === 2003) why.push(L('Es war der Hitzesommer: Im Sommer schmolz sehr viel.', 'It was the heatwave summer: a great deal melted.'));
+    if (wR <= 5) why.push(L('Im Winter fiel kaum Schnee.', 'Hardly any snow fell in winter.'));
+    if (mR <= 5 && y !== 2003 && !(y === 2022 && rank === 1)) why.push(L('Im Sommer schmolz sehr viel.', 'A great deal melted in summer.'));
+    if (!why.length) why.push(dW < dS ? L('Im Winter fiel wenig Schnee.', 'Little snow fell in winter.') : L('Im Sommer schmolz viel.', 'A lot melted in summer.'));
+    if (dW > 0 && wR > 5) why.push(L('Dabei hatte ich im Winter sogar mehr Schnee als sonst.', 'And that despite more snow than usual in winter.'));
+    const rec = S.records.find((r) => r.year === y);
+    const role = rank === 1
+      ? L('So viel verlor ich in keinem anderen Jahr.', 'I lost more in no other year.')
+      : rec?.held_until
+        ? L(`Das war mein neuer Rekord. Er hielt ${rec.held_years} Jahre.`, `That was my new record. It stood for ${rec.held_years} years.`)
+        : '';
+    text = `${L(`${y} verlor ich eine Wasserschicht von ${layer(abs(a))} über meine ganze Fläche.`, `In ${y} I lost a layer of water ${layer(abs(a))} deep across my whole surface.`)} ${why.join(' ')} ${role}`.trim();
   }
-  // Steht der Jahreswert schon im ersten Satz, nur noch die Wasserschicht nennen
-  const named = hs.kind === 'record';
-  let body = a > 0
-    ? L(`Am Ende stand ein Plus von ${fmt(a)} mm: Über meine ganze Fläche kam eine Wasserschicht von ${layer(a)} dazu.`, `It ended with a gain of ${fmt(a)} mm: a layer of water ${layer(a)} deep was added across my whole surface.`)
-    : named
-      ? L(`Über meine ganze Fläche fehlte danach eine Wasserschicht von ${layer(abs(a))}.`, `Afterwards a layer of water ${layer(abs(a))} deep was missing across my whole surface.`)
-      : L(`Am Ende fehlten ${fmt(abs(a))} mm, eine Wasserschicht von ${layer(abs(a))} über meine ganze Fläche.`, `In the end ${fmt(abs(a))} mm were missing, a layer of water ${layer(abs(a))} deep across my whole surface.`);
-  if (rank <= 5 && a < 0 && hs.kind !== 'record') body += L(` Unter meinen ${n} Messjahren ist das Rang ${rank}, gezählt ab dem grössten Verlust.`, ` Among my ${n} measured years that is rank ${rank}, counting from the biggest loss.`);
-  const above = x.ela_m > x.h_max_m;
-  body += above
-    ? L(` Die Schneegrenze lag auf ${m(x.ela_m)}, über meinem höchsten Punkt: kein Schnee vom Winter blieb liegen.`, ` The snow line was at ${m(x.ela_m)}, above my highest point: no winter snow survived.`)
-    : L(` Die Schneegrenze lag auf ${m(x.ela_m)}; auf ${fmt(x.aar_pct)} Prozent meiner Fläche blieb Schnee vom Winter liegen.`, ` The snow line was at ${m(x.ela_m)}; winter snow survived on ${fmt(x.aar_pct)} per cent of my surface.`);
   return {
-    text: `${lead} ${body}`.trim(),
+    text,
     figures: [
       { label: L(`Jahr ${y}`, `Year ${y}`), value: mmS(a) },
       { label: L('Winter', 'Winter'), value: mmS(x.winter_mm) },
@@ -257,27 +255,6 @@ function mbDetail(data, slug, hs, G) {
     bg: bgFor(slug, y),
     ask: { point: { glacier: slug, series: 'massenbilanz', year: y }, q: L(`Was war ${y} los?`, `What happened in ${y}?`), to: slug },
   };
-}
-
-/**
- * V13: Warum ein Plus-Jahr? Nur aus den Messwerten: Schnee im Winter und Schmelze im Sommer, verglichen mit dem
- * Mittel der ganzen Reihe, dazu der Rang. Ein Plus braucht beides oder sehr viel von einem.
- */
-function plusWhy(G, x, rank) {
-  const s = G.stats, n = s.n, y = x.year;
-  const dW = x.winter_mm - s.wMean, dS = x.summer_mm - s.sMean;           // dS > 0: weniger Schmelze als im Mittel
-  const wR = n + 1 - G.winterRank.get(y), sR = n + 1 - G.summerRank.get(y);  // 1 = meister Schnee / wenigste Schmelze
-  const best = [L('bestes', 'best'), L('zweitbestes', 'second-best'), L('drittbestes', 'third-best')][rank - 1];
-  let t = L(`${y} war mein ${best} Jahr seit ${s.first}.`, `${y} was my ${best} year since ${s.first}.`);
-  const snow = L(`Im Winter fielen ${fmt(x.winter_mm)} mm Schnee, ${fmt(abs(dW))} mm ${dW >= 0 ? 'mehr' : 'weniger'} als im Mittel (Rang ${wR} von ${n} Wintern).`,
-    `In winter ${fmt(x.winter_mm)} mm of snow fell, ${fmt(abs(dW))} mm ${dW >= 0 ? 'more' : 'less'} than average (rank ${wR} of ${n} winters).`);
-  const melt = L(`Im Sommer schmolzen nur ${fmt(abs(x.summer_mm))} mm, ${fmt(abs(dS))} mm ${dS >= 0 ? 'weniger' : 'mehr'} als im Mittel (Rang ${sR} von ${n}, gezählt ab der geringsten Schmelze).`,
-    `In summer only ${fmt(abs(x.summer_mm))} mm melted, ${fmt(abs(dS))} mm ${dS >= 0 ? 'less' : 'more'} than average (rank ${sR} of ${n}, counting from the least melt).`);
-  if (dW > 0 && dS > 0) t += L(` Warum? Zwei Dinge kamen zusammen. ${snow} ${melt}`, ` Why? Two things came together. ${snow} ${melt}`);
-  else if (dS > 0) t += L(` Warum? Vor allem ein kühler Sommer. ${melt} ${snow}`, ` Why? Above all, a cool summer. ${melt} ${snow}`);
-  else t += L(` Warum? Vor allem viel Schnee. ${snow} ${melt}`, ` Why? Above all, lots of snow. ${snow} ${melt}`);
-  t += L(' So blieb mehr Schnee liegen, als wegschmolz.', ' So more snow stayed than melted away.');
-  return t;
 }
 
 /** «Warum?» als Wasserfall: Jahr = Mittel + Abweichung Winter + Abweichung Sommer (exakt bis auf Rundung des Mittels). */

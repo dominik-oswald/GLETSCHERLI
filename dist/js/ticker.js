@@ -3,7 +3,7 @@
 //   - als Zeile in der Kopfzeile während der Story (initTicker, aus V6)
 //   - als eigene Unterseite ticker.html (js/ticker-page.js)
 // Zahl: Eisverlust aller Schweizer Gletscher seit 2000, hochgerechnet bis jetzt (TICKER in config.js).
-// «Seit du hier bist» zählt ab der Ankunft auf der Seite; die Zeit steht in sessionStorage, damit sie auf der
+// «Seit du hier bist» zählt ab der Ankunft (Neuladen = 0); die Zeit steht in sessionStorage, damit sie auf der
 // Unterseite weiterläuft. Die Zahl wird 10× pro Sekunde gesetzt, nicht pro Bild.
 
 import { TICKER } from './config.js';
@@ -14,12 +14,19 @@ import { compare } from './charts/scale.js';
 const KEY = 'tales-v7-arrival';
 const startMs = new Date(TICKER.startDate).getTime();
 let arrival = Date.now();
+// V15: Neu laden (oder von aussen kommen) setzt «Seit du hier bist» auf 0. Nur wer innerhalb der Seite wechselt
+// (Startseite ↔ ticker.html, auch mit Zurück), zählt weiter.
 try {
+  const nav = performance.getEntriesByType('navigation')[0];
+  let inside = false;
+  try { inside = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch { /* kein Referrer */ }
+  const keep = nav && nav.type !== 'reload' && inside;
   const saved = Number(sessionStorage.getItem(KEY));
-  if (saved && Date.now() - saved < 6 * 3600 * 1000) arrival = saved; else sessionStorage.setItem(KEY, String(arrival));
+  if (keep && saved && Date.now() - saved < 6 * 3600 * 1000) arrival = saved; else sessionStorage.setItem(KEY, String(arrival));
 } catch { /* ohne Speicher: ab jetzt */ }
 
-/** Eisverlust aller Schweizer Gletscher seit 2000 bis jetzt, m³ */
+/** Eisverlust aller Schweizer Gletscher seit 2000 bis jetzt, m³. Hängt nur an der Uhrzeit: wächst also auch über
+ *  ein Neuladen hinweg weiter und beginnt nie von vorn. */
 export const tickerTotal = () => TICKER.startLossM3 + TICKER.rateM3PerSecond * Math.max(0, (Date.now() - startMs) / 1000);
 /** Sekunden seit der Ankunft */
 export const secondsHere = () => (Date.now() - arrival) / 1000;
@@ -66,7 +73,18 @@ export function initTicker(root, { current }) {
     const open = more.hidden;
     more.hidden = !open;
     btn.setAttribute('aria-expanded', String(open));
+    if (open) placeMore();
   });
+  // Kasten mit der Erklärung mittig unter dem Ticker, aber auf ganzen Pixeln (sonst unscharf) und im Fenster
+  function placeMore() {
+    if (!root.classList.contains('is-docked')) { root.style.removeProperty('--more-left'); root.style.removeProperty('--more-shift'); return; }
+    const r = root.getBoundingClientRect();
+    const pw = more.offsetWidth;
+    let x = Math.round((r.width - pw) / 2);
+    x = Math.max(12 - Math.round(r.left), Math.min(x, window.innerWidth - 12 - Math.round(r.left) - pw));
+    root.style.setProperty('--more-left', `${x}px`);
+    root.style.setProperty('--more-shift', '0 0');
+  }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !more.hidden) { more.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
 
   function renderNote() {
@@ -79,12 +97,13 @@ export function initTicker(root, { current }) {
   renderNote();
   onLang(renderNote);
 
-  // V10: In der Kopfzeile darf der Ticker weder das Logo noch die Gletscher-Pillen überdecken. Passt er nicht,
-  // fallen Teile weg: zuerst «Seit du hier bist …», dann «Eis seit 2000». Gemessen wird nur bei Grössenänderung,
-  // beim Wechsel des Gletschers und wenn der Text länger wird, nicht in jedem Bild.
+  // V10: In der Kopfzeile darf der Ticker weder das Logo noch die Gletscher-Pillen überdecken. V15: Er sitzt mittig;
+  // reicht der Platz dort nicht, rückt er in die Mitte der Lücke zwischen Logo und Pillen. Erst wenn auch das nicht
+  // reicht, fallen Teile weg: zuerst «Eis seit 2000», zuletzt «Seit du hier bist …». Gemessen wird nur bei
+  // Grössenänderung, beim Wechsel des Gletschers und wenn der Text länger wird, nicht in jedem Bild.
   const headParts = () => ['.logo', '[data-head-nav]', '[data-head-current]', '.lang'].map((q) => document.querySelector(q)).filter(Boolean);
   function fit() {
-    if (!root.classList.contains('is-docked')) { delete root.dataset.fit; return; }
+    if (!root.classList.contains('is-docked')) { delete root.dataset.fit; root.style.removeProperty('--tk-left'); root.style.removeProperty('--tk-shift'); return; }
     const W = window.innerWidth;
     let left = 0, right = W;
     for (const el of headParts()) {
@@ -94,9 +113,16 @@ export function initTicker(root, { current }) {
     }
     for (let lvl = 0; lvl <= 2; lvl++) {
       root.dataset.fit = String(lvl);
-      const r = root.getBoundingClientRect();
-      if (r.left >= left && r.right <= right) break;
+      const w = root.getBoundingClientRect().width;
+      if (w > right - left && lvl < 2) continue;
+      let x = W / 2;
+      if (x - w / 2 < left || x + w / 2 > right) x = (left + right) / 2;
+      // linke Kante auf ganze Pixel, ohne −50 %: so liegt der Text nie auf halben Pixeln (unscharf)
+      root.style.setProperty('--tk-left', `${Math.round(x - w / 2)}px`);
+      root.style.setProperty('--tk-shift', '0 0');
+      break;
     }
+    if (!more.hidden) placeMore();
   }
   let fitT = 0;
   window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fit, 120); });

@@ -11,7 +11,7 @@
 
 import { L } from './i18n.js';
 import { h, splitWords, onScrollProgress, fmt, signed, prefersReducedMotion } from './util.js';
-import { FULLNAME, NAME, SLUGS } from './data.js';
+import { FULLNAME, NAME, MENU_ORDER } from './data.js';
 import { GUIDE, tag } from './answers.js';
 import { PLACES, CANTON } from './config.js';
 import { createMap } from './map.js';
@@ -99,8 +99,17 @@ export function buildStory(root, data, slug, hooks) {
 }
 
 /** «Angaben ohne Gewähr» unter jedem Diagramm, mit der Quelle */
+/**
+ * V15: links die Beschriftung der y-Achse (c.axisLabel) und die Quelle, rechts «Angaben ohne Gewähr», bündig mit der
+ * letzten Jahreszahl der x-Achse (charts/frame.js alignNote setzt --note-r)
+ */
 function figNote(c) {
-  return h('p', { class: 'fig-note' }, c.note || L('Daten: GLAMOS 2025 · Angaben ohne Gewähr', 'Data: GLAMOS 2025 · No guarantee'));
+  const parts = (c.note || L('Daten: GLAMOS 2025 · Angaben ohne Gewähr', 'Data: GLAMOS 2025 · No guarantee')).split(' · ');
+  const warn = /Gewähr|guarantee/.test(parts[parts.length - 1]) ? parts.pop() : '';
+  const p = h('p', { class: `fig-note${c.layout === 'center' ? '' : ' fig-note--split'}` });
+  if (c.layout === 'center') { p.textContent = [...parts, warn].filter(Boolean).join(' · '); return p; }
+  p.append(h('span', { class: 'fig-note-l' }, [c.axisLabel, ...parts].filter(Boolean).join(' · ')), h('span', { class: 'fig-note-r' }, warn));
+  return p;
 }
 
 // ---------- Kapitel: Section, Bühne, Schritte, Diagramm
@@ -301,21 +310,20 @@ function sideDom(c, section, hooks) {
   };
 }
 
-// ---------- Übersicht: Wappen, Name, Steckbrief, Karte mit Umriss (ersetzt die Zahlenkarten aus V6)
+// ---------- Übersicht: Kanton, Name (V15: in Akzentfarbe, ohne Wappen), Steckbrief, Karte mit Umriss (ersetzt die Zahlenkarten aus V6)
 function overview(data, G, slug) {
   const S = G.summary, P = PLACES[slug], st = G.v7.status, inv = S.inventory;
   const sec = h('section', { class: 'band fade', id: 'intro' });
   const wrap = h('div', { class: 'overview' });
   const left = h('div', { class: 'ov-text' });
 
-  const arms = h('div', { class: 'ov-arms rise' });
-  for (const k of P.wappen) arms.append(h('img', { src: `assets/wappen/${k}.svg`, alt: L(`Wappen des Kantons ${CANTON[k][0]}`, `Coat of arms of the canton of ${CANTON[k][1]}`), width: 44, height: 53 }));
+  // V15: ohne Kantonswappen, nur der Kanton als Zeile über dem Namen
   const names = P.wappen.map((k) => L(CANTON[k][0], CANTON[k][1]));
   const kicker = h('p', { class: 'intro-kicker' }, P.wappen.length > 1
     ? L(`Kantone ${names.join(' und ')}`, `Cantons of ${names.join(' and ')}`)
     : L(`Kanton ${names[0]}`, `Canton of ${names[0]}`));
   const head = h('div', { class: 'ov-head' });
-  head.append(arms, kicker);
+  head.append(kicker);
   const title = splitWords(h('h2', { class: 'intro-title' }), FULLNAME[slug]());
   // V8: Ich-Form. Grosse Zeile «Ich bin der Aletsch, der Archivar.» mit Icon, darunter der Charakter in zwei Sätzen
   const role = h('p', { class: 'ov-role rise' });
@@ -377,7 +385,7 @@ function outro(slug, hooks) {
   const sec = h('section', { class: 'band outro' });
   sec.append(splitWords(h('h2', { class: 'outro-title' }), L(`Ich bin einer von vier. Lern die anderen kennen.`, `I am one of four. Meet the others.`)));
   const row = h('div', { class: 'outro-picks' });
-  for (const s of SLUGS) {
+  for (const s of MENU_ORDER) {   // V15: gleiche Reihenfolge wie die Kopfzeile
     const b = h('button', { type: 'button', 'aria-current': String(s === slug) });
     const ic = h('span', { class: 'pick-icon', 'aria-hidden': 'true' });
     ic.innerHTML = personaIcon(s);
@@ -385,9 +393,7 @@ function outro(slug, hooks) {
     b.addEventListener('click', () => hooks.onPick(s));
     row.append(b);
   }
-  const back = h('button', { type: 'button' }, L('Zurück zu den Bergen', 'Back to the mountains'));
-  back.addEventListener('click', () => hooks.onTop());
-  row.append(back);
+  // V15: kein Knopf «Zurück zu den Bergen» mehr: weiterscrollen führt über den Loop zurück (Hinweis am Seitenende)
   sec.append(row);
   return sec;
 }

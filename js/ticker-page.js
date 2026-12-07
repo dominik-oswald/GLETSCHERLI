@@ -4,7 +4,7 @@
 //   3  Als Wasser: dieselbe Menge × 0.85, als Becken von der Grösse des Zürichsees
 //   4  Im Takt: pro Sekunde, Tag, Jahr, je ein Vergleich
 //   5  So ist gerechnet: drei Schritte, Hinweis, Quellen
-// Zahlen: TICKER und WATER in js/config.js. «Seit du hier bist» zählt über beide Seiten (sessionStorage, ticker.js).
+// Zahlen: TICKER und WATER in js/config.js. «Seit du hier bist» zählt über beide Seiten (sessionStorage, ticker.js), beginnt beim Neuladen aber bei 0.
 
 import { initLang, L, onLang } from './i18n.js';
 import { TICKER, WATER } from './config.js';

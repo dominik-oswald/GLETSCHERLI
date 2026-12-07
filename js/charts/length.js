@@ -17,7 +17,7 @@
 
 import { L } from '../i18n.js';
 import { fmt, clamp, lerp, svgEl, svgText, h, prefersReducedMotion } from '../util.js';
-import { ticks, mountFrame, pathOf, hotspotButtons } from './frame.js';
+import { ticks, mountFrame, pathOf, hotspotButtons, alignNote } from './frame.js';
 import { createMap, liveTiles, tilesCover } from '../map.js';
 import { fakeStriche } from './striche.js';
 
@@ -200,6 +200,14 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
   const list = G.hotspots.length;
   const byYear = new Map(pts.map((p) => [p.year, p.v]));
   const hasGuessAll = () => guess[last] != null;
+  // V15: «Für diesen Gletscher schon einmal fertig gezeichnet», pro Besuch (sessionStorage, übersteht Neuladen)
+  const DRAWN_KEY = 'tales-drawn';
+  const drawnSet = () => { try { return new Set(JSON.parse(sessionStorage.getItem(DRAWN_KEY) || '[]')); } catch { return new Set(); } };
+  const wasDrawn = () => !!store.ldrawn || drawnSet().has(slug);
+  const markDrawn = () => {
+    store.ldrawn = true;
+    try { const s = drawnSet(); s.add(slug); sessionStorage.setItem(DRAWN_KEY, JSON.stringify([...s])); } catch { /* privat: nur im Speicher */ }
+  };
 
   /** Bedienung in Schritt 3 und 4 (gleicher Zustand): Neu zeichnen, Prüfen, Regler; nach dem Auflösen «Nochmals zeichnen» */
   function buildUi(container) {
@@ -481,6 +489,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
   }
   function reveal() {
     if (store.lrevealed) return;
+    if (hasGuessAll()) markDrawn();   // V15: nur eine fertige Linie zählt als «gezeichnet»
     store.lrevealed = true;
     store.lfinal = guess[last] ?? null;
     box.classList.remove('is-drawing');
@@ -650,6 +659,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
       hsb.show(hs.id, shown);
     }
     hsb.tidy();
+    alignNote(F.svg, F.W());   // V15: «Angaben ohne Gewähr» bündig mit der letzten Jahreszahl
   }
 
   // weiches Nachführen von Ausschnitt und Linie (Zeitkonstante 0.08 s), schläft im Stillstand
@@ -681,8 +691,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
     const grad = svgEl('linearGradient', { id: gradId, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
     svgEl('stop', { offset: '0%', style: 'stop-color: var(--ice-2); stop-opacity: 0.95' }, grad);
     svgEl('stop', { offset: '100%', style: 'stop-color: var(--ice-2); stop-opacity: 0.22' }, grad);
-    // y-Achse: nur «Zungenlänge», ohne Jahreszahl
-    svgText(svg, { class: 'ax-name', x: 0, y: PAD.t - 16, 'text-anchor': 'start' }, L('Zungenlänge', 'Tongue length'));
+    // V15: «Zungenlänge» steht jetzt unter dem Diagramm (axisLabel, story.js figNote)
     els.yTicks = Array.from({ length: 8 }, () => ({
       line: svgEl('line', { class: 'ax-grid', x1: PAD.l, x2: W - PAD.r + 20 }, svg),
       text: svgText(svg, { class: 'ax-label', x: PAD.l - 10, 'text-anchor': 'end' }, ''),
@@ -733,6 +742,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
 
   return {
     id: 'length', view: 'length', height: 560,
+    axisLabel: L('Zungenlänge, verglichen mit der ersten Messung', 'Tongue length compared with the first measurement'),
     caption: null,   // V8: keine Zeile über dem Diagramm (Feedback mit Screenshot)
     guide: 'length',
     steps, until,
@@ -741,7 +751,8 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
      * man vom Zeichnen her kommt (lastI ≤ DRAW), nicht bei einem Sprung über einen Link. story.js scrollt zurück.
      */
     maxP() {
-      if (store.lrevealed || hasGuessAll() || lastI < 0 || lastI > DRAW) return null;
+      // V15: pro Gletscher einmal fertig zeichnen (Merker gilt für den Besuch), egal wie man ankommt; danach frei
+      if (wasDrawn() || hasGuessAll()) return null;
       return until[DRAW] - 0.004;
     },
     onBlocked() {

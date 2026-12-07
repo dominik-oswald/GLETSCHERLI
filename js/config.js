@@ -80,7 +80,6 @@ export const MAP_SOURCES = [
   { label: 'Landeskarte swissTLM3D grau, © swisstopo', labelEn: 'National map swissTLM3D grey, © swisstopo', url: 'https://www.swisstopo.admin.ch/de/landeskarten-swisstlm3d' },
   { label: 'Gletscherumrisse: Schweizer Gletscherinventar SGI2016 (GLAMOS), Linsbauer et al. (2021)', labelEn: 'Glacier outlines: Swiss Glacier Inventory SGI2016 (GLAMOS), Linsbauer et al. (2021)', url: 'https://doi.org/10.3389/feart.2021.704189' },
   { label: 'Relief: swissALTI3D Reliefschattierung, © swisstopo', labelEn: 'Relief: swissALTI3D hillshade, © swisstopo', url: 'https://www.swisstopo.admin.ch/de/hoehenmodell-swissalti3d' },
-  { label: 'Kantonswappen: Wikimedia Commons (gemeinfrei)', labelEn: 'Cantonal coats of arms: Wikimedia Commons (public domain)', url: 'https://commons.wikimedia.org/wiki/Category:SVG_coats_of_arms_of_cantons_of_Switzerland' },
 ];
 
 // Lebenserwartung: GloGEM pro Gletscher (scripts/szenarien.py → data/szenarien.json). Ampel nach IPCC-Szenario.

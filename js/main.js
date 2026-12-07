@@ -7,7 +7,7 @@
 // Deep Links: ?g=aletsch&punkt=bars-2022&lang=en
 
 import { initLang, L, onLang, getLang } from './i18n.js';
-import { loadData, SLUGS, NAME, ROLE, hotspotsFor } from './data.js';
+import { loadData, SLUGS, NAME, ROLE, hotspotsFor, MENU_ORDER } from './data.js';
 import { buildStory, VIEWS } from './story.js';
 import { createInfo } from './info.js';
 import { createFab } from './persona-fab.js';
@@ -18,7 +18,7 @@ import { personaIcon, personaLine } from './personas.js';
 import { h, signed, fmt, sourceItems, paragraphs, prefersReducedMotion, splitWords, requestUpdate, clamp } from './util.js';
 import { HINTERGRUND_EN, BG_TITLES } from './hintergrund_en.js';
 
-const WEST_EAST = ['aletsch', 'clariden', 'pizol', 'silvretta'];   // Reihenfolge im Hero
+const WEST_EAST = MENU_ORDER;   // Reihenfolge im Hero und in der Kopfzeile (V15: auch im Schluss)
 const reduce = prefersReducedMotion();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -59,6 +59,14 @@ function renderSources() {
 let heroOk = true;
 let chosen = false;
 const loopEl = document.querySelector('[data-loop]');
+// V15: Hinweis am Seitenende, dass es weitergeht: der Loop führt durch die Wolken zurück zu den vier Gletschern
+const loopCue = h('div', { class: 'loop-cue' });
+const loopCueText = () => {
+  loopCue.innerHTML = `<span>${L('Weiter scrollen', 'Keep scrolling')}</span><span class="loop-cue-sub">${L('durch die Wolken zurück zu den vier Gletschern', 'through the clouds back to the four glaciers')}</span><i aria-hidden="true"></i>`;
+};
+loopCueText();
+onLang(loopCueText);
+loopEl?.append(loopCue);
 const hint = document.querySelector('[data-choose-hint]');
 // Höhen nur bei resize oder Grössenänderung messen: heroScroll() läuft in jedem Bild (auch in hero-map.js),
 // ein Lesen von offsetHeight dort würde jedes Mal ein Layout der ganzen Seite erzwingen.

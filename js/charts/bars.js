@@ -13,9 +13,10 @@
 import { L } from '../i18n.js';
 import { fmt, signed, clamp, lerp, svgEl, svgText, prefersReducedMotion, h } from '../util.js';
 import { layer } from '../data.js';
-import { ticks, mountFrame, hotspotButtons } from './frame.js';
+import { ticks, mountFrame, hotspotButtons, alignNote } from './frame.js';
 
 const PAD = { l: 56, r: 24, t: 54, b: 30 };
+const DWELL_MS = 1000;   // V15: Mindestzeit pro Erklärungsschritt
 const m2 = (v) => `${signed(v, Math.abs(v) < 10 ? 2 : 1)} m`;
 
 export function barsChapter({ G, ariaFor, onHotspot }) {
@@ -118,6 +119,7 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
 
   let F, x, y, hsb, svg, gPlot, bars = [], els = {}, curI = 0, curP = 0, selYear = null;
   let dom = null, goal = null, raf = 0, lastT = 0, upto = first, explored = false;
+  let stepAt = -1, stepT = 0;   // V15: aktueller Schritt und seit wann
   const reduce = prefersReducedMotion();
 
   function layout() {
@@ -133,8 +135,7 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
       svgEl('line', { class: 'ax-grid', x1: PAD.l, x2: W - PAD.r, y1: y(v), y2: y(v) }, svg);
       svgText(svg, { class: 'ax-label', x: PAD.l - 10, y: y(v) + 4, 'text-anchor': 'end' }, `${signed(v, Number.isInteger(v) ? 0 : 1)} m`);
     }
-    // y-Achse in Worten, gleich über dem Diagramm
-    svgText(svg, { class: 'ax-title', x: PAD.l - 10, y: 16 }, L('Meter Wasser pro Jahr, über meine ganze Fläche', 'Metres of water per year, across my whole surface'));
+    // V15: die y-Achse in Worten steht jetzt unter dem Diagramm (axisLabel, story.js figNote)
     els.years = svgEl('g', {}, svg);
     els.yearText = new Map();
     for (let yr = first; yr <= last; yr++) {
@@ -240,6 +241,7 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
       }
       els.hint.classList.toggle('on', on);
     }
+    alignNote(F.svg, F.W());   // V15: «Angaben ohne Gewähr» bündig mit der letzten Jahreszahl
   }
 
   // weiches Nachführen der Domäne (und des Wachstums), Zeitkonstante 0.3 s
@@ -261,9 +263,18 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
 
   return {
     id: 'bars', view: 'bars', height: 540,
+    axisLabel: L('Meter Wasser pro Jahr, über meine ganze Fläche', 'Metres of water per year, across my whole surface'),
     caption: null,   // V9: keine Zeile «Massenbilanz pro Jahr» über dem Diagramm
     guide: 'bars',
     steps, until,
+    /**
+     * V15: Beim Aufbau und Erklären (alle Schritte ausser dem letzten) geht es erst weiter, wenn man mindestens
+     * eine Sekunde im Schritt war. Wer schnell scrollt, bleibt kurz stehen (story.js scrollt an die Grenze zurück).
+     */
+    maxP() {
+      if (stepAt < 0 || stepAt >= steps.length - 1 || performance.now() - stepT >= DWELL_MS) return null;
+      return until[stepAt] - 0.003;
+    },
     mount(box) {
       F = mountFrame(box, () => layout());
       hsb = hotspotButtons(F.layer, list, { label: (hs) => String(hs.year), aria: ariaFor('bars'), onClick: (hs, btn) => { explored = true; els.hint?.classList.remove('on'); onHotspot('bars', hs.id, btn); } });
@@ -279,6 +290,7 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
     },
     resize() { if (F) { F.measure(); layout(); } },
     render(p, i) {
+      if (i !== stepAt) { stepAt = i; stepT = performance.now(); }
       curI = i; curP = p;
       goal = target(p, i);
       if (!raf) raf = requestAnimationFrame(frame);

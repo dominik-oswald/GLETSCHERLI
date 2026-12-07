@@ -5,6 +5,8 @@ import { L } from './i18n.js';
 import { signed, fmt } from './util.js';
 
 export const SLUGS = ['aletsch', 'silvretta', 'clariden', 'pizol'];
+/** V15: Reihenfolge in der Kopfzeile, auf der Hero-Karte und im Schluss (West nach Ost) */
+export const MENU_ORDER = ['aletsch', 'clariden', 'pizol', 'silvretta'];
 export const NAME = { aletsch: 'Aletsch', silvretta: 'Silvretta', clariden: 'Clariden', pizol: 'Pizol', erklaerer: 'Erklärer' };
 export const nameOf = (slug) => (slug === 'erklaerer' ? L('Erklärer', 'Explainer') : NAME[slug]);
 /** Charakter-Zeile: «Aletsch, der Archivar» */

@@ -9,7 +9,7 @@
 import { L } from '../i18n.js';
 import { fmt, clamp, lerp, svgEl, svgText } from '../util.js';
 import { SSP } from '../config.js';
-import { scale, ticks, mountFrame, pathOf, hotspotButtons } from './frame.js';
+import { scale, ticks, mountFrame, pathOf, hotspotButtons, alignNote } from './frame.js';
 
 const PAD = { l: 64, r: 120, t: 40, b: 30 };
 const round5 = (y) => Math.round(y / 5) * 5;
@@ -84,7 +84,7 @@ function lifeExpectancy({ data, slug, ariaFor, onHotspot }) {
       svgEl('line', { class: 'ax-grid', x1: PAD.l, x2: W - PAD.r, y1: y(v), y2: y(v) }, svg);
       svgText(svg, { class: 'ax-label', x: PAD.l - 10, y: y(v) + 4, 'text-anchor': 'end' }, `${v} %`);
     }
-    svgText(svg, { class: 'ax-title', x: PAD.l - 10, y: 14 }, L(`Mein Eis in Prozent von heute (${base} = 100 %)`, `My ice as a percentage of today (${base} = 100 %)`));
+    // V15: Beschriftung der y-Achse steht jetzt unter dem Diagramm (axisLabel, story.js figNote)
     for (const yr of [2025, 2050, 2075, 2100]) if (yr >= base) svgText(svg, { class: 'ax-label', x: x(yr), y: H - 6, 'text-anchor': 'middle' }, String(yr));
     svgEl('line', { class: 'ax-zero', x1: PAD.l, x2: W - PAD.r, y1: y(0), y2: y(0) }, svg);
     svgText(svg, { class: 'ax-label', x: PAD.l - 10, y: y(0) + 4, 'text-anchor': 'end' }, '0 %');
@@ -143,10 +143,12 @@ function lifeExpectancy({ data, slug, ariaFor, onHotspot }) {
       hsb.show(s.key, curI >= 4);
     });
     hsb.tidy();
+    alignNote(F.svg, F.W());   // V15: «Angaben ohne Gewähr» bündig mit der letzten Jahreszahl
   }
 
   return {
     id: 'future', view: 'future', height: 460,
+    axisLabel: L(`Mein Eis in Prozent von heute (${base} = 100 %)`, `My ice as a percentage of today (${base} = 100 %)`),
     caption: null,   // V10: keine Zeile über dem Diagramm (Feedback)
     note: L('Modell GloGEM (Zekollari et al. 2024), keine Messung · Angaben ohne Gewähr', 'GloGEM model (Zekollari et al. 2024), not a measurement · No guarantee'),
     guide: 'future',
@@ -252,9 +254,11 @@ function extinct({ data, G, ariaFor, onHotspot }) {
       hsb.show(hs.id, hs.year <= upto + 0.01 && curI >= 1);
     }
     hsb.tidy();
+    alignNote(F.svg, F.W());   // V15: «Angaben ohne Gewähr» bündig mit der letzten Jahreszahl
   }
   return {
     id: 'future', view: 'future', height: 320,
+    axisLabel: L('Meine Fläche in km²', 'My area in km²'),
     caption: null,   // V10: keine Zeile über dem Diagramm (Feedback)
     guide: ['Für mich gibt es keine Szenarien mehr: Ich gelte seit 2022 als erloschen. Die Linie zeigt meine gemessene Fläche bei jeder Vermessung, von 1961 bis zur letzten.', 'There are no scenarios left for me: I have been considered extinct since 2022. The line shows my measured area at each survey, from 1961 to the last.'],
     steps, until,

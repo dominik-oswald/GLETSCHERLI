@@ -47,6 +47,25 @@ export function mountFrame(box, onResize = null) {
   return { svg, layer, W: () => w, H: () => hh, measure: () => { w = box.clientWidth || w; hh = box.clientHeight || hh; } };
 }
 
+/**
+ * V15: Die Zeile unter dem Diagramm (story.js figNote) hat rechts «Angaben ohne Gewähr». Sie endet dort, wo die
+ * letzte sichtbare Jahreszahl der x-Achse endet. Breite der Zahl geschätzt (12 px Schrift), kein Lesen des Layouts.
+ */
+export function alignNote(svg, W) {
+  const note = svg.closest('.fig')?.querySelector('.fig-note');
+  if (!note) return;
+  let right = 0;
+  for (const t of svg.querySelectorAll('text.ax-label')) {
+    if (t.style.display === 'none' || t.getAttribute('text-anchor') !== 'middle') continue;
+    const x = Number(t.getAttribute('x'));
+    if (!Number.isFinite(x) || x > W) continue;
+    right = Math.max(right, x + t.textContent.length * 3.7);
+  }
+  if (!right) return;
+  const v = Math.max(0, Math.round(W - right));
+  if (note._r !== v) { note._r = v; note.style.setProperty('--note-r', `${v}px`); }
+}
+
 /** Polyline als Pfad, Punkte [[x, y], …] */
 export const pathOf = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
 
