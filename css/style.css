@@ -915,3 +915,21 @@ main { position: relative; z-index: 3; background: var(--bg); }
 .bh-dome-sh { fill: #000; opacity: 0.1; }
 /* V11: Die Karte beginnt jetzt im hellen Verlauf unter der Kopfzeile, ein weisser Kasten würde dort als Kante sichtbar */
 .ov-map .map { background: transparent; }
+
+/* ---------- V12: Zungenlänge als Strecke ab dem Zürich HB (statt Kreis). Grau gestrichelt die ganze Strecke als
+   Führung, darüber die zurückgelegte in Akzentfarbe, quer ein Strich pro Jahrzehnt, an der Spitze das Jahr. */
+.map-route { transition: opacity 0.4s ease; }
+.map-route-ghost { stroke: var(--ink); stroke-opacity: 0.28; stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; }
+.map-route-line { stroke: var(--circle-color); stroke-width: var(--spoke-w); stroke-linecap: round; }
+.map-route-ticks line { stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; }
+.map-route-ticks line.is-lbl { stroke-width: 2; }
+.map-route-ticks text { fill: var(--ink-2); font: 500 12px var(--font-text); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: rgba(255, 255, 255, 0.92); stroke-width: 4px; stroke-linejoin: round; }
+.map-route-start { fill: var(--ink); stroke: #fff; stroke-width: 2; }
+.map-route-tip { fill: var(--circle-color); stroke: #fff; stroke-width: 2.5; }
+.map-route-year { fill: var(--accent-text); font: 700 20px var(--font-text); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+
+/* V12: kein pulsierender Punkt mehr im Ticker; Unterzeile und «Seit du hier bist» bündig links */
+.ticker-cap { padding-left: 0; }
+.ticker-visit { padding-left: 14px; }
+/* die Karte zur Strecke heller, damit die Linie vorne liegt */
+.len-map .map-layer { filter: grayscale(1) contrast(0.55) brightness(1.28); opacity: 0.7; }

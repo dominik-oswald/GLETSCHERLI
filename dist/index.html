@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tales: Vier Gletscher, hundert Jahre Messung</title>
+  <meta name="description" content="Vier Schweizer Gletscher, vier Charaktere. Wähl einen: wie viel Eis er verliert, im Massstab, Jahr für Jahr, und wie lange er noch lebt. Daten: GLAMOS.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 27 12 9l5 8 4-5 9 15Z' fill='%232b2b2b'/%3E%3Cpath d='M12 9l3 5-3 2-2-3Z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <!-- Admin-Fenster: gespeicherte Farben und Schriften vor dem ersten Bild setzen (nichts blitzt auf) -->
+  <script src="js/theme-boot.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="head" data-head>
+    <a class="logo" href="#top" aria-label="tales, zum Anfang" data-i18n-attr="aria-label:logoLabel">tales</a>
+    <nav class="head-nav" aria-label="Gletscher wählen" data-i18n-attr="aria-label:navLabel" data-head-nav></nav>
+    <p class="head-current" data-head-current hidden></p>
+    <div class="lang" role="group" aria-label="Sprache" data-i18n-attr="aria-label:langLabel">
+      <button type="button" data-lang="de" aria-pressed="true">DE</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <!-- V10: Himmel, Relief-Karte und hintere Wolken; der Ticker schwebt in den Wolken, die vorderen Wolken legt
+       js/hero-map.js gleich nach dem Ticker ein -->
+  <div class="sky" aria-hidden="true"></div>
+  <div class="hero-scene" data-hero-scene aria-hidden="true"></div>
+  <div class="hero-ticker" data-hero-ticker>
+    <p class="ht-kicker"><span class="hot" data-i18n="htKickerHot">Geschmolzenes Eis</span> <span data-i18n="htKicker">seit 2000</span></p>
+    <p class="ht-num"><span data-ht-num></span><span class="ht-unit">m³</span></p>
+    <p class="ht-cap" data-i18n="htCap">Alle Schweizer Gletscher, hochgerechnet aus den Messungen. Jede Sekunde kommen rund <b>79&nbsp;m³</b> dazu.</p>
+    <p class="ht-warranty" data-i18n="htWarranty">Hochrechnung, ohne Gewähr</p>
+    <p class="ht-visit" data-ht-visit></p>
+    <a class="ht-link" href="ticker.html"><i aria-hidden="true"></i><span data-i18n="htLink">Woher kommt diese Zahl?</span></a>
+  </div>
+  <div class="veil" data-veil aria-hidden="true"></div>
+
+  <section class="hero" id="top" aria-labelledby="claim" data-hero-section>
+    <div class="hero-pin">
+      <div class="peaks" data-peaks></div>
+      <div class="claim" data-claim-box>
+        <h1 class="claim-text" id="claim" data-claim data-i18n="claim">Vier Gletscher. Vier Charaktere. Wähl einen.</h1>
+        <p class="small" data-i18n="claimNote">Fahr mit der Maus über einen Gletscher auf der Karte, um ihn kennenzulernen. Ein Klick öffnet seine Geschichte.</p>
+      </div>
+      <p class="scroll-cue" aria-hidden="true" data-scroll-cue data-i18n="scroll">Scroll</p>
+      <p class="choose-hint" data-choose-hint data-i18n="chooseHint">Wähl einen Gletscher auf der Karte, um weiterzulesen.</p>
+    </div>
+  </section>
+
+  <main class="story" id="story" data-story aria-live="off"></main>
+
+  <footer class="foot">
+    <div>
+      <h2 data-i18n="fData">Daten</h2>
+      <ul data-sources></ul>
+      <p class="warranty" data-i18n="fWarranty">Alle Angaben ohne Gewähr. Die Zahlen stammen aus den Messreihen und Modellen der genannten Quellen; Umrechnungen und Vergleiche sind gerundet.</p>
+    </div>
+    <div>
+      <h2 data-i18n="fMethod">So ist gerechnet</h2>
+      <p data-i18n="fMethodText">Massenbilanz: Schnee im Winter minus Schmelze im Sommer, als Wasserschicht über die ganze Gletscherfläche. Für Volumen in Eis teilen wir durch die Eisdichte 850&nbsp;kg/m³. Jahr heisst hydrologisches Jahr (2022 = Oktober 2021 bis September 2022). Die Lebenserwartung ist eine Modellrechnung (GloGEM), keine Messung.</p>
+    </div>
+    <div>
+      <h2 data-i18n="fCredits">Bilder und Stil</h2>
+      <p data-i18n="fCreditsText">Relief der Schweiz: swissALTI3D Reliefschattierung (swisstopo), keine Fotos. Karten: swisstopo, Umrisse: GLAMOS. Stil nach dem Hero von tresmarescapital.com. tales, ZHdK, Data Visualization, 3. Semester, 2026.</p>
+    </div>
+  </footer>
+  <!-- V10: Loop. Am Seitenende scheint die Hero-Szene durch, man fliegt durch die Wolken zurück auf die Karte -->
+  <div class="loop" data-loop aria-hidden="true"></div>
+
+  <!-- Live-Ticker in der Kopfzeile (während der Story) -->
+  <aside class="ticker" data-ticker aria-label="Live-Ticker" data-i18n-attr="aria-label:tickerLabel">
+    <div class="ticker-more" id="ticker-more" data-ticker-more hidden>
+      <p data-ticker-note></p>
+      <ul class="ticker-sources" data-ticker-sources></ul>
+      <a class="ticker-page-link" href="ticker.html" data-i18n="tickerPage">Alles zum Ticker, mit Wasser →</a>
+    </div>
+    <button type="button" class="ticker-main" data-ticker-toggle aria-expanded="false" aria-controls="ticker-more">
+      <span class="ticker-row"><span class="ticker-num" data-ticker-num aria-hidden="true"></span><span class="ticker-unit" aria-hidden="true">m³</span><span class="ticker-short" aria-hidden="true" data-i18n="tickerShort">Eis seit 2000</span></span>
+      <span class="ticker-cap" data-i18n="tickerCap">Eis seit 2000, alle Schweizer Gletscher</span>
+      <span class="visually-hidden" data-ticker-sr></span>
+    </button>
+    <p class="ticker-visit" data-ticker-visit></p>
+  </aside>
+
+
+  <dialog class="sheet" data-bg-dialog aria-labelledby="bg-title">
+    <form method="dialog" class="sheet-close"><button type="submit" class="link-btn" data-i18n="close">Schliessen</button></form>
+    <p class="small" data-i18n="bgLabel">Hintergrund</p>
+    <h2 id="bg-title" data-bg-title></h2>
+    <div class="sheet-body" data-bg-body></div>
+    <p class="small" data-i18n="bgNote">[extern] heisst: nicht aus den GLAMOS-Messdaten, sondern aus einer anderen Quelle.</p>
+  </dialog>
+</body>
+</html>

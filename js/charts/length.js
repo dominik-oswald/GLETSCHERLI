@@ -8,7 +8,7 @@
 //   3  «Zeichne selber weiter»: Zoom auf die Zeichenzone (gross)
 //   4  Auflösung: die gemessene Linie zeichnet sich ein, Zoom zurück auf alles, Urteil. V11: erst jetzt die Striche
 //      der anderen Personen, dazu eine Legende im Text (gemessen, deine Linie, die anderen)
-//   5  Karte: Kreis mit Radius = verlorene Länge um den Zürich HB
+//   5  Karte: V12 Strecke ab dem Zürich HB statt Kreis, das Zungenende läuft mit dem Scrollen Jahr für Jahr weg
 // V8 (Feedback V7): keine Zeilen mehr über dem Diagramm, y-Achse heisst nur «Zungenlänge» (ohne Jahreszahl),
 // Ticks «−1 km». Das Blau liegt UNTER der Linie: das Eis, das noch da ist. So schrumpft die Fläche mit dem Rückzug.
 // Beim Clariden wurde die Zunge nur bis 1942 gemessen; das Kapitel zeigt 1893–1942 und sagt das.
@@ -45,7 +45,9 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
   if (!store.lguess) store.lguess = {};
   const guess = store.lguess;
 
-  // ---------- Umkreis: Radius = ganze verlorene Länge, Kreis um den Zürich HB
+  // ---------- V12: Strecke statt Kreis. Die Zunge ist eine Länge, kein Radius: Stell dir vor, sie endete bei der
+  // ersten Messung am Zürich HB. Mit dem Scrollen läuft ihr Ende Jahr für Jahr weg vom HB, Luftlinie Richtung des
+  // Orts, der etwa so weit weg ist. Ein Strich pro Jahrzehnt: Je weiter die Striche auseinander, desto schneller.
   const rM = Math.abs(C.last_m);
   const mapKey = rM >= 1500 ? 'zh_gross' : 'zh_klein';
   const hb = data.karten.hb;
@@ -54,13 +56,46 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
     return Math.hypot(dx, dy);
   };
   const zh = data.karten.orte.zh.map((p) => ({ ...p, d: dist(p), main: p.name === 'Zürich HB' }));
-  const inside = zh.filter((p) => !p.main && p.d <= rM).sort((a, b) => b.d - a.d).slice(0, 2).map((p) => p.name);
-  const outside = zh.filter((p) => !p.main && p.d > rM).sort((a, b) => a.d - b.d)[0]?.name;
-  const mapText = () => {
-    const within = inside.length ? L(`Im Kreis: ${inside.join(' und ')}.`, `Inside the circle: ${inside.join(' and ')}.`) : '';
-    const out = outside ? L(` Knapp ausserhalb: ${outside}.`, ` Just outside: ${outside}.`) : '';
-    return `${within}${out}`.trim();
+  // Ziel: der Ort, dessen Abstand am nächsten bei der verlorenen Länge liegt (nicht direkt neben dem HB)
+  const goalPlace = zh.filter((p) => !p.main && p.d > 150).sort((a, b) => Math.abs(a.d - rM) - Math.abs(b.d - rM))[0];
+  /** Meter vom HB im Jahr yr (0 = erste Messung, wächst mit dem Rückzug; ein Vorstoss bleibt beim HB) */
+  const meas = [{ year: y0, m: 0 }, ...ln.map((o) => ({ year: o.year, m: -o.cumulative_m }))];
+  const sAt = (yr) => {
+    if (yr <= y0) return 0;
+    for (let i = 1; i < meas.length; i++) {
+      const a = meas[i - 1], b = meas[i];
+      if (yr <= b.year) return Math.max(0, lerp(a.m, b.m, (yr - a.year) / (b.year - a.year || 1)));
+    }
+    return Math.max(0, meas[meas.length - 1].m);
   };
+  const decade = span > 60 ? 10 : 5;
+  const marks = [];
+  for (let yr = Math.ceil((y0 + 1) / decade) * decade; yr < last; yr += decade) {
+    const lab = yr % (span > 60 ? 50 : 20) === 0 && yr - y0 > span * 0.12 && last - yr > span * 0.12;
+    marks.push({ s: sAt(yr), year: yr, label: lab ? String(yr) : '' });
+  }
+  marks.push({ s: rM, year: last, label: '' });            // das letzte Jahr steht schon an der Spitze
+  const walk = (() => {
+    const min = (rM / 1000 / 4.5) * 60;                      // zu Fuss, 4.5 km/h
+    return min >= 15 ? Math.round(min / 5) * 5 : Math.max(1, Math.round(min));
+  })();
+  const howFar = () => {
+    const g = goalPlace, rel = rM / g.d, fem = g.name === 'ETH Zürich';
+    const dem = fem ? `der ${g.name}` : `dem ${g.name}`;
+    if (rel > 1.06) return L(`ein Stück hinter ${dem}`, `a bit beyond ${g.name}`);
+    if (rel < 0.94) return L(`kurz vor ${dem}`, `just short of ${g.name}`);
+    return L(fem ? `etwa bei der ${g.name}` : `etwa beim ${g.name}`, `at about ${g.name}`);
+  };
+  // dieser Ausschnitt: HB und das Ende der Strecke, mit Rand
+  const ends = (() => {
+    const c = Math.cos((hb.lat * Math.PI) / 180);
+    const dx = (goalPlace.lon - hb.lon) * 111320 * c, dy = (goalPlace.lat - hb.lat) * 110574, d = Math.hypot(dx, dy);
+    const e = { lon: hb.lon + (dx / d) * rM / (111320 * c), lat: hb.lat + (dy / d) * rM / 110574 };
+    const lon0 = Math.min(hb.lon, e.lon, goalPlace.lon), lon1 = Math.max(hb.lon, e.lon, goalPlace.lon);
+    const lat0 = Math.min(hb.lat, e.lat, goalPlace.lat), lat1 = Math.max(hb.lat, e.lat, goalPlace.lat);
+    const pad = (rM * 0.35) / 110574, padL = pad / c * 1.4;
+    return [lon0 - padL, lat0 - pad, lon1 + padL, lat1 + pad];
+  })();
 
   // ---------- Linien «der drei Personen vor dir»: simuliert, bei jedem Laden neu (js/charts/striche.js)
   // einmal pro Laden und Gletscher (bleibt beim Sprachwechsel gleich)
@@ -108,10 +143,10 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
     { title: L('Zeichne selber weiter.', 'Draw it yourself.'), text: '', extra: true },
     { title: L('Gemessen.', 'Measured.'), text: '', extra: true },
     {
-      title: L(`${len(real)} um den Zürich HB.`, `${len(real)} around Zurich HB.`),
+      title: L(`${len(real)} ab dem Zürich HB.`, `${len(real)} from Zurich HB.`),
       text: L(
-        `So weit ist meine Zunge ${oldOnly ? `von ${y0} bis ${last}` : `seit ${y0}`} zurückgewichen. Als Kreis um den Zürcher Hauptbahnhof: ${mapText()}`,
-        `That is how far my tongue has retreated ${oldOnly ? `from ${y0} to ${last}` : `since ${y0}`}. As a circle around Zurich main station: ${mapText()}`,
+        `Stell dir vor, meine Zunge hätte ${y0} am <b>Zürcher Hauptbahnhof</b> geendet. ${oldOnly ? `${last}, bei der letzten Messung, endete sie` : `${last} endet sie`} <b>${howFar()}</b>, ${len(real)} weiter, Luftlinie. Zu Fuss wären das rund <b>${walk} Minuten</b>. Jeder Strich ist ${decade === 10 ? 'ein Jahrzehnt' : 'fünf Jahre'}: Je weiter die Striche auseinanderliegen, desto schneller habe ich mich zurückgezogen.`,
+        `Imagine my tongue had ended at <b>Zurich main station</b> in ${y0}. ${oldOnly ? `In ${last}, at the last measurement, it ended` : `In ${last} it ends`} <b>${howFar()}</b>, ${len(real)} further, as the crow flies. On foot that would take about <b>${walk} minutes</b>. Each tick is ${decade === 10 ? 'a decade' : 'five years'}: the further apart the ticks, the faster I retreated.`,
       ),
     },
   ];
@@ -486,7 +521,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
       box.classList.add('len-box');
       stageEl = box.closest('.stage');
       chartEl = h('div', { class: 'len-chart' });
-      mapEl = h('div', { class: 'len-map', role: 'img', 'aria-label': L(`Karte: Kreis mit ${len(real)} Radius um den Zürich HB`, `Map: circle with a radius of ${len(real)} around Zurich HB`) });
+      mapEl = h('div', { class: 'len-map', role: 'img', 'aria-label': L(`Karte: eine Strecke von ${len(real)} ab dem Zürich HB Richtung ${goalPlace.name}`, `Map: a distance of ${len(real)} from Zurich HB towards ${goalPlace.name}`) });
       box.append(chartEl, mapEl);
       F = mountFrame(chartEl, () => layout());
       hsb = hotspotButtons(F.layer, list, { label: (hs) => String(hs.year), aria: ariaFor('length'), onClick: (hs, btn) => onHotspot('length', hs.id, btn) });
@@ -515,8 +550,9 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
       if (i >= MEAS && lastI <= DRAW && lastI >= 0 && !store.lrevealed) reveal();
       if (i === MAP && !map) {
         map = createMap(mapEl, {
-          key: mapKey, tiles: data.karten.karten[mapKey], focus: { center: [hb.lon, hb.lat], halfM: Math.max(rM * 1.4, 520) },
-          places: zh, circle: { lon: hb.lon, lat: hb.lat },
+          key: mapKey, tiles: data.karten.karten[mapKey], focus: { rect: ends }, fit: 0.86,
+          places: zh.filter((p) => p.main || p === goalPlace || p.d < rM * 1.3),
+          route: { from: hb, to: goalPlace, total: rM, marks },
         });
       }
       if (i >= MAP && !store.lrevealed) reveal();
@@ -525,9 +561,10 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
       // beim Zeichnen bekommt das Diagramm mehr Platz
       stageEl?.classList.toggle('is-wide', i === DRAW || i === MEAS);
       if (map) {
-        const t = clamp((p - until[MEAS]) / ((1 - until[MEAS]) * 0.6));
-        const e = 1 - (1 - t) ** 3;
-        map.setCircle(rM * e, len(real * e));
+        // V12: das Jahr läuft mit dem Scrollen von der ersten bis zur letzten Messung
+        const t = clamp((p - until[MEAS]) / ((1 - until[MEAS]) * 0.78));
+        const yr = y0 + (last - y0) * (reduce ? 1 : ease(t) * 0.25 + t * 0.75);
+        map.setRoute(sAt(yr), String(Math.round(yr)));
       }
       goal = target(p, i);
       kick();

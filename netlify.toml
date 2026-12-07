@@ -1,0 +1,4 @@
+# Netlify über Git: kein Build nötig, ausgeliefert wird dist/ (npm run dist vorher laufen lassen und dist/ mit einchecken)
+[build]
+  publish = "dist"
+  command = ""

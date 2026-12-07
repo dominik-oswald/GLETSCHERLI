@@ -1,0 +1,58 @@
+{
+ "areas": [
+  {
+   "slug": "aletsch",
+   "area_km2": 75.794,
+   "area_year": 2023,
+   "first_area_km2": 92.1042,
+   "first_year": 1927
+  },
+  {
+   "slug": "silvretta",
+   "area_km2": 2.436,
+   "area_year": 2022,
+   "first_area_km2": 3.4556,
+   "first_year": 1938
+  },
+  {
+   "slug": "clariden",
+   "area_km2": 4.217,
+   "area_year": 2022,
+   "first_area_km2": 6.4439,
+   "first_year": 1936
+  },
+  {
+   "slug": "pizol",
+   "area_km2": 0.014,
+   "area_year": 2022,
+   "first_area_km2": 0.2592,
+   "first_year": 1961
+  }
+ ],
+ "hotspots": [
+  {
+   "id": "aletsch",
+   "kind": "area",
+   "slug": "aletsch",
+   "year": null
+  },
+  {
+   "id": "silvretta",
+   "kind": "area",
+   "slug": "silvretta",
+   "year": null
+  },
+  {
+   "id": "clariden",
+   "kind": "area",
+   "slug": "clariden",
+   "year": null
+  },
+  {
+   "id": "pizol",
+   "kind": "area",
+   "slug": "pizol",
+   "year": null
+  }
+ ]
+}

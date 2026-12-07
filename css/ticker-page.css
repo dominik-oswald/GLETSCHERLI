@@ -74,3 +74,18 @@ main.tp { background: none; padding-top: var(--head-h); }
   .tp-steps { grid-template-columns: minmax(0, 1fr); }
   .tp-step:not(:last-child)::after { display: none; }
 }
+
+/* ---------- V12: ruhiger. Keine Trennlinien zwischen den Abschnitten (der Abstand trennt), «Im Takt» ohne
+   Gitterlinien, «So ist gerechnet» ohne Kreise und Pfeillinien: nur noch die Ziffer als kleines Label. */
+.tp-sec { border-top: 0; padding-block: clamp(64px, 11vh, 128px); }
+.tp-pace { border-top: 0; gap: var(--space-lg); }
+.tp-pace-col { padding: 0; }
+.tp-pace-col + .tp-pace-col { border-left: 0; border-top: 0; }
+.tp-step { padding-top: 0; }
+.tp-step::before { position: static; display: block; width: auto; height: auto; border: 0; border-radius: 0; margin-bottom: 6px; content: counter(st, decimal-leading-zero); color: var(--accent-text); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.08em; }
+.tp-step:not(:last-child)::after { display: none; }
+.tp-step-y { margin-bottom: 10px; }
+/* Ziffer und Zeitraum auf einer Zeile: «01  2000 BIS 2025» */
+.tp-step::before { float: left; margin: 0 10px 0 0; line-height: inherit; }
+.tp-step-y { line-height: 1.5; }
+.tp-step::before { line-height: 1.5; }

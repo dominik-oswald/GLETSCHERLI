@@ -1,0 +1,53 @@
+/* Admin-Fenster (V8, js/admin.js): schwebt unten links, nur sichtbar nach Shift+A oder ?admin.
+   Eigene, feste Werte (nicht aus tokens.css), damit das Panel lesbar bleibt, egal welche Farben man wählt. */
+.admin {
+  position: fixed; left: 16px; bottom: 16px; z-index: var(--z-admin, 60); width: min(360px, calc(100vw - 32px));
+  max-height: min(82vh, 760px); display: flex; flex-direction: column;
+  background: #fff; color: #222; border: 1px solid #d9d9d9; border-radius: 10px;
+  box-shadow: 0 24px 60px -24px rgba(20, 30, 40, 0.45), 0 2px 6px rgba(20, 30, 40, 0.08);
+  font: 400 13px/1.4 "Inter Tight", "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.005em;
+}
+.admin[hidden] { display: none; }
+.admin * { box-sizing: border-box; }
+.admin button, .admin input, .admin select { font: inherit; color: inherit; }
+.admin :focus-visible { outline: 2px solid #0079c2; outline-offset: 2px; }
+.adm-head { display: flex; align-items: center; gap: 6px; padding: 10px 10px 10px 14px; border-bottom: 1px solid #ececec; }
+.adm-title { margin: 0 auto 0 0; display: flex; flex-direction: column; }
+.adm-title b { font-size: 14px; font-weight: 700; }
+.adm-title span { font-size: 11px; color: #6f6f6f; }
+.adm-icon { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #e0e0e0; background: #fff; cursor: pointer; display: grid; place-items: center; font-size: 16px; line-height: 1; }
+.adm-icon:hover { border-color: #222; }
+.adm-body { overflow-y: auto; padding: 4px 0; overscroll-behavior: contain; scrollbar-width: thin; }
+.admin.is-min .adm-body, .admin.is-min .adm-foot { display: none; }
+.adm-group { border-bottom: 1px solid #f0f0f0; }
+.adm-group > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; font-size: 13px; list-style: none; display: flex; align-items: center; gap: 8px; }
+.adm-group > summary::-webkit-details-marker { display: none; }
+.adm-group > summary::before { content: "›"; display: inline-block; width: 10px; transition: transform 0.2s; color: #888; }
+.adm-group[open] > summary::before { transform: rotate(90deg); }
+.adm-group-body { padding: 0 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+.adm-row--color { display: grid; grid-template-columns: minmax(0, 1fr) 30px 76px 22px; align-items: center; gap: 6px; }
+.adm-row--color label { font-size: 12px; color: #444; }
+.adm-row--color input[type="color"] { width: 30px; height: 26px; padding: 0; border: 1px solid #d5d5d5; border-radius: 4px; background: none; cursor: pointer; }
+.adm-hex { width: 76px; height: 26px; padding: 0 6px; border: 1px solid #d5d5d5; border-radius: 4px; font-family: ui-monospace, Menlo, monospace !important; font-size: 12px !important; }
+.adm-x { width: 22px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; color: #888; font-size: 14px; border-radius: 50%; }
+.adm-x:hover { color: #222; background: #f2f2f2; }
+.adm-x[hidden] { visibility: hidden; display: block; }
+.adm-row--range { display: flex; flex-direction: column; gap: 2px; }
+.adm-range-top { display: grid; grid-template-columns: minmax(0, 1fr) auto 22px; align-items: center; gap: 6px; }
+.adm-range-top label { font-size: 12px; color: #444; }
+.adm-range-top output { font-size: 11px; color: #6f6f6f; font-variant-numeric: tabular-nums; }
+.adm-row--range input[type="range"] { width: 100%; accent-color: #0079c2; margin: 0; }
+.adm-row--select { display: grid; grid-template-columns: minmax(0, 1fr) 160px; align-items: center; gap: 8px; }
+.adm-row--select label { font-size: 12px; color: #444; }
+.adm-row--select select { height: 28px; border: 1px solid #d5d5d5; border-radius: 4px; background: #fff; padding: 0 6px; }
+.adm-contrast { margin: 0 0 4px; padding: 8px 10px; background: #f3f8f4; border-radius: 6px; font-size: 11.5px; color: #2a5a3a; }
+.adm-contrast.is-warn { background: #fdf3e6; color: #7a4b0c; }
+.adm-link { align-self: flex-start; margin-top: 4px; padding: 0; border: 0; background: none; cursor: pointer; font-size: 12px; color: #555; text-decoration: underline; text-underline-offset: 3px; }
+.adm-link:hover { color: #222; }
+.adm-foot { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 12px; border-top: 1px solid #ececec; }
+.adm-btn { height: 30px; padding: 0 12px; border: 1px solid #d0d0d0; border-radius: 999px; background: #fff; cursor: pointer; font-size: 12px; font-weight: 500; }
+.adm-btn:hover { background: #222; color: #fff; border-color: #222; }
+.adm-btn--warn { margin-left: auto; }
+.adm-btn--warn:hover { background: #b3261e; border-color: #b3261e; }
+.adm-msg { flex-basis: 100%; margin: 2px 0 0; font-size: 11px; color: #6f6f6f; min-height: 1em; }
+@media (prefers-reduced-motion: reduce) { .adm-group > summary::before { transition: none; } }

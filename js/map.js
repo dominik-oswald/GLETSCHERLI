@@ -1,6 +1,6 @@
 // Karte ohne Bibliothek: Die Kacheln der grauen Landeskarte (swisstopo) liegen lokal in assets/tiles/<karte>/
 // (scripts/karten.py) und werden als Bilder in ein Raster gesetzt. Darüber liegt ein SVG in Bildschirmpixeln:
-// Gletscherumriss (rot), Orte, Massstab und für das Zungen-Kapitel ein Kreis um den Zürich HB.
+// Gletscherumriss (rot), Orte, Massstab und für das Zungen-Kapitel eine Strecke ab dem Zürich HB (V12, vorher Kreis).
 // Die Ränder blenden mit einer Maske in die Fläche aus («Verlauf»).
 // V10: Beim Kreis ist alles um den Kreis abgedunkelt, der Kreis selbst bleibt hell. Die Abdunklung liegt in der
 // Kachelebene, damit sie mit dem Verlauf an den Rändern ausblendet. Ein ResizeObserver zeichnet die Karte neu,
@@ -25,7 +25,7 @@ export const worldPx = (lon, lat, z) => {
 /** Meter pro Kachelpixel auf dieser Breite */
 export const metersPerPx = (lat, z) => (2 * Math.PI * R * Math.cos((lat * Math.PI) / 180)) / (TILE * 2 ** z);
 
-export function createMap(box, { key, tiles, focus, outline = null, places = [], circle = null, label = null, fit = 1 }) {
+export function createMap(box, { key, tiles, focus, outline = null, places = [], circle = null, route = null, label = null, fit = 1 }) {
   const z = tiles.z;
   box.classList.add('map');
   const wrap = h('div', { class: 'map-tiles', 'aria-hidden': 'true' });
@@ -60,6 +60,16 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
   let k = 1, tx = 0, ty = 0, W = 0, H = 0;
   const toScreen = (lon, lat) => { const [x, y] = worldPx(lon, lat, z); return [(x - ox) * k + tx, (y - oy) * k + ty]; };
   let circ = null, circR = 0;
+  // V12: Strecke statt Kreis. route = { from: {lon, lat}, to: {lon, lat}, marks: [{ s, year, label }] }: eine Linie
+  // vom Start Richtung Ziel, s Meter lang (setRoute). Die Striche sind Jahre, beschriftet nur die mit label.
+  let rt = null, rtS = 0, rtYear = '';
+  const rtDir = route ? (() => {
+    const c = Math.cos((route.from.lat * Math.PI) / 180);
+    const dx = (route.to.lon - route.from.lon) * 111320 * c, dy = (route.to.lat - route.from.lat) * 110574, d = Math.hypot(dx, dy);
+    return { ex: dx / d, ny: dy / d, c };
+  })() : null;
+  /** Punkt s Meter vom Start Richtung Ziel, in Bildschirmpixeln */
+  const along = (s) => toScreen(route.from.lon + (rtDir.ex * s) / (111320 * rtDir.c), route.from.lat + (rtDir.ny * s) / 110574);
 
   function layout() {
     W = box.clientWidth || 600; H = box.clientHeight || 500;
@@ -96,9 +106,15 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
       }
     }
     const placed = [];
+    // V12: Orte direkt an der Strecke weglassen (ausser Start und Ziel), sonst kollidieren sie mit den Jahreszahlen
+    const nearRoute = route ? (() => {
+      const [ax, ay] = along(0), [bx, by] = along(route.total ?? 0), vx = bx - ax, vy = by - ay, vv = vx * vx + vy * vy || 1;
+      return (x, y) => { const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / vv)); return Math.hypot(x - ax - t * vx, y - ay - t * vy) < 70; };
+    })() : null;
     for (const p of places) {
       const [x, y] = toScreen(p.lon, p.lat);
       if (x < 12 || x > W - 12 || y < 14 || y > H - 22) continue;
+      if (nearRoute && !p.main && p.name !== route.to.name && nearRoute(x, y)) continue;
       const right = x < W - 120;
       // zwei Beschriftungen nicht übereinander
       if (placed.some((q) => Math.abs(q[1] - y) < 16 && Math.abs(q[0] - x) < 110)) continue;
@@ -117,6 +133,19 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
         dot: svgEl('circle', { class: 'map-center', r: 5 }, g),
       };
       setCircle(circR);
+    }
+    if (route) {
+      const g = svgEl('g', { class: 'map-route' }, svg);
+      rt = {
+        g,
+        ghost: svgEl('line', { class: 'map-route-ghost' }, g),
+        line: svgEl('line', { class: 'map-route-line' }, g),
+        ticks: svgEl('g', { class: 'map-route-ticks' }, g),
+        start: svgEl('circle', { class: 'map-route-start', r: 5 }, g),
+        tip: svgEl('circle', { class: 'map-route-tip', r: 7 }, g),
+        year: svgText(g, { class: 'map-route-year' }, ''),
+      };
+      setRoute(rtS, rtYear);
     }
     scaleBar();
     svgText(svg, { class: 'map-attr', x: W - 8, y: H - 8, 'text-anchor': 'end' }, '© swisstopo');
@@ -154,6 +183,32 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
     circ.g.style.opacity = rM > 0 ? 1 : 0;
   }
 
+  /** Strecke bis s Meter, Jahreszahl an der Spitze */
+  function setRoute(sM, yearText = '') {
+    rtS = sM; rtYear = yearText;
+    if (!rt) return;
+    const [x0, y0] = along(0), [x1, y1] = along(Math.max(0, sM)), [xe, ye] = along(route.total ?? sM);
+    rt.ghost.setAttribute('x1', x0); rt.ghost.setAttribute('y1', y0); rt.ghost.setAttribute('x2', xe); rt.ghost.setAttribute('y2', ye);
+    rt.line.setAttribute('x1', x0); rt.line.setAttribute('y1', y0); rt.line.setAttribute('x2', x1); rt.line.setAttribute('y2', y1);
+    rt.start.setAttribute('cx', x0); rt.start.setAttribute('cy', y0);
+    rt.tip.setAttribute('cx', x1); rt.tip.setAttribute('cy', y1);
+    // Normale zur Linie (Bildschirm): Striche quer, Beschriftung links bzw. rechts davon
+    const L0 = Math.hypot(xe - x0, ye - y0) || 1;
+    const nx = -(ye - y0) / L0, ny = (xe - x0) / L0;
+    const side = nx < 0 ? -1 : 1;                           // Beschriftung möglichst nach rechts
+    rt.ticks.replaceChildren();
+    for (const m of route.marks || []) {
+      if (m.s > sM + 0.5) continue;
+      const [x, y] = along(m.s), len = m.label ? 9 : 5;
+      svgEl('line', { x1: x - nx * len, y1: y - ny * len, x2: x + nx * len, y2: y + ny * len, class: m.label ? 'is-lbl' : '' }, rt.ticks);
+      if (m.label) svgText(rt.ticks, { x: x + side * nx * 16, y: y + side * ny * 16 + 4, 'text-anchor': side * nx >= 0 ? 'start' : 'end' }, m.label);
+    }
+    rt.year.setAttribute('x', x1 - side * nx * 16); rt.year.setAttribute('y', y1 - side * ny * 16 + 6);
+    rt.year.setAttribute('text-anchor', side * nx >= 0 ? 'end' : 'start');
+    rt.year.textContent = yearText;
+    rt.g.style.opacity = sM > 0 || yearText ? 1 : 0;
+  }
+
   layout();
   // V10: neu zeichnen, wenn sich die Box ändert (Schriften geladen, Tabelle daneben höher oder tiefer)
   let raf = 0;
@@ -163,7 +218,7 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(layout);
   }).observe(box);
-  return { resize: layout, setCircle, metersPerScreenPx: () => metersPerPx(midLat, z) / k };
+  return { resize: layout, setCircle, setRoute, metersPerScreenPx: () => metersPerPx(midLat, z) / k };
 }
 
 /** Rechteck um die Umriss-Ringe, mit Rand (Anteil) */

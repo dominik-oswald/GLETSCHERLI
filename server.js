@@ -44,5 +44,5 @@ createServer(async (req, res) => {
     res.writeHead(404).end('Nicht gefunden');
   }
 }).listen(PORT, () => {
-  console.log(`tales V11 läuft auf http://localhost:${PORT}`);
+  console.log(`tales V12 läuft auf http://localhost:${PORT}`);
 });

@@ -22,7 +22,7 @@ const COLORS = [
   ['--ice-4', 'Eis 4 (dunkel)'],
   ['--water', 'Wasser'],
   ['--dust', 'Saharastaub'],
-  ['--circle-color', 'Kreislinie (Zürich HB)'],
+  ['--circle-color', 'Strecke ab dem Zürich HB'],
   ['--ch-fill', 'Schweiz: Fläche (Hero)'],
   ['--ch-line', 'Schweiz: Umriss (Hero)'],
   ['--lake', 'Seen (Hero)'],
@@ -61,11 +61,8 @@ const CHART = [
   { v: '--line-w', label: 'Linie der Zunge', min: 1, max: 5, step: 0.25, def: 2, out: (x) => `${x} px`, css: (x) => String(x) },
   { v: '--ssp-line-w', label: 'Linien der Szenarien', min: 1, max: 5, step: 0.25, def: 2.25, out: (x) => `${x} px`, css: (x) => String(x) },
   { v: '--hs-size', label: 'Punkte zum Anklicken', min: 6, max: 18, step: 1, def: 10, out: (x) => `${x} px`, css: (x) => `${x}px` },
-  { v: '--circle-w', label: 'Kreis: Dicke der Kreislinie', min: 0.5, max: 6, step: 0.25, def: 2, out: (x) => `${x} px`, css: (x) => String(x) },
-  { v: '--circle-dash', label: 'Kreis: Strichlänge (0 = durchgezogen)', min: 0, max: 20, step: 1, def: 7, out: (x) => (x ? `${x} px` : 'durchgezogen'), css: (x) => String(x) },
-  { v: '--spoke-w', label: 'Kreis: Dicke der Radiuslinie', min: 1, max: 8, step: 0.5, def: 4, out: (x) => `${x} px`, css: (x) => String(x) },
+  { v: '--spoke-w', label: 'Strecke: Dicke der Linie', min: 1, max: 8, step: 0.5, def: 4, out: (x) => `${x} px`, css: (x) => String(x) },
   { v: '--map-fade', label: 'Karte: Breite des Verlaufs', min: 0, max: 35, step: 1, def: 14, out: (x) => `${x} %`, css: (x) => `${x}%` },
-  { v: '--map-dim', label: 'Karte: um den Kreis abdunkeln', min: 0, max: 0.6, step: 0.02, def: 0.3, out: (x) => `${Math.round(x * 100)} %`, css: (x) => String(x) },
   { v: '--relief', label: 'Hero-Karte: Stärke des Reliefs', min: 0, max: 1, step: 0.05, def: 0.9, out: (x) => `${Math.round(x * 100)} %`, css: (x) => String(x) },
 ];
 
