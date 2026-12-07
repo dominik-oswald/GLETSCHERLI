@@ -1,8 +1,8 @@
 {
-  "name": "tales-v7",
+  "name": "tales-v8",
   "private": true,
   "type": "module",
-  "description": "tales V7: Liveticker zuerst, Zoom-out auf vier Gletscher (three.js), Übersicht mit Karte, Massstab, Plus/Minus, Zunge zum Weiterzeichnen mit Umkreis, Lebenserwartung nach IPCC-Szenarien",
+  "description": "tales V8: Feedback-Runde zu V7. Ich-Form und Personas, Zeitachse im Massstab, Panel als dritte Spalte, Zunge mit Zoom und fremden Strichen, Admin-Fenster für Farben und Schriften",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "data": "python3 scripts/analyse.py",

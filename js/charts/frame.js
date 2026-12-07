@@ -29,13 +29,21 @@ export const niceCeil = (v, step) => Math.ceil(v / step) * step;
  * ändert (ResizeObserver), nie beim Zeichnen: Ein Lesen der Masse mitten im Scrollen erzwingt sonst ein neues
  * Layout der ganzen Seite, pro Diagramm und Bild (das liess die Diagramme ruckeln).
  */
-export function mountFrame(box) {
+export function mountFrame(box, onResize = null) {
   box.replaceChildren();
   const svg = svgEl('svg', { 'aria-hidden': 'true', focusable: 'false' });
   const layer = h('div', { class: 'hs-layer' });
   box.append(svg, layer);
   let w = box.clientWidth || 600, hh = box.clientHeight || 400;
-  new ResizeObserver(([e]) => { w = e.contentRect.width || w; hh = e.contentRect.height || hh; }).observe(box);
+  // V8: Ändert sich die Box (Panel als dritte Spalte fährt herein), zeichnet das Diagramm neu, sobald die Breite
+  // steht (entprellt), statt in jedem Bild der Animation das ganze SVG neu aufzubauen.
+  let t = 0;
+  new ResizeObserver(([e]) => {
+    const nw = e.contentRect.width || w, nh = e.contentRect.height || hh;
+    const changed = Math.abs(nw - w) > 1 || Math.abs(nh - hh) > 1;
+    w = nw; hh = nh;
+    if (changed && onResize) { clearTimeout(t); t = setTimeout(onResize, 140); }
+  }).observe(box);
   return { svg, layer, W: () => w, H: () => hh, measure: () => { w = box.clientWidth || w; hh = box.clientHeight || hh; } };
 }
 

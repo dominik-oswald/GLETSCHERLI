@@ -53,8 +53,8 @@ function staticTexts() {
     return li;
   }));
   $('[data-tp-note]').textContent = L(
-    'Eine Hochrechnung, keine Messung. Für Wasser rechnen wir Eis × 0.85 (Eis wiegt rund 850 kg pro m³, Huss 2013). Zürichsee mit Obersee: 3.8 km³.',
-    'An estimate, not a measurement. For water we use ice × 0.85 (ice weighs about 850 kg per m³, Huss 2013). Lake Zurich including the upper lake: 3.8 km³.',
+    'Eine Hochrechnung, keine Messung, Angaben ohne Gewähr. Für Wasser rechnen wir Eis × 0.85 (Eis wiegt rund 850 kg pro m³, Huss 2013). Zürichsee mit Obersee: 3.8 km³.',
+    'An estimate, not a measurement, no guarantee. For water we use ice × 0.85 (ice weighs about 850 kg per m³, Huss 2013). Lake Zurich including the upper lake: 3.8 km³.',
   );
   $('[data-tp-sources]').innerHTML = sourceItems([...TICKER.sources, ...WATER.sources, { label: 'Huss (2013): Dichte für die Umrechnung Wasser in Eis, 850 kg/m³', labelEn: 'Huss (2013): density for converting water to ice, 850 kg/m³', url: 'https://doi.org/10.5194/tc-7-877-2013' }]);
   lastTanks = -1;

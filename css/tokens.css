@@ -1,5 +1,5 @@
-/* tales V7 (Basis V6): Werte nach dem Style Sheet «Berg Hero nach Tres Mares».
-   Ruhig, neblig, viel Luft. Fast monochrom, ein einziges Rot als Akzent. Eisblau nur für Flächen. */
+/* tales V8 (Basis V7): hell, ruhig, viel Luft. Neuer Akzent Blau #009BF4 (Feedback V7).
+   Alle Werte, die das Admin-Fenster (js/admin.js, Shift+A oder ?admin) ändern kann, stehen hier als Variablen. */
 :root {
   color-scheme: light;
 
@@ -12,11 +12,16 @@
   --ink: #2b2b2b;
   --ink-2: #555555;
   --mute: #6f6f6f;        /* statt #aaa: Text bleibt lesbar (AA) */
-  --accent: #e41613;
-  --accent-hover: #d30000;
+
+  /* Akzent: Flächen, Linien, grosse Zahlen in --accent. Kleiner Text in --accent-text, weil #009BF4 auf Weiss
+     nur 3:1 Kontrast hat (#0079C2: 4.6:1, reicht für Fliesstext). */
+  --accent: #009bf4;
+  --accent-hover: #0086d4;
+  --accent-text: #0079c2;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --veil: rgba(43, 43, 43, 0.04);
 
-  /* Eis, nur für Flächen in Diagrammen und Bergen */
+  /* Eis, nur für Flächen in Diagrammen, Würfel und Bergen */
   --ice-1: #eef4f8;
   --ice-2: #c9d9e6;
   --ice-3: #93abbd;
@@ -24,15 +29,19 @@
   --water: #b9cedd;
   --water-2: #a3bccf;
 
-  /* V7: Ampel für die Klimaszenarien (Lebenserwartung), gedämpft, damit sie neben dem Rot ruhig bleiben.
-     Unterscheidbar auch ohne Farbe: Beschriftung an jeder Linie. */
+  /* Ampel für die Klimaszenarien (Lebenserwartung). Beschriftung an jeder Linie, damit es auch ohne Farbe geht. */
   --ssp-green: #2f8f5b;
   --ssp-orange: #e08a1e;
   --ssp-red: #e41613;
+  /* V8: Plus/Minus im selben Rot und Grün wie die Lebenserwartung */
+  --loss: var(--ssp-red);
+  --gain: var(--ssp-green);
+  /* Saharastaub 2022: nur für diesen einen Hinweis */
+  --dust: #b8894a;
   --sky-0: #c9d9e6;
   --sky-1: #eef4f8;
 
-  /* Namen aus V5 (Detail-Panel): alle vier im selben Ton, die Seite ist monochrom */
+  /* Namen aus V5 (Detail-Panel): alle vier im selben Ton */
   --aletsch: var(--ink); --silvretta: var(--ink); --clariden: var(--ink); --pizol: var(--ink);
   --a-win: var(--ice-3); --s-win: var(--ice-3); --c-win: var(--ice-3); --p-win: var(--ice-3);
   --paper: var(--bg); --paper-2: var(--bg-2); --paper-3: var(--bg-3); --bubble: var(--bg);
@@ -41,13 +50,25 @@
   /* Schrift */
   --font-text: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
   --font-num: "Instrument Serif", Georgia, serif;
+  --font-scale: 1;                                   /* Grundgrösse (Admin), 1 = 16 px */
   --text-xs: 0.8125rem;
   --text-sm: 0.9375rem;
   --text-md: 1.0625rem;
   --text-lg: 1.25rem;
   --text-xl: 1.5rem;
+  --text-body: var(--text-md);                       /* Schritttexte neben den Diagrammen */
   --text-title: clamp(2.25rem, 3.7vw, 3.5rem);
   --text-num: clamp(2.75rem, 5vw, 4rem);
+  --text-time: clamp(3.25rem, 8.5vw, 8rem);          /* Massstab: «1 Minute» */
+
+  /* Diagramm-Details (Admin) */
+  --bar-opacity: 0.85;
+  --line-w: 2;                                       /* Zungenlinie */
+  --ssp-line-w: 2.25;                                /* Szenarien */
+  --hs-size: 10px;                                   /* Punkte zum Anklicken */
+  --circle-dash: 7;                                  /* Kreis um den Zürich HB: Strichlänge */
+  --spoke-w: 4;                                      /* Radiuslinie */
+  --map-fade: 14%;                                   /* Kartenverlauf an jedem Rand */
 
   /* Abstände */
   --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px;
@@ -55,6 +76,7 @@
   --gutter: max(4vw, 16px);
   --head-h: 52px;
   --hair: 1px;
+  --panel-w: clamp(340px, 30vw, 440px);              /* Detail-Panel als dritte Spalte */
 
   /* Bewegung: weich und langsam auslaufend, nie federnd */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -65,5 +87,7 @@
 
   --z-head: 20;
   --z-pill: 15;
+  --z-panel: 18;
   --z-veil: 40;
+  --z-admin: 60;
 }

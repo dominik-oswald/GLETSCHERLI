@@ -1,4 +1,4 @@
-// tales V7: Zuerst steht der Liveticker allein. Beim Scrollen zoomt die Kamera heraus, die Gletscherkette
+// tales V8 (Basis V7): Zuerst steht der Liveticker allein. Beim Scrollen zoomt die Kamera heraus, die Gletscherkette
 // (vier Gletscher, three.js) kommt hervor, der Ticker rückt in den Himmel hinter die Berge. Hover auf einem
 // Gletscher zeigt Name, Persona-Icon und einen Satz; ein Klick wählt ihn. Danach die Story (Übersicht,
 // Massstab, Plus/Minus, Zunge mit Zeichnen und Umkreis, Lebenserwartung) und das Detail-Panel (V5).
@@ -9,7 +9,7 @@ import { loadData, SLUGS, NAME, ROLE, hotspotsFor } from './data.js';
 import { buildStory, VIEWS } from './story.js';
 import { createDetail } from './detail.js';
 import { initHero } from './hero.js';
-import { SCALE_SOURCES, SCENARIO_SOURCE, GLAMOS_SOURCE, TICKER, MAP_SOURCES, SSP_SOURCES, WATER } from './config.js';
+import { SCALE_SOURCES, SCENARIO_SOURCE, GLAMOS_SOURCE, TICKER, MAP_SOURCES, SSP_SOURCES, WATER, DUST_SOURCE } from './config.js';
 import { initTicker, initHeroTicker } from './ticker.js';
 import { personaIcon, personaLine } from './personas.js';
 import { h, signed, fmt, sourceItems, paragraphs, prefersReducedMotion, splitWords, requestUpdate, clamp } from './util.js';
@@ -47,7 +47,7 @@ document.fonts?.ready.then(() => window.dispatchEvent(new Event('resize')));
 
 function renderSources() {
   const el = document.querySelector('[data-sources]');
-  el.innerHTML = sourceItems([GLAMOS_SOURCE, ...SSP_SOURCES, ...MAP_SOURCES, ...SCALE_SOURCES, ...TICKER.sources, ...WATER.sources]);
+  el.innerHTML = sourceItems([GLAMOS_SOURCE, ...SSP_SOURCES, DUST_SOURCE, ...MAP_SOURCES, ...SCALE_SOURCES, ...TICKER.sources, ...WATER.sources]);
   el.append(h('li', {}, SCENARIO_SOURCE));
 }
 
@@ -182,15 +182,28 @@ try {
   // Intro: weisse Fläche blendet aus
   requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.add('off')));
 
-  // ---------- Kopf: Gletscher wählen
+  // ---------- Kopf: Gletscher wählen. V8: mit Persona-Icon; der gewählte ist eine gefüllte Pille in Akzentfarbe.
+  // Auf dem Handy (Nav ausgeblendet) steht der gewählte Gletscher als Chip in der Kopfzeile.
   const nav = document.querySelector('[data-head-nav]');
+  const current = document.querySelector('[data-head-current]');
   const navButtons = WEST_EAST.map((s) => {
-    const b = h('button', { type: 'button', 'data-pick': s }, NAME[s]);
+    const b = h('button', { type: 'button', 'data-pick': s });
+    const ic = h('span', { class: 'nav-icon', 'aria-hidden': 'true' });
+    ic.innerHTML = personaIcon(s);
+    b.append(ic, h('span', {}, NAME[s]));
     b.addEventListener('click', () => pick(s, 'nav'));
     nav.append(b);
     return b;
   });
-  const updateNav = () => navButtons.forEach((b) => b.setAttribute('aria-current', String(chosen && b.dataset.pick === slug)));
+  const updateNav = () => {
+    navButtons.forEach((b) => b.setAttribute('aria-current', String(chosen && b.dataset.pick === slug)));
+    current.hidden = !chosen;
+    if (chosen) {
+      current.innerHTML = `<span class="nav-icon" aria-hidden="true">${personaIcon(slug)}</span>`;
+      current.append(h('span', {}, NAME[slug]), h('span', { class: 'head-current-role' }, ROLE[slug]()));
+    }
+  };
+  onLang(() => updateNav());
 
   // ---------- Detail-Panel (V5)
   const detail = createDetail(document.querySelector('[data-detail]'), data, {
@@ -205,6 +218,8 @@ try {
     slug = s;
     story = buildStory(main, data, s, {
       onHotspot: (view, id, btn) => detail.open(slug, view, id, btn),
+      // Panel schliesst, wenn sein Kapitel den Bildschirm verlässt (es ist kein Overlay mehr)
+      onLeave: (view) => { if (detail.isOpen && detail.current?.view === view) detail.close(); },
       onPick: (x) => pick(x, 'outro'),
       onTop: () => window.scrollTo({ top: heroH - vh0, behavior: reduce ? 'auto' : 'smooth' }),
     });
@@ -291,7 +306,7 @@ try {
   });
   ticker.dock(true);
   setInterval(() => {
-    ticker.show(heroScroll().leave > 0.7 && !detail.isOpen && !veil.classList.contains('cover'));
+    ticker.show(heroScroll().leave > 0.7 && !veil.classList.contains('cover'));
   }, 200);
 
   // ---------- Start

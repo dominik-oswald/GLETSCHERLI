@@ -11,6 +11,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <!-- Admin-Fenster: gespeicherte Farben und Schriften vor dem ersten Bild setzen (nichts blitzt auf) -->
+  <script src="js/theme-boot.js"></script>
   <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
   <script type="module" src="js/main.js"></script>
 </head>
@@ -18,6 +21,7 @@
   <header class="head" data-head>
     <a class="logo" href="#top" aria-label="tales, zum Anfang" data-i18n-attr="aria-label:logoLabel">tales</a>
     <nav class="head-nav" aria-label="Gletscher wählen" data-i18n-attr="aria-label:navLabel" data-head-nav></nav>
+    <p class="head-current" data-head-current hidden></p>
     <div class="lang" role="group" aria-label="Sprache" data-i18n-attr="aria-label:langLabel">
       <button type="button" data-lang="de" aria-pressed="true">DE</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
@@ -30,6 +34,7 @@
     <p class="ht-kicker"><span class="hot" data-i18n="htKickerHot">Geschmolzenes Eis</span> <span data-i18n="htKicker">seit 2000</span></p>
     <p class="ht-num"><span data-ht-num></span><span class="ht-unit">m³</span></p>
     <p class="ht-cap" data-i18n="htCap">Alle Schweizer Gletscher, hochgerechnet aus den Messungen. Jede Sekunde kommen rund <b>79&nbsp;m³</b> dazu.</p>
+    <p class="ht-warranty" data-i18n="htWarranty">Hochrechnung, ohne Gewähr</p>
     <p class="ht-visit" data-ht-visit></p>
     <a class="ht-link" href="ticker.html"><i aria-hidden="true">+</i><span data-i18n="htLink">Woher kommt diese Zahl?</span></a>
   </div>
@@ -53,6 +58,7 @@
     <div>
       <h2 data-i18n="fData">Daten</h2>
       <ul data-sources></ul>
+      <p class="warranty" data-i18n="fWarranty">Alle Angaben ohne Gewähr. Die Zahlen stammen aus den Messreihen und Modellen der genannten Quellen; Umrechnungen und Vergleiche sind gerundet.</p>
     </div>
     <div>
       <h2 data-i18n="fMethod">So ist gerechnet</h2>
@@ -79,8 +85,9 @@
     <p class="ticker-visit" data-ticker-visit></p>
   </aside>
 
-  <!-- Detailebene: Panel von rechts (Handy: Blatt von unten), aus V5 -->
-  <dialog class="detail" data-detail aria-labelledby="detail-title">
+  <!-- Detailebene (V8): dritte Spalte, fährt von rechts herein, ohne Overlay. Diagramm und gewählter Punkt
+       bleiben daneben sichtbar. Handy: Blatt von unten, das Diagramm oben bleibt frei. -->
+  <aside class="detail" data-detail aria-labelledby="detail-title" hidden>
     <div class="detail-in">
       <div class="detail-bar">
         <p class="detail-pos small" data-detail-pos aria-live="polite"></p>
@@ -91,8 +98,9 @@
         <button type="button" class="icon-btn icon-btn--close" data-detail-close aria-label="Schliessen" data-i18n-attr="aria-label:close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
       </div>
       <div class="detail-body" data-detail-body></div>
+      <p class="detail-foot" data-i18n="detailWarranty">Daten: GLAMOS, Modell GloGEM. Angaben ohne Gewähr.</p>
     </div>
-  </dialog>
+  </aside>
 
   <dialog class="sheet" data-bg-dialog aria-labelledby="bg-title">
     <form method="dialog" class="sheet-close"><button type="submit" class="link-btn" data-i18n="close">Schliessen</button></form>

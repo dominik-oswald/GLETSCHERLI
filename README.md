@@ -1,15 +1,39 @@
-# tales (V7)
+# tales (V8)
 
-V7 baut auf V6 auf (Berg-Hero nach Tres Mares, ein Gletscher pro Story). Der Stil bleibt hell, mit Rot als Akzent. Der Aufbau des Massstabs kommt aus dem Figma-Screen, und die Seite heisst jetzt «tales».
+V8 baut auf V7 auf und setzt die Feedback-Runde zu V7 um. V2 bis V7 bleiben unverändert.
 
-V2 bis V6 bleiben unverändert.
+## Was neu ist in V8
+
+- **Farben:** Akzent ist jetzt Blau `#009BF4`. Kleiner Text in Akzentfarbe nimmt `#0079C2`, weil `#009BF4` auf Weiss nur 3:1 Kontrast hat. Plus/Minus zeigt Verlust im Rot (`#e41613`) und Zuwachs im Grün (`#2f8f5b`) der Lebenserwartung.
+- **Ich-Form und Personas:**
+  - Der Gletscher spricht auf der ganzen Seite selbst: Hover-Karte, Übersicht, alle Kapitel, Guides und Panel.
+  - Jede Bühne trägt ein Sprecher-Badge: Icon, Name, Rolle und ein Satz im Charakter. Die Sätze stehen in `js/personas.js` → `voice()` und richten sich nach `prompts/persona_*.md`.
+  - Der gewählte Gletscher ist in der Kopfzeile eine gefüllte Pille mit Icon. Auf dem Handy erscheint er als Chip.
+- **Massstab:**
+  - Eine Zeitachse zeigt die Stufen 1 Min. → Rekordjahr. Der Marker folgt dem Scroll, ein Klick springt zur Stufe.
+  - Der Untertitel sagt, dass das Tempo gleich bleibt und nur die Zeitspanne wächst.
+  - Das **Olympiabecken** (2’500 m³) ersetzt das Fussballfeld, denn ein Feld ist eine Fläche, kein Volumen.
+- **Plus/Minus:** Im Rekordschritt erscheint der **Saharastaub 2022** (UZH, 28.09.2022) als Hinweis am Balken 2022. Jeder Punkt 2022 zeigt im Panel einen Block «Saharastaub» mit Quelle.
+- **Detail-Panel als dritte Spalte:**
+  - Kein Overlay mehr: Das Panel fährt von rechts herein, die Bühne macht Platz, und das Diagramm rechnet sich auf die neue Breite um (`mountFrame(box, onResize)`).
+  - Der gewählte Punkt und sein Balken bleiben sichtbar und sind markiert.
+  - Man kann weiterscrollen. Verlässt das Kapitel den Bildschirm, schliesst das Panel.
+  - Handy: Blatt von unten, das Diagramm oben bleibt frei.
+- **Zunge:**
+  - Aufbau wie Plus/Minus, mit gleitendem Ausschnitt: Startpunkt → erste Messungen → bis zum Stichjahr → Zoom auf eine grosse Zeichenzone → Auflösung und Zoom-out → Karte.
+  - Keine Zeilen über dem Diagramm, die y-Achse heisst nur «Zungenlänge».
+  - Das Blau liegt **unter** der Linie, also das Eis, das noch da ist.
+  - **Striche anderer Personen** liegen blass im Hintergrund (siehe unten).
+- **Karte:** Der Kreis um den Zürich HB ist nicht mehr gefüllt, sondern gestrichelt, mit fettem Radius. Der Verlauf blendet an allen vier Rändern gleich aus; vorher war er an den Seitenmitten hart abgeschnitten.
+- **«Angaben ohne Gewähr»** steht unter jedem Diagramm, im Panel, im Footer, im Hero-Ticker und auf der Ticker-Seite.
+- **Admin-Fenster** (Shift+A oder `?admin`): siehe unten.
 
 ## Starten
 
 ```
 npm install       # nur beim ersten Mal (three.js liegt zusätzlich fertig in js/vendor)
 npm run data      # rechnet data/<gletscher>.json aus ../V2/data/GLAMOS neu
-npm start         # http://localhost:8000 (anderer Port: PORT=8007 npm start)
+npm start         # http://localhost:8000 (anderer Port: PORT=8008 npm start)
 ```
 
 Karten, Umrisse, Orte, Wappen und Szenarien liegen schon im Ordner. Neu laden muss man sie nur, wenn sich etwas ändern soll:
@@ -49,14 +73,38 @@ Die Seite läuft offline. Einzige Ausnahme sind die Schriften von Google Fonts.
 
    | Kapitel | Datei | baut sich auf durch |
    |---|---|---|
-   | Massstab (Figma) | `charts/scale.js` | Feste Stufen 1 Minute → Stunde → Tag → Woche → Monat → Jahr, danach das Rekordjahr. Zeit und Verlust stehen gross, darunter Würfel und Objekte. |
-   | Plus und Minus | `charts/bars.js` | 1 Balken = 1 Jahr → Zoom-out mit drei Balken (oben Zuwachs, unten Verlust) → ganze Reihe → letztes Plus → Rekordjahr → «Weitere Highlights entdecken» mit Punkten. |
-   | Die Zunge | `charts/length.js` | Achsen → Linie bis zum Stichjahr → selber weiterzeichnen («Neu zeichnen», «Prüfen», Regler) → Auflösung → Kreis mit Radius = verlorene Länge um den Zürich HB. |
+   | Massstab (Figma) | `charts/scale.js` | Feste Stufen 1 Minute → Stunde → Tag → Woche → Monat → Jahr, danach das Rekordjahr. Zeit und Verlust stehen gross, darunter die Zeitachse (V8), dann Würfel und Objekte (Olympiabecken statt Fussballfeld). |
+   | Plus und Minus | `charts/bars.js` | 1 Balken = 1 Jahr → Zoom-out mit drei Balken (oben Zuwachs grün, unten Verlust rot) → ganze Reihe → letztes Plus → Rekordjahr mit Saharastaub 2022 → «Weitere Highlights entdecken» mit Punkten. |
+   | Die Zunge | `charts/length.js`, `charts/striche.js` | V8 mit gleitendem Ausschnitt: Startpunkt (Null = Zunge bei der ersten Messung) → erste Messungen als Punkte → Linie bis zum Stichjahr → Zoom auf die Zeichenzone, Striche anderer Personen dahinter («Neu zeichnen», «Prüfen», Regler) → Auflösung, Zoom-out → Kreis mit Radius = verlorene Länge um den Zürich HB. |
    | Lebenserwartung | `charts/future.js` | Achse (100 % = Eis 2025) → grün, orange, rot nacheinander → Lebenserwartung, Punkte öffnen das Panel. Pizol: gemessene Fläche bis «erloschen 2022». |
 
    Die Summenkurve aus V6 (Diagramm 1) ist weg, das Zeichnen steckt jetzt in «Die Zunge».
    - Stichjahr (`v7.length_cut`): 2000, wenn die Reihe vor 1985 beginnt und bis 2015 oder später läuft, sonst die mittlere Messung. Clariden: 1919, er wurde nur bis 1942 gemessen.
    - Wer ohne «Prüfen» weiterscrollt, bekommt die Auflösung trotzdem.
+
+## Striche anderer Personen (Zunge)
+
+- Bei «Prüfen» oder beim Weiterscrollen nach dem Zeichnen schickt die Seite die Linie an `POST /api/striche` (`server.js`).
+  - Gesendet wird `{ g, v }`: ein Wert in Metern pro Jahr, vom Stichjahr+1 bis zur letzten Messung.
+  - Der Server prüft Gletscher, Anzahl und Wertebereich aus `data/<gletscher>.json`.
+  - Er speichert höchstens 400 Linien pro Gletscher in `striche/striche.json`, mit höchstens 30 Linien pro Stunde und IP.
+  - Der Ordner wird nicht ausgeliefert und steht in `.gitignore`.
+- `GET /api/striche?g=aletsch` liefert die letzten 60 Linien.
+- Ohne Server (statisches Hosting) übernimmt localStorage. Dann sieht man nur die früheren Versuche aus diesem Browser, und der Text sagt das so.
+- Zurücksetzen: Server stoppen und `striche/striche.json` löschen.
+
+## Admin-Fenster
+
+- **Öffnen:** Shift+A oder `?admin` in der URL. Das Panel schwebt unten links.
+- **Inhalt:**
+  - Farben (alle Tokens) mit Kontrastanzeige
+  - Text- und Zahlenschrift aus Google Fonts
+  - Grössen: Grundgrösse, Titel, Zahlen, Massstab-Zeit, Fliesstext
+  - Diagramm-Details: Deckkraft der Balken, Linienstärken, Punkte, Kreis-Strich, Radiusdicke, Kartenverlauf
+- **Wirkung:** Alles läuft über CSS-Variablen aus `css/tokens.css` und wirkt sofort, auch auf den Hero-Umriss.
+- **Speichern:** nur in diesem Browser (`localStorage['tales-v8-theme']`). `js/theme-boot.js` setzt die Werte vor dem ersten Bild.
+- Export und Import als JSON, zurücksetzen pro Gruppe oder ganz.
+- Dateien: `js/theme-boot.js` (früh geladen, hört auf Shift+A und `?admin`), `js/admin.js` (lädt erst beim Öffnen), `css/admin.css`.
 
 ## Daten
 

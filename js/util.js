@@ -31,6 +31,17 @@ export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Farbe einer CSS-Variable als [r, g, b] von 0 bis 1 (für WebGL). Der Browser löst die Farbe auf, auch
+ *  color-mix() oder Namen. */
+export function cssRgb(name) {
+  const el = document.createElement('i');
+  el.style.cssText = `position:absolute;visibility:hidden;color:var(${name})`;
+  document.body.append(el);
+  const m = getComputedStyle(el).color.match(/[\d.]+/g) || ['0', '0', '0'];
+  el.remove();
+  return m.slice(0, 3).map((v) => Number(v) / 255);
+}
+
 const SVGNS = 'http://www.w3.org/2000/svg';
 /** svgEl('rect', {x: 1}, parent) */
 export function svgEl(tag, attrs = {}, parent) {
@@ -111,7 +122,6 @@ export function onScrollProgress(section, fn) {
 }
 function update() {
   ticking = false;
-  if (document.documentElement.classList.contains('panel-open')) return;
   const vh = window.innerHeight;
   // erst alle Lagen lesen, dann zeichnen: sonst erzwingt jedes Kapitel ein neues Layout
   const due = [];

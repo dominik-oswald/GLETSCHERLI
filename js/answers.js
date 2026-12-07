@@ -12,7 +12,7 @@
 import { L } from './i18n.js';
 import { fmt, signed, fmtDate } from './util.js';
 import { NAME, FULLNAME, COLOR, WIN, bgFor, layer, SLUGS } from './data.js';
-import { SSP } from './config.js';
+import { SSP, DUST_SOURCE } from './config.js';
 import { fate } from './charts/future.js';
 
 const abs = Math.abs;
@@ -82,7 +82,26 @@ const SCEN_NAME = {
 // =====================================================================================
 // Inhalt des Panels
 // =====================================================================================
+/** V8: Saharastaub 2022 (UZH Geographisches Institut, 28.09.2022), als Zusatzblock im Panel bei jedem Punkt 2022 */
+export function dustNote() {
+  return {
+    kind: 'dust',
+    title: L('Saharastaub im Frühling 2022', 'Saharan dust in spring 2022'),
+    text: L(
+      'Zwischen März und Mai wehte viel Saharastaub in die Alpen und legte sich auf meinen Schnee. Er färbte ihn gelb-braun, so warf er weniger Sonnenlicht zurück und schmolz schneller. Dazu kamen ein schneearmer Winter und Hitzewellen ab Mai. Die Schweizer Gletscher verloren 2022 über 6 % ihres Volumens, so viel wie nie seit Messbeginn.',
+      'Between March and May a lot of Saharan dust blew into the Alps and settled on my snow. It turned it yellow-brown, so it reflected less sunlight and melted faster. On top came a winter with little snow and heatwaves from May. Swiss glaciers lost more than 6 % of their volume in 2022, more than ever since measurements began.',
+    ),
+    source: { label: L(DUST_SOURCE.label, DUST_SOURCE.labelEn), url: DUST_SOURCE.url },
+  };
+}
+
 export function detail(data, slug, view, hs) {
+  const out = detailOf(data, slug, view, hs);
+  if (hs.year === 2022 && !out.extra) out.extra = dustNote();
+  return out;
+}
+
+function detailOf(data, slug, view, hs) {
   const base = { pick: hs.year != null ? String(hs.year) : null, title: stripYear(tag(data, slug, view, hs), hs.year), slug, figures: [], why: null, bg: null, ask: null };
   const G = data[slug];
   switch (hs.kind) {
@@ -493,11 +512,11 @@ function sspDetail(data, slug, hs) {
 export const GUIDE = {
   areas: ['Jedes Quadrat ist die Fläche eines Gletschers, im selben Massstab. Die Seitenlänge wächst mit der Wurzel der Fläche: ein viermal grösserer Gletscher hat eine doppelt so lange Seite.', 'Each square is the area of one glacier, at the same scale. The side grows with the square root of the area: a glacier four times larger has a side twice as long.'],
   grid: ['Ein Quadrat ist ein Jahr, eine Zeile ein Jahrzehnt. Die Farbe zeigt den Verlust in Stufen zu 500 mm Wasser: je dunkler, desto mehr. Hohl heisst: In diesem Jahr kam mehr Schnee dazu, als wegschmolz.', 'One square is one year, one row a decade. The colour shows the loss in steps of 500 mm of water: the darker, the more. Hollow means: that year more snow was added than melted.'],
-  bars: ['Ein Balken pro Jahr. Nach oben: Zuwachs, nach unten: Verlust, gemessen als Wasserschicht über den ganzen Gletscher. −1 m heisst: Es fehlt überall ein Meter Wasser, als Eis rund 1.2 m.', 'One bar per year. Up: gain, down: loss, measured as a layer of water across the whole glacier. −1 m means: one metre of water is missing everywhere, about 1.2 m as ice.'],
+  bars: ['Ein Balken ist ein Jahr von mir. Nach oben (grün): Ich habe zugelegt. Nach unten (rot): Ich habe verloren. Gemessen wird eine Wasserschicht über meine ganze Fläche. −1 m heisst: Mir fehlt überall ein Meter Wasser, als Eis rund 1.2 m.', 'One bar is one year of mine. Up (green): I gained. Down (red): I lost. It is measured as a layer of water across my whole surface. −1 m means: I am missing one metre of water everywhere, about 1.2 m as ice.'],
   split: ['Jeder Balken teilt sich: Oben steht der Schnee, der im Winter dazukam, unten die Schmelze im Sommer. Der schwarze Strich ist die Summe der beiden, also das Jahr. Die waagrechten Linien sind Mittelwerte über 30 Jahre.', 'Each bar splits: up is the snow added in winter, down is the melt in summer. The black tick is the sum of both, that is, the year. The horizontal lines are 30-year means.'],
   cum: ['Die Linie zählt die Jahre zusammen. Sie beginnt bei null im Jahr vor der ersten Messung. Je steiler sie fällt, desto schneller der Verlust.', 'The line adds up the years. It starts at zero in the year before the first measurement. The steeper it falls, the faster the loss.'],
   snow: ['Ein Punkt pro Jahr: die Höhe der Schneegrenze am Ende des Sommers. Die Fläche dahinter zeigt, von wo bis wo der Gletscher reicht. Hohle Punkte liegen über dem höchsten Punkt des Gletschers.', 'One dot per year: the altitude of the snow line at the end of summer. The shape behind it shows from where to where the glacier reaches. Hollow dots are above the glacier’s highest point.'],
-  length: ['Die Linie zeigt, wie viel kürzer die Zunge ist als bei der ersten Messung. Oben bei null liegt das Zungenende der ersten Messung; je tiefer die Linie, desto weiter oben im Tal endet der Gletscher heute. Jeder Knick ist eine Messung, manche fassen mehrere Jahre zusammen.', 'The line shows how much shorter the tongue is than at the first measurement. At the top, at zero, is where the tongue ended at the first measurement; the lower the line, the further up the valley the glacier ends today. Each bend is a measurement; some cover several years.'],
+  length: ['Die Linie zeigt, wie viel kürzer meine Zunge ist als bei der ersten Messung. Oben bei 0: so lang wie damals. Je tiefer die Linie, desto kürzer bin ich. Blau darunter: das Eis, das noch da ist. Jeder Punkt ist eine Messung, manche fassen mehrere Jahre zusammen.', 'The line shows how much shorter my tongue is than at the first measurement. At the top, at 0: as long as back then. The lower the line, the shorter I am. Blue below it: the ice that is still there. Each dot is a measurement; some cover several years.'],
   compare: ['Zwei Linien, dieselben Jahre, pro Quadratmeter gerechnet. Beide beginnen bei null. Wo die Linien auseinanderlaufen, hat einer mehr verloren als der andere.', 'Two lines, the same years, calculated per square metre. Both start at zero. Where the lines drift apart, one lost more than the other.'],
-  future: ['100 % ist das Eis des Gletschers im Jahr 2025. Jede Linie ist ein Klimaszenario des Weltklimarats (IPCC): grün SSP1-2.6 (Pariser Ziele), orange SSP2-4.5 (Mittel), rot SSP5-8.5 (Worst Case). Die Linie ist der Median von 12 Klimamodellen, der helle Streifen die Spanne der mittleren zwei Drittel. Unter 10 % gilt er als praktisch verschwunden (†). Modell GloGEM, Zekollari et al. (2024).', '100 % is the glacier’s ice in 2025. Each line is a climate scenario of the IPCC: green SSP1-2.6 (Paris targets), orange SSP2-4.5 (middle road), red SSP5-8.5 (worst case). The line is the median of 12 climate models, the light band the range of the middle two thirds. Below 10 % it counts as practically gone (†). GloGEM model, Zekollari et al. (2024).'],
+  future: ['100 % ist mein Eis im Jahr 2025. Jede Linie ist ein Klimaszenario des Weltklimarats (IPCC): grün SSP1-2.6 (Pariser Ziele), orange SSP2-4.5 (Mittel), rot SSP5-8.5 (Worst Case). Die Linie ist der Median von 12 Klimamodellen, der helle Streifen die Spanne der mittleren zwei Drittel. Unter 10 % gelte ich als praktisch verschwunden (†). Modell GloGEM, Zekollari et al. (2024). Eine Modellrechnung, ohne Gewähr.', '100 % is my ice in 2025. Each line is a climate scenario of the IPCC: green SSP1-2.6 (Paris targets), orange SSP2-4.5 (middle road), red SSP5-8.5 (worst case). The line is the median of 12 climate models, the light band the range of the middle two thirds. Below 10 % I count as practically gone (†). GloGEM model, Zekollari et al. (2024). A model calculation, no guarantee.'],
 };

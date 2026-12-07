@@ -1,62 +1,68 @@
-// Detailebene (aus V5, in V6 ohne KI-Knöpfe, wenn kein hooks.ask): ein Panel, das von rechts hereinfährt (auf dem Handy als Blatt von unten).
-// Inhalt wie die weissen Boxen aus V4: gewähltes Jahr als eigenes Label, der Gletscher in der Ich-Form
-// (ein Farbmarker), Kennzahlen, «Warum?» mit Balken, Links «Hintergrund lesen», «Mehr fragen»,
-// «Wie lese ich dieses Diagramm?». Im Panel blättert man durch die Punkte des aktuellen Diagramms.
+// Detailebene (aus V5): In V8 eine dritte Spalte, die von rechts hereinfährt, ohne Overlay und ohne Backdrop.
+// Die Bühne macht ihr Platz (html.panel-open, siehe style.css), das Diagramm rechnet sich auf die neue Breite um,
+// und der gewählte Punkt bleibt sichtbar und markiert (Feedback V7: das Panel deckte 2022 zu).
+// Auf dem Handy ist es ein Blatt von unten, so hoch wie die Textzeile; das Diagramm oben bleibt frei.
+// Inhalt wie in V7: gewähltes Jahr als Label, der Gletscher in der Ich-Form, Kennzahlen, «Warum?».
 //
-// Schliessen per X, ESC oder Klick daneben. Solange es offen ist, steht die Story still; danach ist
-// man an derselben Scrollposition, und der Fokus kehrt zum auslösenden Knopf zurück.
+// Schliessen per X oder ESC. Die Story scrollt weiter; verlässt das Kapitel den Bildschirm, schliesst
+// story.js das Panel. Der Fokus kehrt zum auslösenden Knopf zurück.
 
 import { L, onLang } from './i18n.js';
 import { h, signed, clamp, prefersReducedMotion } from './util.js';
 import { nameOf, ROLE, COLOR, WIN, hotspotsFor } from './data.js';
 import { detail, GUIDE, tag } from './answers.js';
+import { personaIcon } from './personas.js';
 
-export function createDetail(dlg, data, hooks) {
-  const body = dlg.querySelector('[data-detail-body]');
-  const posEl = dlg.querySelector('[data-detail-pos]');
-  const prev = dlg.querySelector('[data-detail-prev]');
-  const next = dlg.querySelector('[data-detail-next]');
-  const closeBtn = dlg.querySelector('[data-detail-close]');
+export function createDetail(panel, data, hooks) {
+  const body = panel.querySelector('[data-detail-body]');
+  const posEl = panel.querySelector('[data-detail-pos]');
+  const prev = panel.querySelector('[data-detail-prev]');
+  const next = panel.querySelector('[data-detail-next]');
+  const closeBtn = panel.querySelector('[data-detail-close]');
+  const root = document.documentElement;
   let cur = null;          // { slug, view, id }
   let trigger = null;      // Knopf, der das Panel geöffnet hat
-  let savedY = 0;
-  let closing = 0;
+  let hideT = 0;
+  let open_ = false;
 
   const list = () => hotspotsFor(data, cur.slug, cur.view);
 
   function open(slug, view, id, from) {
-    clearTimeout(closing); closing = 0;
+    clearTimeout(hideT); hideT = 0;
     cur = { slug, view, id };
     if (from) trigger = from;
     render();
-    if (!dlg.open) {
-      savedY = window.scrollY;
-      document.documentElement.classList.add('panel-open');
-      dlg.classList.remove('is-closing');
-      dlg.showModal();
+    if (!open_) {
+      open_ = true;
+      panel.hidden = false;
+      panel.setAttribute('data-view', view);
+      // erst sichtbar machen, dann im nächsten Bild hereinfahren lassen
       body.scrollTop = 0;
-      dlg.querySelector('[data-detail-title]')?.focus({ preventScroll: true });
+      // Fokus erst, wenn das Panel sichtbar ist (vorher visibility: hidden)
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!open_) return;
+        panel.classList.add('is-open'); root.classList.add('panel-open');
+        panel.querySelector('[data-detail-title]')?.focus({ preventScroll: true });
+      }));
     }
     hooks.onChange?.(cur);
   }
 
   function close() {
-    if (!dlg.open || closing) return;
-    const done = () => {
-      closing = 0;
-      dlg.close();
-      dlg.classList.remove('is-closing');
-      document.documentElement.classList.remove('panel-open');
-      window.scrollTo({ top: savedY, behavior: 'instant' });
+    if (!open_) return;
+    open_ = false;
+    const hadFocus = panel.contains(document.activeElement);
+    panel.classList.remove('is-open');
+    root.classList.remove('panel-open');
+    hideT = setTimeout(() => { panel.hidden = true; hideT = 0; }, prefersReducedMotion() ? 0 : 520);
+    if (hadFocus) {
       const back = trigger && document.contains(trigger) ? trigger : hooks.fallbackFocus?.(cur);
       back?.focus({ preventScroll: true });
-      const was = cur;
-      cur = null;
-      hooks.onClose?.(was);
-    };
-    if (prefersReducedMotion()) { done(); return; }
-    dlg.classList.add('is-closing');
-    closing = setTimeout(done, 260);
+    }
+    const was = cur;
+    cur = null;
+    trigger = null;
+    hooks.onClose?.(was);
   }
 
   function step(d) {
@@ -64,16 +70,19 @@ export function createDetail(dlg, data, hooks) {
     const i = all.findIndex((x) => x.id === cur.id);
     const n = all[clamp(i + d, 0, all.length - 1)];
     if (!n || n.id === cur.id) return;
-    trigger = null;
+    trigger = hooks.fallbackFocus?.({ ...cur, id: n.id }) || null;
     open(cur.slug, cur.view, n.id);
   }
 
-  dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
   closeBtn.addEventListener('click', close);
   prev.addEventListener('click', () => step(-1));
   next.addEventListener('click', () => step(1));
-  dlg.addEventListener('keydown', (e) => {
+  document.addEventListener('keydown', (e) => {
+    if (!open_ || e.key !== 'Escape' || e.target.closest?.('.admin')) return;
+    e.preventDefault();
+    close();
+  });
+  panel.addEventListener('keydown', (e) => {
     if (e.target.closest('textarea, input')) return;
     if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
     if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
@@ -99,8 +108,8 @@ export function createDetail(dlg, data, hooks) {
     box.append(top);
     // Wer spricht: ein Farbmarker
     const who = h('p', { class: 'd-who' });
-    const mk = h('span', { class: 'd-mark', 'aria-hidden': 'true' });
-    mk.style.background = COLOR[a.slug];
+    const mk = h('span', { class: 'd-icon', 'aria-hidden': 'true' });
+    mk.innerHTML = personaIcon(a.slug);
     who.append(mk, h('strong', {}, nameOf(a.slug)), h('span', { class: 'd-role' }, ROLE[a.slug]()));
     box.append(who);
     box.append(h('p', { class: 'd-text' }, a.text));
@@ -115,6 +124,17 @@ export function createDetail(dlg, data, hooks) {
       box.append(dl);
     }
     if (a.why) box.append(why(a.why));
+    // V8: Zusatzwissen aus anderer Quelle, z. B. Saharastaub 2022 (UZH)
+    if (a.extra) {
+      const ex = h('section', { class: `d-extra${a.extra.kind ? ` d-extra--${a.extra.kind}` : ''}`, 'aria-label': a.extra.title });
+      ex.append(h('h3', { class: 'd-extra-title' }, a.extra.title), h('p', {}, a.extra.text));
+      if (a.extra.source) {
+        const src = h('p', { class: 'd-extra-src' });
+        src.append(document.createTextNode(L('Quelle: ', 'Source: ')), h('a', { href: a.extra.source.url, target: '_blank', rel: 'noopener' }, a.extra.source.label));
+        ex.append(src);
+      }
+      box.append(ex);
+    }
     // Aktionen
     const act = h('p', { class: 'd-actions' });
     if (a.bg && data.hintergrund?.[a.bg]) {
@@ -132,7 +152,7 @@ export function createDetail(dlg, data, hooks) {
     act.append(guideBtn);
     box.append(act);
     const guide = h('div', { class: 'd-guide', id: 'd-guide', hidden: '' });
-    guide.append(h('p', { class: 'd-guide-who' }, L('Erklärer', 'Explainer')), h('p', {}, L(...GUIDE[cur.view])));
+    guide.append(h('p', { class: 'd-guide-who' }, nameOf(cur.slug)), h('p', {}, L(...GUIDE[cur.view])));
     if (hooks.ask) {
       const own = h('button', { type: 'button', class: 'link-btn' }, L('Eigene Frage zum Diagramm', 'Your own question about the chart'));
       own.append(h('span', { class: 'ai-tag' }, 'KI'));
@@ -242,12 +262,12 @@ export function createDetail(dlg, data, hooks) {
     return tbl;
   }
 
-  onLang(() => { if (cur && dlg.open) render(); });
+  onLang(() => { if (cur && open_) render(); });
 
   return {
     open, close,
     get current() { return cur; },
-    get isOpen() { return dlg.open; },
+    get isOpen() { return open_; },
   };
 }
 

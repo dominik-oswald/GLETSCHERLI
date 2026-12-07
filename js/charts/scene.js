@@ -11,6 +11,7 @@ import { svgEl, fmtMeters, clamp } from '../util.js';
 import { L, onLang } from '../i18n.js';
 
 const DEPTH = 0.34; // Tiefe der schrägen Würfelseiten (Anteil der Kante)
+const POOL_H = 2 + 25 * DEPTH * 0.6; // gezeichnete Höhe des Beckens (Wand + Schrägsicht)
 const NS = { 'vector-effect': 'non-scaling-stroke' };
 const PUDDLE_L = 0.24; // Überstand der Pfütze links (Anteil der Kante)
 const PUDDLE_R = 1.62; // rechter Rand der Pfütze
@@ -114,7 +115,7 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
       // Beschriftung, die auf den Würfel rutschen würde, weglassen
       if (big && lx - r.lw / 2 < x0 + e * (1 + DEPTH) + 4) { r.text.style.display = 'none'; r.big = null; }
       r.text.setAttribute('x', lx.toFixed(1));
-      r.text.setAttribute('y', r.key === 'field' ? groundY + 18 : (groundY - drawnHeight(r) * k - 8).toFixed(1));
+      r.text.setAttribute('y', (groundY - drawnHeight(r) * k - 8).toFixed(1));
       x += slot + Math.max(12, 0.02 * W);
     }
     return { edge, settled };
@@ -150,7 +151,7 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
 }
 
 // Wie hoch das gezeichnete Objekt ist (Staumauer mit Felsflanken höher als die Mauer)
-const drawnHeight = (r) => (r.key === 'dam' ? 310 : r.key === 'field' ? 14 : r.h);
+const drawnHeight = (r) => (r.key === 'dam' ? 310 : r.key === 'pool' ? POOL_H : r.h);
 
 // ---------- Eiswürfel: Einheitswürfel (Kante 1) in einer Schmelzwasserpfütze.
 // Reihenfolge von hinten nach vorn: Pfütze, Würfel, Wasser über dem Fuss, Wellenringe.
@@ -282,11 +283,17 @@ const DRAW = {
     }
     svgEl('rect', { class: 'obj-3', x: 9.9, y: -2.6, width: 2.2, height: 2.6 }, g);
   },
-  field(g) {
-    // Fussballfeld liegt am Boden: Tiefe (68 m) perspektivisch verkürzt
-    svgEl('path', { class: 'pitch', d: 'M0,0 L105,0 L99,-14 L6,-14 Z' }, g);
-    svgEl('path', { class: 'pitch-line', d: 'M1.5,-0.6 L103.5,-0.6 L97.8,-13.4 L7.2,-13.4 Z M52.5,-0.6 L52.5,-13.4 M1.5,-0.6 L18,-0.6 L19.5,-4.4 L5.4,-4.4 M103.5,-0.6 L87,-0.6 L85.5,-4.4 L99.6,-4.4', ...NS }, g);
-    svgEl('ellipse', { class: 'pitch-line', cx: 52.5, cy: -7, rx: 9.15, ry: 2.2, ...NS }, g);
+  pool(g) {
+    // V8: Olympiabecken 50 × 25 × 2 m als Becken mit Wasser, in derselben Schrägsicht wie der Würfel
+    // (Tiefe nach hinten oben: 25 m × DEPTH, Höhe × 0.6). So liest es sich als Volumen, nicht als Fläche.
+    const dx = 25 * DEPTH, dy = 25 * DEPTH * 0.6;
+    svgEl('path', { class: 'pool-side', d: `M50,0 L${50 + dx},${-dy} L${50 + dx},${-dy - 2} L50,-2 Z` }, g);
+    svgEl('path', { class: 'pool-water', d: `M0,-2 L50,-2 L${50 + dx},${-dy - 2} L${dx},${-dy - 2} Z` }, g);
+    let lanes = '';
+    for (let i = 1; i < 8; i++) { const y = -2 - (dy * i) / 8, x = (dx * i) / 8; lanes += `M${(x + 1).toFixed(2)},${y.toFixed(2)} L${(x + 49).toFixed(2)},${y.toFixed(2)} `; }
+    svgEl('path', { class: 'pool-lane', d: lanes, ...NS }, g);
+    svgEl('rect', { class: 'pool-wall', x: 0, y: -2, width: 50, height: 2 }, g);
+    svgEl('path', { class: 'pool-rim', d: `M0,-2 L50,-2 L${50 + dx},${-dy - 2} L${dx},${-dy - 2} Z M0,0 L50,0 L${50 + dx},${-dy}`, ...NS }, g);
   },
   tower(g) {
     // Prime Tower: wird nach oben leicht breiter, Glasfassade mit Geschosslinien

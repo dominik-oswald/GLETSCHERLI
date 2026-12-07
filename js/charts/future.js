@@ -22,36 +22,36 @@ export function futureChapter(ctx) {
 export function fate(s) {
   return s.tot
     ? L(`um ${round5(s.tot)} praktisch verschwunden`, `practically gone around ${round5(s.tot)}`)
-    : L(`2100 noch ${fmt(s.rest_2100)} % übrig`, `${fmt(s.rest_2100)} % left in 2100`);
+    : L(`2100 noch ${fmt(s.rest_2100)}\u00a0% übrig`, `${fmt(s.rest_2100)}\u00a0% left in 2100`);
 }
 
-function lifeExpectancy({ data, slug, short, ariaFor, onHotspot }) {
+function lifeExpectancy({ data, slug, ariaFor, onHotspot }) {
   const Z = data.szenarien, g = Z.gletscher[slug];
   const years = Z.jahre, base = Z.basis, thr = Z.schwelle * 100;
   const sc = (k) => g.szenarien[k];
   const [green, orange, red] = SSP.map((s) => ({ ...s, d: sc(s.key) }));
 
   const scenText = (s) => (s.d.tot
-    ? L(`<b>${s.name}</b> (${s.ipcc}): ${s.what} Dann ist der ${short} <b>um ${round5(s.d.tot)} praktisch verschwunden</b>.`, `<b>${s.nameEn}</b> (${s.ipcc}): ${s.whatEn} Then the ${short} is <b>practically gone around ${round5(s.d.tot)}</b>.`)
-    : L(`<b>${s.name}</b> (${s.ipcc}): ${s.what} Dann sind 2100 noch <b>${fmt(s.d.rest_2100)} %</b> seines Eises übrig.`, `<b>${s.nameEn}</b> (${s.ipcc}): ${s.whatEn} Then <b>${fmt(s.d.rest_2100)} %</b> of its ice is left in 2100.`));
+    ? L(`<b>${s.name}</b> (${s.ipcc}): ${s.what} Dann bin ich <b>um ${round5(s.d.tot)} praktisch verschwunden</b>.`, `<b>${s.nameEn}</b> (${s.ipcc}): ${s.whatEn} Then I am <b>practically gone around ${round5(s.d.tot)}</b>.`)
+    : L(`<b>${s.name}</b> (${s.ipcc}): ${s.what} Dann sind 2100 noch <b>${fmt(s.d.rest_2100)}\u00a0%</b> meines Eises übrig.`, `<b>${s.nameEn}</b> (${s.ipcc}): ${s.whatEn} Then <b>${fmt(s.d.rest_2100)}\u00a0%</b> of my ice is left in 2100.`));
   const allDie = [green, orange, red].every((s) => s.d.tot);
   const lastStep = red.d.tot
     ? {
       title: L(`Im schlimmsten Fall bis etwa ${round5(red.d.tot)}.`, `In the worst case until about ${round5(red.d.tot)}.`),
       text: allDie
-        ? L(`Selbst mit den Pariser Zielen ist der ${short} um ${round5(green.d.tot)} praktisch verschwunden. Wie schnell es geht, entscheidet das Klima. Klick auf einen Punkt für die Zahlen.`, `Even with the Paris targets the ${short} is practically gone around ${round5(green.d.tot)}. How fast it happens depends on the climate. Click a dot for the numbers.`)
-        : L(`Mit den Pariser Zielen bleibt 2100 noch ${fmt(green.d.rest_2100)} % übrig, im schlimmsten Fall ist er um ${round5(red.d.tot)} weg. Den Unterschied macht das Klima. Klick auf einen Punkt für die Zahlen.`, `With the Paris targets ${fmt(green.d.rest_2100)} % is left in 2100; in the worst case it is gone around ${round5(red.d.tot)}. The climate makes the difference. Click a dot for the numbers.`),
+        ? L(`Selbst mit den Pariser Zielen bin ich um ${round5(green.d.tot)} praktisch verschwunden. Wie schnell es geht, entscheidet das Klima. Klick auf einen Punkt für die Zahlen.`, `Even with the Paris targets I am practically gone around ${round5(green.d.tot)}. How fast it happens depends on the climate. Click a dot for the numbers.`)
+        : L(`Mit den Pariser Zielen bleiben 2100 noch ${fmt(green.d.rest_2100)}\u00a0% von mir, im schlimmsten Fall bin ich um ${round5(red.d.tot)} weg. Den Unterschied macht das Klima. Klick auf einen Punkt für die Zahlen.`, `With the Paris targets ${fmt(green.d.rest_2100)}\u00a0% of me is left in 2100; in the worst case I am gone around ${round5(red.d.tot)}. The climate makes the difference. Click a dot for the numbers.`),
     }
     : {
-      title: L('Wie viel bleibt.', 'How much remains.'),
-      text: L(`Den Unterschied macht das Klima: zwischen ${fmt(green.d.rest_2100)} % und ${fmt(red.d.rest_2100)} % im Jahr 2100. Klick auf einen Punkt für die Zahlen.`, `The climate makes the difference: between ${fmt(green.d.rest_2100)} % and ${fmt(red.d.rest_2100)} % in 2100. Click a dot for the numbers.`),
+      title: L('Wie viel von mir bleibt.', 'How much of me remains.'),
+      text: L(`Den Unterschied macht das Klima: 2100 bleiben zwischen ${fmt(green.d.rest_2100)}\u00a0% und ${fmt(red.d.rest_2100)}\u00a0% von mir. Klick auf einen Punkt für die Zahlen.`, `The climate makes the difference: in 2100 between ${fmt(green.d.rest_2100)}\u00a0% and ${fmt(red.d.rest_2100)}\u00a0% of me remains. Click a dot for the numbers.`),
     };
   const steps = [
     {
-      title: L('Lebenserwartung.', 'Life expectancy.'),
+      title: L('Meine Lebenserwartung.', 'My life expectancy.'),
       text: L(
-        `Wie lange lebt der ${short} noch? Oben links, bei <b>100 %</b>, steht sein Eis heute (${base}). Jede Linie zeigt, wie viel davon in einem Klimaszenario übrig bleibt. Eine Modellrechnung, keine Messung.`,
-        `How long will the ${short} live? At the top left, at <b>100 %</b>, is its ice today (${base}). Each line shows how much of it remains in a climate scenario. A model calculation, not a measurement.`,
+        `Wie lange lebe ich noch? Oben links, bei <b>100 %</b>, steht mein Eis heute (${base}). Jede Linie zeigt, wie viel davon in einem Klimaszenario übrig bleibt. Eine Modellrechnung, keine Messung.`,
+        `How long will I live? At the top left, at <b>100 %</b>, is my ice today (${base}). Each line shows how much of it remains in a climate scenario. A model calculation, not a measurement.`,
       ),
     },
     { title: L('Grün: Pariser Ziele.', 'Green: Paris targets.'), text: scenText(green) },
@@ -84,7 +84,7 @@ function lifeExpectancy({ data, slug, short, ariaFor, onHotspot }) {
       svgEl('line', { class: 'ax-grid', x1: PAD.l, x2: W - PAD.r, y1: y(v), y2: y(v) }, svg);
       svgText(svg, { class: 'ax-label', x: PAD.l - 10, y: y(v) + 4, 'text-anchor': 'end' }, `${v} %`);
     }
-    svgText(svg, { class: 'ax-title', x: PAD.l - 10, y: 14 }, L(`Eis in Prozent von heute (${base} = 100 %)`, `Ice as a percentage of today (${base} = 100 %)`));
+    svgText(svg, { class: 'ax-title', x: PAD.l - 10, y: 14 }, L(`Mein Eis in Prozent von heute (${base} = 100 %)`, `My ice as a percentage of today (${base} = 100 %)`));
     for (const yr of [2025, 2050, 2075, 2100]) if (yr >= base) svgText(svg, { class: 'ax-label', x: x(yr), y: H - 6, 'text-anchor': 'middle' }, String(yr));
     svgEl('line', { class: 'ax-zero', x1: PAD.l, x2: W - PAD.r, y1: y(0), y2: y(0) }, svg);
     svgText(svg, { class: 'ax-label', x: PAD.l - 10, y: y(0) + 4, 'text-anchor': 'end' }, '0 %');
@@ -124,7 +124,7 @@ function lifeExpectancy({ data, slug, short, ariaFor, onHotspot }) {
       S.label.setAttribute('x', end[0] + 8);
       S.label.setAttribute('y', end[1] + 4 + (i - 1) * 2);
       // im letzten Schritt tragen die Punkte die Beschriftung
-      S.label.textContent = u >= 2099.5 && curI < 4 ? `${L(S.s.name, S.s.nameEn)}: ${fmt(d.rest_2100)} %` : '';
+      S.label.textContent = u >= 2099.5 && curI < 4 ? `${L(S.s.name, S.s.nameEn)}: ${fmt(d.rest_2100)}\u00a0%` : '';
       // Marke beim Unterschreiten der Schwelle, sobald die Linie dort ist
       S.dead.replaceChildren();
       if (d.tot && u >= d.tot) {
@@ -147,15 +147,16 @@ function lifeExpectancy({ data, slug, short, ariaFor, onHotspot }) {
 
   return {
     id: 'future', view: 'future', height: 460,
-    caption: L(`Wie viel Eis dem ${short} bleibt, nach Klimaszenario (Modell GloGEM, Median von 12 Klimamodellen)`, `How much ice the ${short} keeps, by climate scenario (GloGEM model, median of 12 climate models)`),
+    caption: L('Wie viel Eis mir bleibt, nach Klimaszenario (Modell GloGEM, Median von 12 Klimamodellen)', 'How much ice I keep, by climate scenario (GloGEM model, median of 12 climate models)'),
+    note: L('Modell GloGEM (Zekollari et al. 2024), keine Messung · Angaben ohne Gewähr', 'GloGEM model (Zekollari et al. 2024), not a measurement · No guarantee'),
     guide: 'future',
     steps, until,
     mount(box) {
-      F = mountFrame(box);
+      F = mountFrame(box, () => layout());
       hsb = hotspotButtons(F.layer, list, {
         label: (hs) => {
           const s = SSP.find((q) => q.key === hs.id), d = sc(hs.id);
-          return `${L(s.name, s.nameEn)}: ${d.tot ? `† ~${round5(d.tot)}` : L(`${fmt(d.rest_2100)} % übrig`, `${fmt(d.rest_2100)} % left`)}`;
+          return `${L(s.name, s.nameEn)}: ${d.tot ? `† ~${round5(d.tot)}` : L(`${fmt(d.rest_2100)}\u00a0% übrig`, `${fmt(d.rest_2100)}\u00a0% left`)}`;
         },
         aria: ariaFor('future'), onClick: (hs, btn) => onHotspot('future', hs.id, btn),
       });
@@ -170,7 +171,7 @@ function lifeExpectancy({ data, slug, short, ariaFor, onHotspot }) {
 }
 
 /** Pizol: kein Szenario mehr, er gilt als erloschen. Gemessene Fläche bis zur letzten Vermessung. */
-function extinct({ data, G, short, ariaFor, onHotspot }) {
+function extinct({ data, G, ariaFor, onHotspot }) {
   const pts = G.area_points;
   const a0 = pts[0], a1 = pts[pts.length - 1];
   const km2 = (v) => `${fmt(v, 3)} km²`;
@@ -180,22 +181,22 @@ function extinct({ data, G, short, ariaFor, onHotspot }) {
     {
       title: L('Lebenserwartung.', 'Life expectancy.'),
       text: L(
-        `Für den ${short} kommt jede Prognose zu spät. ${a0.year} war er noch ${km2(a0.area_km2)} gross, etwa ${fmt(a0.area_km2 * 1e6 / 7140)} Fussballfelder.`,
-        `For the ${short} every forecast comes too late. In ${a0.year} it still covered ${km2(a0.area_km2)}, about ${fmt(a0.area_km2 * 1e6 / 7140)} football pitches.`,
+        `Für mich kommt jede Prognose zu spät. ${a0.year} war ich noch ${km2(a0.area_km2)} gross, so viel Fläche wie etwa ${fmt(a0.area_km2 * 1e6 / 7140)} Fussballfelder.`,
+        `For me every forecast comes too late. In ${a0.year} I still covered ${km2(a0.area_km2)}, as much area as about ${fmt(a0.area_km2 * 1e6 / 7140)} football pitches.`,
       ),
     },
     {
-      title: L('Er schrumpfte.', 'It shrank.'),
+      title: L('Ich schrumpfte.', 'I shrank.'),
       text: L(
-        `${a1.year} waren es noch ${km2(a1.area_km2)}, ${fmt((1 - a1.area_km2 / a0.area_km2) * 100)} % weniger als ${a0.year}. Die Linie zeigt jede Vermessung.`,
-        `In ${a1.year} only ${km2(a1.area_km2)} was left, ${fmt((1 - a1.area_km2 / a0.area_km2) * 100)} % less than in ${a0.year}. The line shows each survey.`,
+        `${a1.year} waren es noch ${km2(a1.area_km2)}, ${fmt((1 - a1.area_km2 / a0.area_km2) * 100)}\u00a0% weniger als ${a0.year}. Die Linie zeigt jede Vermessung.`,
+        `In ${a1.year} only ${km2(a1.area_km2)} was left, ${fmt((1 - a1.area_km2 / a0.area_km2) * 100)}\u00a0% less than in ${a0.year}. The line shows each survey.`,
       ),
     },
     {
       title: L('Erloschen.', 'Extinct.'),
       text: L(
-        `Seit 2022 gilt der ${short} als erloschen. In 18 Jahren verlor er 98 % seines Volumens, ein kleiner Rest liegt unter Schutt (Huss 2025). Ein Klimamodell (GloGEM) rechnete für ihn mit dem Ende zwischen ${Math.min(...dies)} und ${Math.max(...dies)}, je nach Szenario. Er war schneller. Die Punkte lassen sich anklicken.`,
-        `Since 2022 the ${short} has been considered extinct. In 18 years it lost 98 % of its volume; a small remnant lies under debris (Huss 2025). A climate model (GloGEM) expected its end between ${Math.min(...dies)} and ${Math.max(...dies)}, depending on the scenario. It was faster. The dots can be clicked.`,
+        `Seit 2022 gelte ich als erloschen. In 18 Jahren verlor ich 98 % meines Volumens, ein kleiner Rest liegt unter Schutt (Huss 2025). 2022 gab mir den Rest: wenig Schnee, <b class="t-dust">Saharastaub</b> im Frühling, Hitze ab Mai. Ein Klimamodell (GloGEM) rechnete für mich mit dem Ende zwischen ${Math.min(...dies)} und ${Math.max(...dies)}, je nach Szenario. Ich war schneller. Die Punkte lassen sich anklicken.`,
+        `Since 2022 I have been considered extinct. In 18 years I lost 98 % of my volume; a small remnant lies under debris (Huss 2025). 2022 finished me off: little snow, <b class="t-dust">Saharan dust</b> in spring, heat from May. A climate model (GloGEM) expected my end between ${Math.min(...dies)} and ${Math.max(...dies)}, depending on the scenario. I was faster. The dots can be clicked.`,
       ),
     },
   ];
@@ -215,7 +216,6 @@ function extinct({ data, G, short, ariaFor, onHotspot }) {
       svgEl('line', { class: 'ax-grid', x1: 72, x2: W - 120, y1: y(v), y2: y(v) }, F.svg);
       svgText(F.svg, { class: 'ax-label', x: 62, y: y(v) + 4, 'text-anchor': 'end' }, `${fmt(v, 2)} km²`);
     }
-    svgText(F.svg, { class: 'ax-title', x: 62, y: 14 }, L('Fläche bei jeder Vermessung', 'Area at each survey'));
     for (const yr of [1960, 1980, 2000, 2020]) svgText(F.svg, { class: 'ax-label', x: x(yr), y: H - 6, 'text-anchor': 'middle' }, String(yr));
     els.area = svgEl('path', { class: 'c-area' }, F.svg);
     svgEl('line', { class: 'ax-zero', x1: 72, x2: W - 120, y1: y(0), y2: y(0) }, F.svg);
@@ -255,11 +255,11 @@ function extinct({ data, G, short, ariaFor, onHotspot }) {
   }
   return {
     id: 'future', view: 'future', height: 320,
-    caption: L(`Fläche des ${short} bei jeder Vermessung (GLAMOS)`, `${short} area at each survey (GLAMOS)`),
-    guide: ['Für den Pizol gibt es keine Szenarien mehr: Er gilt seit 2022 als erloschen. Die Linie zeigt seine gemessene Fläche bei jeder Vermessung, von 1961 bis zur letzten.', 'There are no scenarios left for the Pizol: it has been considered extinct since 2022. The line shows its measured area at each survey, from 1961 to the last.'],
+    caption: L('Meine Fläche bei jeder Vermessung (GLAMOS)', 'My area at each survey (GLAMOS)'),
+    guide: ['Für mich gibt es keine Szenarien mehr: Ich gelte seit 2022 als erloschen. Die Linie zeigt meine gemessene Fläche bei jeder Vermessung, von 1961 bis zur letzten.', 'There are no scenarios left for me: I have been considered extinct since 2022. The line shows my measured area at each survey, from 1961 to the last.'],
     steps, until,
     mount(box) {
-      F = mountFrame(box);
+      F = mountFrame(box, () => layout());
       hsb = hotspotButtons(F.layer, list, { label: (hs) => String(hs.year), aria: ariaFor('future'), onClick: (hs, btn) => onHotspot('future', hs.id, btn) });
       layout();
     },

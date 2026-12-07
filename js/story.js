@@ -1,15 +1,17 @@
-// Story für EINEN Gletscher (V7): Übersicht (Wappen, Steckbrief, Karte), dann vier Kapitel. Jedes Kapitel ist
+// Story für EINEN Gletscher (V8): Übersicht (Wappen, Steckbrief, Karte), dann vier Kapitel. Jedes Kapitel ist
 // eine hohe Section mit stehender Bühne (V2). Die Schritte wechseln an festen Schwellen (chapter.until).
-//   layout 'center' (Massstab, nach Figma): oben mittig Titel, riesige Zeit, Verlust; darunter die Szene.
+//   layout 'center' (Massstab, nach Figma): oben mittig Titel, riesige Zeit, Verlust, Zeitachse; darunter die Szene.
 //   sonst: links Titel und ein, zwei Sätze, rechts das Diagramm, das sich mit dem Scroll aufbaut.
+// V8: Der Gletscher spricht überall in der Ich-Form. Jede Bühne trägt ein Sprecher-Badge (Icon, Name, Rolle, ein
+// Satz im Charakter, js/personas.js), unter jedem Diagramm steht «Angaben ohne Gewähr».
 
 import { L } from './i18n.js';
-import { h, splitWords, onScrollProgress, fmt, signed } from './util.js';
+import { h, splitWords, onScrollProgress, fmt, signed, prefersReducedMotion } from './util.js';
 import { FULLNAME, NAME, ROLE, SLUGS } from './data.js';
 import { GUIDE, tag } from './answers.js';
 import { PLACES, CANTON } from './config.js';
 import { createMap } from './map.js';
-import { personaIcon } from './personas.js';
+import { personaIcon, personaLine, voice, iAm } from './personas.js';
 import { scaleChapter } from './charts/scale.js';
 import { barsChapter } from './charts/bars.js';
 import { lengthChapter } from './charts/length.js';
@@ -29,7 +31,7 @@ export function buildStory(root, data, slug, hooks) {
   const ov = overview(data, G, slug);
   const parts = [ov.section];
   const built = chapters.map((c) => {
-    const b = chapterDom(c);
+    const b = chapterDom(c, voiceEl(data, slug, c.id));
     parts.push(b.section);
     return b;
   });
@@ -47,6 +49,11 @@ export function buildStory(root, data, slug, hooks) {
     if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
   }), { threshold: 0.2 });
   root.querySelectorAll('.overview .reveal, .overview .rise, .outro .reveal').forEach((el) => io.observe(el));
+  // V8: Panel offen und sein Kapitel verlässt den Bildschirm → hooks.onLeave(view) schliesst es
+  const leave = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) hooks.onLeave?.(e.target.dataset.view);
+  }), { threshold: 0 });
+  built.forEach((b) => leave.observe(b.section));
 
   let rt = 0;
   const onResize = () => {
@@ -71,20 +78,47 @@ export function buildStory(root, data, slug, hooks) {
       offs.forEach((off) => off());
       built.forEach((b) => b.chapter.destroy?.());
       io.disconnect();
+      leave.disconnect();
       window.removeEventListener('resize', onResize);
     },
   };
 }
 
+// ---------- Sprecher-Badge: der Gletscher spricht (Icon, Name, Rolle, ein Satz im Charakter)
+function voiceEl(data, slug, chapter) {
+  const v = h('div', { class: 'voice' });
+  const icon = h('span', { class: 'voice-icon', 'aria-hidden': 'true' });
+  icon.innerHTML = personaIcon(slug);
+  const txt = h('div', { class: 'voice-txt' });
+  const who = h('p', { class: 'voice-who' });
+  who.append(h('b', {}, NAME[slug]), document.createTextNode(` · ${ROLE[slug]()}`));
+  const line = voice(data, slug, chapter);
+  txt.append(who);
+  if (line) txt.append(h('p', { class: 'voice-line' }, `«${line}»`));
+  v.append(icon, txt);
+  return v;
+}
+
+/** «Angaben ohne Gewähr» unter jedem Diagramm, mit der Quelle */
+function figNote(c) {
+  return h('p', { class: 'fig-note' }, c.note || L('Daten: GLAMOS 2025 · Angaben ohne Gewähr', 'Data: GLAMOS 2025 · No guarantee'));
+}
+
 // ---------- Kapitel: Section, Bühne, Schritte, Diagramm
-function chapterDom(c) {
+function chapterDom(c, voiceNode) {
   const section = h('section', { class: `chapter${c.layout === 'center' ? ' chapter--center' : ''}`, id: `k-${c.id}`, 'data-view': c.view || c.id });
   section.style.height = `${c.height}svh`;
-  return c.layout === 'center' ? centerDom(c, section) : sideDom(c, section);
+  const b = c.layout === 'center' ? centerDom(c, section, voiceNode) : sideDom(c, section, voiceNode);
+  // Sprung an eine Stelle im Kapitel (Zeitachse im Massstab): p = Fortschritt 0…1
+  b.api.jumpTo = (p) => {
+    const r = section.getBoundingClientRect();
+    window.scrollTo({ top: window.scrollY + r.top + p * (section.offsetHeight - window.innerHeight), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  };
+  return b;
 }
 
 /** Bühne nach Figma: Titel, Zeit und Verlust mittig gross, Szene, darunter Vergleich und «Woher kommt diese Zahl?» */
-function centerDom(c, section) {
+function centerDom(c, section, voiceNode) {
   const stage = h('div', { class: 'stage stage--center' });
   const head = h('div', { class: 'sc-head', 'aria-live': 'polite' });
   const el = {
@@ -93,6 +127,7 @@ function centerDom(c, section) {
     loss: h('p', { class: 'sc-loss' }),
     sub: h('p', { class: 'sc-sub' }),
     compare: h('p', { class: 'sc-compare' }),
+    axis: h('div', { class: 'sc-axis', role: 'group' }),
   };
   head.append(el.kicker, el.time, el.loss, el.sub);
   const fig = h('figure', { class: 'fig fig--scene' });
@@ -101,7 +136,9 @@ function centerDom(c, section) {
   const foot = h('div', { class: 'sc-foot' });
   foot.append(el.compare);
   if (c.guide) foot.append(guideEl(c, () => {}));
-  stage.append(head, fig, foot);
+  foot.append(figNote(c));
+  if (voiceNode) { voiceNode.classList.add('voice--corner'); stage.append(voiceNode); }
+  stage.append(head, el.axis, fig, foot);
   section.append(stage);
   let cur = -1;
   return {
@@ -132,9 +169,10 @@ function guideEl(c, onToggle) {
   return gw;
 }
 
-function sideDom(c, section) {
+function sideDom(c, section, voiceNode) {
   const stage = h('div', { class: 'stage' });
   const textCol = h('div', { class: 'stage-text' });
+  if (voiceNode) textCol.append(voiceNode);
   const ol = h('ol', { class: 'steps' });
   const lis = c.steps.map((s) => {
     const li = h('li', { class: 'step' });
@@ -149,11 +187,16 @@ function sideDom(c, section) {
   textCol.append(ol);
   /** Höhe der Schrittliste = höchster Schritt (die Schritte liegen übereinander) */
   const fit = () => { ol.style.height = `${Math.max(...lis.map((li) => li.scrollHeight))}px`; };
+  // Wird die Textspalte schmaler (Zeichnen: breite Bühne, Panel offen), brechen die Texte anders um: neu messen
+  let colW = 0;
+  new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== colW) { colW = w; fit(); } }).observe(textCol);
   if (c.guide) textCol.append(guideEl(c, fit));
   const fig = h('figure', { class: 'fig' });
-  const cap = h('figcaption', { class: 'fig-cap' }, c.caption);
+  // V8: ohne caption (Zunge) keine Zeile über dem Diagramm
+  const cap = h('figcaption', { class: 'fig-cap' }, c.caption || '');
+  if (!c.caption) cap.hidden = true;
   const box = h('div', { class: 'fig-box' });
-  fig.append(cap, box);
+  fig.append(cap, box, figNote(c));
   stage.append(textCol, fig);
   section.append(stage);
 
@@ -181,7 +224,7 @@ function sideDom(c, section) {
       if (wasIn) requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('in')));
       fit();
     },
-    setCaption(text) { if (cap.textContent !== text) cap.textContent = text; },
+    setCaption(text) { if (cap.textContent !== text) cap.textContent = text; cap.hidden = !text; },
     fit,
   };
   return {
@@ -210,22 +253,24 @@ function overview(data, G, slug) {
   const head = h('div', { class: 'ov-head' });
   head.append(arms, kicker);
   const title = splitWords(h('h2', { class: 'intro-title' }), FULLNAME[slug]());
+  // V8: Ich-Form. Grosse Zeile «Ich bin der Aletsch, der Archivar.» mit Icon, darunter der Charakter in zwei Sätzen
   const role = h('p', { class: 'ov-role rise' });
   role.innerHTML = personaIcon(slug);
-  role.append(document.createTextNode(`${NAME[slug]}, ${ROLE[slug]()}`));
+  role.append(h('span', {}, iAm(slug)));
+  const intro = h('p', { class: 'ov-intro rise' }, personaLine(data, slug));
 
   const lenFirst = Number(S.length.first_from.slice(0, 4));
   const startTxt = lenFirst < S.first
-    ? L(`Zunge seit ${lenFirst}, Massenbilanz seit ${S.first}`, `Tongue since ${lenFirst}, mass balance since ${S.first}`)
-    : L(`Massenbilanz seit ${S.first}, Zunge seit ${lenFirst}`, `Mass balance since ${S.first}, tongue since ${lenFirst}`);
-  const mbTxt = L(`${st.mb_last}: ${signed(st.mb_last_mm / 1000, 1)} m Wasser in einem Jahr`, `${st.mb_last}: ${signed(st.mb_last_mm / 1000, 1)} m of water in one year`);
+    ? L(`Meine Zunge seit ${lenFirst}, meine Massenbilanz seit ${S.first}`, `My tongue since ${lenFirst}, my mass balance since ${S.first}`)
+    : L(`Meine Massenbilanz seit ${S.first}, meine Zunge seit ${lenFirst}`, `My mass balance since ${S.first}, my tongue since ${lenFirst}`);
+  const mbTxt = L(`${st.mb_last} verlor ich ${signed(st.mb_last_mm / 1000, 1)} m Wasser in einem Jahr`, `In ${st.mb_last} I lost ${signed(st.mb_last_mm / 1000, 1)} m of water in one year`);
   let stand;
   if (slug === 'pizol') {
-    stand = L(`Massenbilanz bis ${st.mb_last}, Zunge bis ${st.length_last} gemessen. Gilt seit 2022 als erloschen.`, `Mass balance measured until ${st.mb_last}, tongue until ${st.length_last}. Considered extinct since 2022.`);
+    stand = L(`Meine Massenbilanz wurde bis ${st.mb_last} gemessen, meine Zunge bis ${st.length_last}. Seit 2022 gelte ich als erloschen.`, `My mass balance was measured until ${st.mb_last}, my tongue until ${st.length_last}. Since 2022 I have been considered extinct.`);
   } else if (st.length_last < 2000) {
-    stand = `${mbTxt}. ${L(`Die Zunge wurde nur bis ${st.length_last} gemessen.`, `The tongue was only measured until ${st.length_last}.`)}`;
+    stand = `${mbTxt}. ${L(`Meine Zunge wurde nur bis ${st.length_last} gemessen.`, `My tongue was only measured until ${st.length_last}.`)}`;
   } else {
-    stand = `${mbTxt}. ${L(`Zunge ${st.length_last}: ${signed(st.length_last_dl, 1)} m`, `Tongue ${st.length_last}: ${signed(st.length_last_dl, 1)} m`)}`;
+    stand = `${mbTxt}. ${L(`Meine Zunge ${st.length_last}: ${signed(st.length_last_dl, 1)} m`, `My tongue in ${st.length_last}: ${signed(st.length_last_dl, 1)} m`)}`;
   }
   const facts = [
     [L('Ort', 'Location'), `${L(P.ort, P.ortEn)}, ${L('bei', 'near')} ${P.near}`],
@@ -241,15 +286,15 @@ function overview(data, G, slug) {
     row.append(h('dt', {}, k), h('dd', {}, v));
     dl.append(row);
   });
-  left.append(head, title, role, dl);
+  left.append(head, title, role, intro, dl);
 
   const K = data.karten;
   const outline = K.umrisse[slug];
   const fig = h('figure', { class: 'ov-map rise' });
-  const box = h('div', { class: 'map-box', role: 'img', 'aria-label': L(`Karte: Lage des ${NAME[slug]} mit Umriss ${outline.jahr} und bekannten Orten in der Nähe`, `Map: location of the ${NAME[slug]} with its ${outline.jahr} outline and well-known places nearby`) });
+  const box = h('div', { class: 'map-box', role: 'img', 'aria-label': L(`Karte: wo ich liege, mit meinem Umriss ${outline.jahr} und bekannten Orten in der Nähe`, `Map: where I lie, with my ${outline.jahr} outline and well-known places nearby`) });
   fig.append(box, h('figcaption', { class: 'fig-cap' }, L(
-    `Rot: Umriss des ${NAME[slug]} ${outline.jahr} (Gletscherinventar SGI2016, GLAMOS). Karte: swisstopo.`,
-    `Red: outline of the ${NAME[slug]} in ${outline.jahr} (Swiss Glacier Inventory SGI2016, GLAMOS). Map: swisstopo.`,
+    `Markiert: mein Umriss ${outline.jahr} (Gletscherinventar SGI2016, GLAMOS). Karte: swisstopo. Angaben ohne Gewähr.`,
+    `Marked: my outline in ${outline.jahr} (Swiss Glacier Inventory SGI2016, GLAMOS). Map: swisstopo. No guarantee.`,
   )));
   wrap.append(left, fig);
   sec.append(wrap);
@@ -265,10 +310,13 @@ function overview(data, G, slug) {
 // ---------- Schluss: die anderen Gletscher
 function outro(slug, hooks) {
   const sec = h('section', { class: 'band outro' });
-  sec.append(splitWords(h('h2', { class: 'outro-title' }), L('Ein Gletscher von vier. Wähl den nächsten.', 'One glacier of four. Pick the next one.')));
+  sec.append(splitWords(h('h2', { class: 'outro-title' }), L(`Ich bin einer von vier. Lern die anderen kennen.`, `I am one of four. Meet the others.`)));
   const row = h('div', { class: 'outro-picks' });
   for (const s of SLUGS) {
-    const b = h('button', { type: 'button', 'aria-current': String(s === slug) }, NAME[s]);
+    const b = h('button', { type: 'button', 'aria-current': String(s === slug) });
+    const ic = h('span', { class: 'pick-icon', 'aria-hidden': 'true' });
+    ic.innerHTML = personaIcon(s);
+    b.append(ic, h('span', {}, NAME[s]));
     b.addEventListener('click', () => hooks.onPick(s));
     row.append(b);
   }

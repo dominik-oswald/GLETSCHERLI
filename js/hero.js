@@ -15,7 +15,7 @@
 // diesem Bildschirm erscheint (bis 4096 px). Danach kostet jedes Bild nur noch einen Texturzugriff.
 
 import * as THREE from 'three';
-import { clamp, prefersReducedMotion } from './util.js';
+import { clamp, prefersReducedMotion, cssRgb } from './util.js';
 
 const SEED = 20261130;
 const ASPECT = 0.4;              // Höhe ÷ Breite jeder Kulisse, wie im Original (3200 × 1282)
@@ -384,10 +384,10 @@ export function initHero(canvas, layer, glaciers, opts = {}) {
 
   const frontMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uTexture: { value: null }, uHeightMap: { value: null }, uMouse: { value: new THREE.Vector2() }, uHover: { value: 0 }, uTexel: { value: new THREE.Vector2(0.001, 0.001) }, uAccent: { value: new THREE.Vector3(0.894, 0.086, 0.075) } },
+    uniforms: { uTexture: { value: null }, uHeightMap: { value: null }, uMouse: { value: new THREE.Vector2() }, uHover: { value: 0 }, uTexel: { value: new THREE.Vector2(0.001, 0.001) }, uAccent: { value: new THREE.Vector3(...cssRgb('--accent')) } },
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     // Die Höhe bestimmt, wie weit sich ein Pixel mit der Maus verschiebt: nahe Teile stärker. Maske im Alpha.
-    // Hover: der gewählte Gletscher wird heller, sein Rand rot (Gletschernummer im G-Kanal der Höhenkarte)
+    // Hover: der gewählte Gletscher wird heller, sein Rand in der Akzentfarbe (V8: aus --accent, Admin-Fenster) (Gletschernummer im G-Kanal der Höhenkarte)
     fragmentShader: `uniform sampler2D uTexture,uHeightMap;uniform vec2 uMouse,uTexel;uniform float uHover;uniform vec3 uAccent;varying vec2 vUv;
       vec2 mirrored(vec2 v){vec2 m=mod(v,2.);return mix(m,2.-m,step(1.,m));}
       float gid(vec2 p){return floor(texelFetch(uHeightMap,ivec2(clamp(p,0.,.9999)/uTexel),0).g*8.+.5);}
@@ -639,7 +639,9 @@ export function initHero(canvas, layer, glaciers, opts = {}) {
   paint();
   layout();
   tick();
-  /** Gletscher i hervorheben (roter Umriss), -1 = keiner */
+  // Admin-Fenster: neue Akzentfarbe sofort im Umriss
+  window.addEventListener('theme', () => { frontMat.uniforms.uAccent.value.set(...cssRgb('--accent')); dirty = true; });
+  /** Gletscher i hervorheben (Umriss in Akzentfarbe), -1 = keiner */
   function highlight(i) { frontMat.uniforms.uHover.value = i + 1; dirty = true; }
   return { ok: true, flyTo, resetCamera, highlight };
 }

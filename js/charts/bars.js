@@ -1,4 +1,6 @@
-// Kapitel «Plus und Minus» (V7): ein Balken pro Jahr, nach oben Zuwachs (eisblau), nach unten Verlust (grau).
+// Kapitel «Plus und Minus» (V7/V8): ein Balken pro Jahr, nach oben Zuwachs (grün), nach unten Verlust (rot), im
+// selben Grün und Rot wie die Lebenserwartung. Der Gletscher erzählt in der Ich-Form. V8: Saharastaub 2022 im
+// Rekordschritt, und der gewählte Punkt (Panel offen) markiert auch seinen Balken.
 // Das Diagramm baut sich Schritt für Schritt auf und erklärt sich dabei:
 //   0  nur der erste Balken: «1 Balken = 1 Jahr»
 //   1  Zoom-out, die nächsten drei Balken kommen dazu: nach oben Zuwachs, nach unten Verlust
@@ -16,7 +18,7 @@ import { ticks, mountFrame, hotspotButtons } from './frame.js';
 const PAD = { l: 56, r: 24, t: 54, b: 30 };
 const m2 = (v) => `${signed(v, Math.abs(v) < 10 ? 2 : 1)} m`;
 
-export function barsChapter({ G, short, ariaFor, onHotspot }) {
+export function barsChapter({ G, ariaFor, onHotspot }) {
   const S = G.summary, mb = G.massbalance;
   const first = S.first, last = S.last, n = S.n;
   const worst = S.worst[0];
@@ -28,51 +30,56 @@ export function barsChapter({ G, short, ariaFor, onHotspot }) {
   const firstFour = mb.slice(0, 4);
   const up4 = firstFour.filter((x) => x.annual_mm > 0).length;
   const list = G.hotspots.bars;
+  // Saharastaub 2022 (UZH, 28.09.2022): nur wo 2022 gemessen ist
+  const dust = G.mbByYear.has(2022);
 
   const steps = [
     {
       title: L('1 Balken = 1 Jahr.', '1 bar = 1 year.'),
       text: L(
-        `Das ist ${first}, das erste Jahr, in dem der ${short} gewogen wurde. Der Balken zeigt, was am Ende des Jahres unter dem Strich blieb: <b>${m2(v0)}</b> Wasser, über den ganzen Gletscher verteilt.`,
-        `This is ${first}, the first year the ${short} was weighed. The bar shows what was left at the end of the year: <b>${m2(v0)}</b> of water, spread across the whole glacier.`,
+        `Das ist ${first}, das erste Jahr, in dem man mich gewogen hat. Der Balken zeigt, was am Ende des Jahres unter dem Strich blieb: <b>${m2(v0)}</b> Wasser, über meine ganze Fläche verteilt.`,
+        `This is ${first}, the first year I was weighed. The bar shows what was left at the end of the year: <b>${m2(v0)}</b> of water, spread across my whole surface.`,
       ),
     },
     {
       title: L('Oben Zuwachs, unten Verlust.', 'Up is gain, down is loss.'),
       text: L(
-        `Kam im Winter mehr Schnee, als im Sommer wegschmolz, zeigt der Balken nach oben. Sonst nach unten. ${up4 === 0 ? `Schon die ersten vier Jahre gingen alle nach unten.` : up4 === 4 ? `Die ersten vier Jahre gingen alle nach oben.` : `Von den ersten vier Jahren gingen ${up4} nach oben.`}`,
-        `If more snow fell in winter than melted in summer, the bar points up. Otherwise down. ${up4 === 0 ? 'Even the first four years all pointed down.' : up4 === 4 ? 'The first four years all pointed up.' : `Of the first four years, ${up4} pointed up.`}`,
+        `Kam im Winter mehr Schnee auf mich, als im Sommer wegschmolz, zeigt der Balken nach oben, <b class="t-gain">grün</b>. Sonst nach unten, <b class="t-loss">rot</b>. ${up4 === 0 ? `Schon meine ersten vier Jahre gingen alle nach unten.` : up4 === 4 ? `Meine ersten vier Jahre gingen alle nach oben.` : `Von meinen ersten vier Jahren gingen ${up4} nach oben.`}`,
+        `If more snow fell on me in winter than melted in summer, the bar points up, <b class="t-gain">green</b>. Otherwise down, <b class="t-loss">red</b>. ${up4 === 0 ? 'Even my first four years all pointed down.' : up4 === 4 ? 'My first four years all pointed up.' : `Of my first four years, ${up4} pointed up.`}`,
       ),
     },
     {
       title: n >= 100 ? L(`Alle ${n} Jahre.`, `All ${n} years.`) : L(`Alle ${n} Messjahre.`, `All ${n} measured years.`),
       text: nPos
-        ? L(`So sieht die ganze Reihe aus, ${first} bis ${last}. <b>${nPos} von ${n}</b> Jahren waren ein Plus. Rechts werden die Balken länger.`, `This is the whole record, ${first} to ${last}. <b>${nPos} of ${n}</b> years were a gain. To the right the bars get longer.`)
-        : L(`So sieht die ganze Reihe aus, ${first} bis ${last}. Kein einziger Balken zeigt nach oben.`, `This is the whole record, ${first} to ${last}. Not a single bar points up.`),
+        ? L(`So sieht meine ganze Reihe aus, ${first} bis ${last}. <b>${nPos} von ${n}</b> Jahren waren ein Plus. Rechts werden die Balken länger.`, `This is my whole record, ${first} to ${last}. <b>${nPos} of ${n}</b> years were a gain. To the right the bars get longer.`)
+        : L(`So sieht meine ganze Reihe aus, ${first} bis ${last}. Kein einziger Balken zeigt nach oben.`, `This is my whole record, ${first} to ${last}. Not a single bar points up.`),
     },
     lp
       ? {
-        title: L(`Das letzte Plus: ${lp}.`, `The last gain: ${lp}.`),
+        title: L(`Mein letztes Plus: ${lp}.`, `My last gain: ${lp}.`),
         text: S.negative_streak_years > 1
           ? L(`Seither war jedes Jahr ein Minus, <b>${S.negative_streak_years} Jahre in Folge</b>.`, `Every year since has been a loss, <b>${S.negative_streak_years} years in a row</b>.`)
           : L(`Danach kam nur noch ${last} dazu, ein Minus.`, `Only ${last} came after, a loss.`),
       }
       : {
         title: L('Kein einziges Plus.', 'Not a single gain.'),
-        text: L(`In allen ${n} Messjahren, ${first} bis ${last}, hat der ${short} verloren.`, `In all ${n} measured years, ${first} to ${last}, the ${short} lost ice.`),
+        text: L(`In allen ${n} Messjahren, ${first} bis ${last}, habe ich verloren.`, `In all ${n} measured years, ${first} to ${last}, I lost ice.`),
       },
     {
       title: L(`Rekord: ${worst.year}.`, `Record: ${worst.year}.`),
       text: L(
-        `${worst.year} verlor der ${short} eine Wasserschicht von <b>${layer(Math.abs(worst.annual_mm))}</b>, über den ganzen Gletscher verteilt. Kein Jahr seit ${first} war schlimmer.`,
-        `In ${worst.year} the ${short} lost a layer of water <b>${layer(Math.abs(worst.annual_mm))}</b> deep across the whole glacier. No year since ${first} was worse.`,
-      ),
+        `${worst.year} verlor ich eine Wasserschicht von <b>${layer(Math.abs(worst.annual_mm))}</b>, über meine ganze Fläche verteilt. Kein Jahr seit ${first} war schlimmer.`,
+        `In ${worst.year} I lost a layer of water <b>${layer(Math.abs(worst.annual_mm))}</b> deep across my whole surface. No year since ${first} was worse.`,
+      ) + (dust ? L(
+        ` Im Frühling lag <b class="t-dust">Saharastaub</b> auf meinem Schnee und färbte ihn gelb-braun. So schluckte ich mehr Sonne. Dazu kamen wenig Schnee und Hitzewellen ab Mai.`,
+        ` In spring <b class="t-dust">Saharan dust</b> lay on my snow and turned it yellow-brown, so I absorbed more sun. On top came little snow and heatwaves from May.`,
+      ) : ''),
     },
     {
       title: L('Weitere Highlights entdecken.', 'Discover more highlights.'),
       text: L(
-        `Die Punkte im Diagramm markieren besondere Jahre. <b>Klick auf einen Punkt</b>, um mehr zu erfahren: was in dem Jahr geschah und wie es im Vergleich dasteht.`,
-        `The dots in the chart mark special years. <b>Click a dot</b> to find out more: what happened that year and how it compares.`,
+        `Die Punkte markieren besondere Jahre von mir. <b>Klick auf einen Punkt</b>, dann erzähle ich rechts mehr: was in dem Jahr geschah und wie es im Vergleich dasteht.`,
+        `The dots mark special years of mine. <b>Click a dot</b> and I will tell you more on the right: what happened that year and how it compares.`,
       ),
     },
   ];
@@ -103,7 +110,7 @@ export function barsChapter({ G, short, ariaFor, onHotspot }) {
     return { dom, upto };
   }
 
-  let F, x, y, hsb, svg, gPlot, bars = [], els = {}, curI = 0, curP = 0;
+  let F, x, y, hsb, svg, gPlot, bars = [], els = {}, curI = 0, curP = 0, selYear = null;
   let dom = null, goal = null, raf = 0, lastT = 0, upto = first;
   const reduce = prefersReducedMotion();
 
@@ -121,7 +128,7 @@ export function barsChapter({ G, short, ariaFor, onHotspot }) {
       svgText(svg, { class: 'ax-label', x: PAD.l - 10, y: y(v) + 4, 'text-anchor': 'end' }, `${signed(v, Number.isInteger(v) ? 0 : 1)} m`);
     }
     // y-Achse in Worten, gleich über dem Diagramm
-    svgText(svg, { class: 'ax-title', x: PAD.l - 10, y: 16 }, L('Meter Wasser pro Jahr, über den ganzen Gletscher', 'Metres of water per year, across the whole glacier'));
+    svgText(svg, { class: 'ax-title', x: PAD.l - 10, y: 16 }, L('Meter Wasser pro Jahr, über meine ganze Fläche', 'Metres of water per year, across my whole surface'));
     els.years = svgEl('g', {}, svg);
     els.yearText = new Map();
     for (let yr = first; yr <= last; yr++) {
@@ -139,8 +146,18 @@ export function barsChapter({ G, short, ariaFor, onHotspot }) {
     els.explain = svgEl('g', { class: 'bars-explain' }, svg);
     // rechts, wo in Schritt 1 noch keine Balken stehen
     // oben und unten rechts im Diagramm, wo in Schritt 1 und 2 keine Balken stehen
-    svgText(els.explain, { class: 'ex-up', x: W - PAD.r - 4, y: PAD.t + 14, 'text-anchor': 'end' }, L('↑ Zuwachs: mehr Schnee als Schmelze', '↑ Gain: more snow than melt'));
-    svgText(els.explain, { class: 'ex-down', x: W - PAD.r - 4, y: H - PAD.b - 10, 'text-anchor': 'end' }, L('↓ Verlust: mehr Schmelze als Schnee', '↓ Loss: more melt than snow'));
+    // Text in Ink, Farbe als Feld daneben (grüner und roter Kleintext wäre zu schwach im Kontrast)
+    svgText(els.explain, { class: 'ex-up', x: W - PAD.r - 22, y: PAD.t + 14, 'text-anchor': 'end' }, L('↑ Zuwachs: mehr Schnee als Schmelze', '↑ Gain: more snow than melt'));
+    svgEl('rect', { class: 'ex-sw-up', x: W - PAD.r - 14, y: PAD.t + 4, width: 10, height: 10 }, els.explain);
+    svgText(els.explain, { class: 'ex-down', x: W - PAD.r - 22, y: H - PAD.b - 10, 'text-anchor': 'end' }, L('↓ Verlust: mehr Schmelze als Schnee', '↓ Loss: more melt than snow'));
+    svgEl('rect', { class: 'ex-sw-down', x: W - PAD.r - 14, y: H - PAD.b - 20, width: 10, height: 10 }, els.explain);
+    // Saharastaub 2022: gepunktete Linie über dem Balken, Staubkörner, Beschriftung (nur Schritt 4 und 5)
+    els.dust = svgEl('g', { class: 'dust-note' }, svg);
+    if (dust) {
+      els.dustLine = svgEl('line', { class: 'dust-line' }, els.dust);
+      els.dustDots = [[-9, -6, 1.6], [-4, -13, 1.1], [3, -9, 1.8], [8, -16, 1.2], [-11, -19, 1], [5, -23, 1.4], [-2, -27, 1]].map(([dx, dy, r]) => ({ dx, dy, c: svgEl('circle', { class: 'dust-dot', r }, els.dust) }));
+      els.dustText = svgText(els.dust, { class: 'dust-text' }, L('Saharastaub, März–Mai', 'Saharan dust, March–May'));
+    }
     els.note = svgText(svg, { class: 'bar-note', 'text-anchor': 'middle' }, '');
     draw();
   }
@@ -174,8 +191,9 @@ export function barsChapter({ G, short, ariaFor, onHotspot }) {
       r.r.setAttribute('y', Math.min(y(0), y(v)).toFixed(1));
       r.r.setAttribute('height', Math.abs(y(v) - y(0)).toFixed(1));
       r.r.classList.toggle('bar-hot', curI === 4 && yr === worst.year);
+      r.r.classList.toggle('bar-sel', yr === selYear);
       r.r.classList.toggle('bar-mark', (curI === 3 && yr === lp) || (curI <= 1 && yr === first));
-      r.r.classList.toggle('bar-dim', (curI === 3 && lp && yr < lp) || (curI === 4 && yr !== worst.year));
+      r.r.classList.toggle('bar-dim', (curI === 3 && lp && yr < lp) || (curI === 4 && yr !== worst.year) || (selYear != null && yr !== selYear && curI >= 5));
     }
     // Klammer über die Minus-Serie seit dem letzten Plus
     const from = lp ? lp + 1 : first;
@@ -198,6 +216,21 @@ export function barsChapter({ G, short, ariaFor, onHotspot }) {
       els.note.classList.toggle('is-hot', curI === 4);
       els.note.style.opacity = 1;
     } else els.note.style.opacity = 0;
+    // Saharastaub über dem Balken 2022 (oberhalb der Nulllinie, der Balken zeigt nach unten)
+    if (dust) {
+      const dx = x(2022), on = curI >= 4 && dx >= PAD.l && dx <= W - PAD.r;
+      els.dust.style.opacity = on ? (curI === 4 ? 1 : 0.75) : 0;
+      if (on) {
+        const top = y(0) - 46;
+        els.dustLine.setAttribute('x1', dx); els.dustLine.setAttribute('x2', dx);
+        els.dustLine.setAttribute('y1', y(0) - 4); els.dustLine.setAttribute('y2', top + 6);
+        for (const d of els.dustDots) { d.c.setAttribute('cx', (dx + d.dx).toFixed(1)); d.c.setAttribute('cy', (y(0) - 8 + d.dy).toFixed(1)); }
+        const right = dx < W - PAD.r - 150;
+        els.dustText.setAttribute('x', right ? dx + 8 : dx - 8);
+        els.dustText.setAttribute('text-anchor', right ? 'start' : 'end');
+        els.dustText.setAttribute('y', top);
+      }
+    }
     // Punkte: erst im letzten Schritt
     for (const hs of list) {
       const m = G.mbByYear.get(hs.year);
@@ -230,11 +263,11 @@ export function barsChapter({ G, short, ariaFor, onHotspot }) {
 
   return {
     id: 'bars', view: 'bars', height: 540,
-    caption: L(`Massenbilanz des ${short} pro Jahr`, `${short} mass balance per year`),
+    caption: L('Meine Massenbilanz pro Jahr', 'My mass balance per year'),
     guide: 'bars',
     steps, until,
     mount(box) {
-      F = mountFrame(box);
+      F = mountFrame(box, () => layout());
       hsb = hotspotButtons(F.layer, list, { label: (hs) => String(hs.year), aria: ariaFor('bars'), onClick: (hs, btn) => onHotspot('bars', hs.id, btn) });
       F.layer.classList.add('hs-pulse');
       goal = target(0, 0);
@@ -249,7 +282,11 @@ export function barsChapter({ G, short, ariaFor, onHotspot }) {
       if (!raf) raf = requestAnimationFrame(frame);
     },
     button: (id) => hsb?.button(id),
-    setActive: (id) => hsb?.active(id),
+    setActive: (id) => {
+      hsb?.active(id);
+      selYear = id ? list.find((hs) => hs.id === id)?.year ?? null : null;
+      if (F && !raf) draw();
+    },
     destroy() { cancelAnimationFrame(raf); raf = 0; },
   };
 }
