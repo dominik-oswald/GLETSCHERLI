@@ -314,14 +314,6 @@ main { position: relative; z-index: 3; background: var(--bg); }
 .pitch-line { fill: none; stroke: #9a9a9a; stroke-width: 1; opacity: 0.8; }
 .ground { stroke: var(--ice-3); stroke-width: 1; stroke-opacity: 0.7; }
 /* V13: Bühne der Massstab-Szene: Berge im Dunst, Boden mit Tiefe und Raster, Schatten unter den Objekten */
-/* V13: echte Ketten (panorama.js), 3 = fern und hell … 0 = nah und etwas dunkler */
-.stage-mtn--3 { fill: #eef3f7; }
-.stage-mtn--2 { fill: #e7eef3; }
-.stage-mtn--1 { fill: #dfe7ee; }
-.stage-mtn--0 { fill: #d6e0e8; }
-.stage-peaks text { fill: #8b9fae; font: 500 10.5px var(--font-text); letter-spacing: normal; }
-.stage-peaks line { stroke: #a9b9c6; stroke-width: 1; }
-.stage-credit { font-size: 10.5px; }
 .stage-grid { fill: none; stroke: var(--ice-3); stroke-width: 1; stroke-opacity: 0.38; vector-effect: non-scaling-stroke; }
 .stage-label { fill: var(--mute); font: 500 11px var(--font-text); letter-spacing: normal; }
 .obj-shadow { fill: #46607a; opacity: 0.13; }
@@ -1012,3 +1004,43 @@ main { position: relative; z-index: 3; background: var(--bg); }
 .map-route.is-turnable:not(.was-turned) .map-route-hint { opacity: 1; }
 .len-src { font-size: var(--text-xs); color: var(--mute); line-height: 1.4; }
 .map-route-tip, .map-route-year, .map-route-ticks, .map-route-start, .map-route-line, .map-route-ghost { pointer-events: none; }
+
+/* ---------- V14 */
+/* Schritt mit gleichem Inhalt wie der vorige: ohne Einblenden (Zunge nach «Prüfen») */
+.step.instant, .step.instant * { transition: none !important; }
+/* Zunge: erst zeichnen, dann weiter */
+.guess-gate { font-size: var(--text-sm); line-height: 1.4; color: var(--accent-text); font-weight: 600; max-width: 30ch; }
+.guess-gate[hidden] { display: none; }
+.guess-gate.is-nudge { animation: gate-nudge 0.5s var(--ease-out); }
+@keyframes gate-nudge { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
+@media (prefers-reduced-motion: reduce) { .guess-gate.is-nudge { animation: none; } }
+.len-here { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; }
+.len-here::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; box-shadow: 0 0 0 3px rgba(0, 155, 244, 0.18); }
+.len-here:disabled { opacity: 0.55; cursor: progress; }
+/* Lange Wörter (z. B. «Underestimated.» in der schmalen Spalte beim Zeichnen) nie abschneiden: ein Wort ist höchstens so
+   breit wie die Spalte und trennt dann mit Silbentrennung (Sprache aus <html lang>), notfalls ohne Strich */
+h1, h2, h3, .step-title, .info-title, .d-title, .why-title { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+.reveal .w { max-width: 100%; }
+.reveal .w > span { max-width: 100%; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+.reveal.is-measuring .w, .reveal.is-measuring .w > span { max-width: none !important; white-space: nowrap; }
+/* V14: Eiswürfel überarbeitet (scene.js buildCube): Flächen haben Verläufe, dazu Firn, Schichten, Tropfen */
+.ice-side-shade { fill: #5e7a90; opacity: 0.14; }
+.ice-stratum { fill: none; stroke: #ffffff; stroke-width: 1; opacity: 0.45; }
+.ice-band { fill: #7d9db5; opacity: 0.12; }
+.ice-drip { stroke: #8fb0c6; stroke-width: 0.8; stroke-opacity: 0.55; }
+.ice-crack-hi { fill: none; stroke: #ffffff; stroke-width: 1; stroke-linecap: round; opacity: 0.6; }
+.ice-crack--fine { stroke-width: 0.8; opacity: 0.45; }
+.ice-bubble--long { opacity: 0.65; }
+.ice-glint--soft { opacity: 0.6; }
+.ice-drip-hi { fill: #ffffff; opacity: 0.95; }
+.ice-firn { fill: #fbfdfe; }
+.ice-firn-edge { fill: none; stroke: #c9dae6; stroke-width: 1; opacity: 0.8; }
+.ice-snow { fill: #ffffff; }
+.ice-drop { fill: #d7e7f2; stroke: #9fbdd2; stroke-width: 0.004; }
+/* der Tropfen fällt in die Pfütze, die Ringe breiten sich aus (ruhig, alle 3.2 s) */
+.ice-fall .ice-drop { animation: ice-drop 3.2s cubic-bezier(0.55, 0, 0.9, 0.5) infinite; transform-box: fill-box; }
+.ice-fall .ripple-ring { opacity: 0; transform-box: fill-box; transform-origin: center; animation: ice-ring 3.2s ease-out infinite; }
+.ice-fall .ripple-ring + .ripple-ring { animation-delay: 0.18s; }
+@keyframes ice-drop { 0%, 55% { transform: translateY(0); opacity: 0; } 60% { opacity: 1; } 78% { transform: translateY(150%); opacity: 1; } 80%, 100% { transform: translateY(170%); opacity: 0; } }
+@keyframes ice-ring { 0%, 78% { opacity: 0; transform: scale(0.3); } 82% { opacity: 0.7; } 100% { opacity: 0; transform: scale(1.4); } }
+@media (prefers-reduced-motion: reduce) { .ice-fall .ice-drop, .ice-fall .ripple-ring { animation: none; } .ice-fall .ripple-ring { opacity: 0.4; } }

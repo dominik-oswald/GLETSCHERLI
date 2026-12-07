@@ -61,6 +61,19 @@ ZH_PLACES = ['Zürich HB', 'Toni-Areal', ('Prime Tower', 'Hardstrasse 201 8005 Z
              ('ETH Zürich', 'ETH Zürich Hauptgebäude'), 'Stadion Letzigrund', 'Zoo Zürich', 'Hallenstadion', 'Landesmuseum',
              'Grossmünster', 'Paradeplatz', 'Central', ('Lindenhof', 'Zürich Lindenhof'), 'Uetliberg', 'Chinagarten']
 
+# V14: feste, geprüfte Punkte. Die Suche nimmt sonst den Treffer, der dem HB am nächsten liegt: Das war bei der ETH ein
+# Areal beim Platzspitz statt des Hauptgebäudes, beim Zoo und Hallenstadion die Haltestelle, beim Grossmünster die
+# Mitte des Quartierteils. Quelle jeweils geo.admin-Suche (Adresse oder swissTLM3D-Objekt).
+ZH_FIXED = {
+    'ETH Zürich': (8.54827, 47.37648),          # Rämistrasse 101, Hauptgebäude
+    'Grossmünster': (8.54399, 47.37025),        # Zwingliplatz 7, an der Kirche
+    'Hallenstadion': (8.55167, 47.41146),       # Gebäude
+    'Zoo Zürich': (8.57727, 47.38783),          # Zooareal
+    'Paradeplatz': (8.53895, 47.36901),         # Platz
+    'Lindenhof': (8.54074, 47.37297),           # Parkareal
+    'Stadion Letzigrund': (8.50370, 47.38356),  # Gebäude
+}
+
 WAPPEN = {  # Kanton → Datei auf Wikimedia Commons (gemeinfrei)
     'VS': 'Wappen Wallis matt.svg', 'GL': 'Wappen Glarus matt.svg', 'UR': 'Wappen Uri matt.svg',
     'SG': 'Wappen St. Gallen matt.svg', 'GR': 'Wappen Graubünden matt.svg',
@@ -348,6 +361,9 @@ def main():
             out['orte'][key] = [p for p in (place(q, m['rect']) for q in m['places']) if p]
     zr = rect_of(MAPS['zh_gross'])
     out['orte']['zh'] = [p for p in (place(q, zr) for q in ZH_PLACES) if p]
+    for p in out['orte']['zh']:
+        if p['name'] in ZH_FIXED:
+            p['lon'], p['lat'] = ZH_FIXED[p['name']]
     print('Wappen …')
     wappen()
     with open(os.path.join(ROOT, 'data', 'karten.json'), 'w', encoding='utf-8') as fh:

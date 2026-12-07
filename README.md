@@ -1,8 +1,17 @@
-# tales (V13)
+# tales (V14)
 
-V13 baut auf V12 auf. V2 bis V12 bleiben unverändert.
+V14 baut auf V13 auf. V2 bis V13 bleiben unverändert.
 
-## Was neu ist in V13
+## Was neu ist in V14
+
+- **Pizol heisst «der Geist»** (statt Seismograf): Er gilt seit 2022 als erloschen.
+- **Massstab ruhiger** (`js/charts/scene.js`, `js/charts/scale.js`): Der Massstab folgt dem Würfel ohne Verzögerung, nur der Sprung beim Dazukommen eines Objekts gleitet (0.28 s). Vorher wurde der Würfel bei jedem Zeitschritt kurz zu gross und zoomte zurück. Auto und Bus kommen nacheinander. Beim Burj bleibt der Würfel auf einem Jahr (vorher wuchs er nochmals vom Monat aus, und bei kleinen Gletschern verschwand dabei die Staumauer). Mensch, Auto und Bus bleiben nach dem Aufbau stehen, bis sie zu klein sind (vorher verschwand der Bus bei Silvretta, Clariden und Pizol mit «1 Stunde» und kam später wieder). Nach einer Pause gleitet die Szene im ersten Bild (vorher Zeitabstand 0 = sofortiger Sprung). Die Bergkette im Hintergrund ist wieder weg (`scripts/panorama.py` bleibt als Werkzeug liegen).
+- **Highlights mit eigenen Titeln** (`lossTag` in `js/answers.js`): aus den Daten, z. B. «Kaum Schnee, Rekord für 96 Jahre» oder «Saharastaub und stärkste Schmelze, grösster Verlust».
+- **Zunge:** Die erste Messung steht von Anfang an links. Weiter geht es erst mit einer fertigen Linie (oder dem Regler), sonst springt die Seite an das Ende des Zeichenschritts zurück (`maxP` im Kapitel, `progress` in `js/story.js`). Nach «Prüfen» blendet der gleiche Text beim Weiterscrollen nicht mehr neu ein, und unveränderte Titel werden nicht neu aufgebaut.
+- **Strecke:** Knopf «Meinen Standort verwenden» (Browser-Standort, nur der PLZ-Ort geht gerundet an swisstopo; ausserhalb der Schweiz eine Meldung). Die Zürcher Orte liegen jetzt richtig auf der Karte (`ZH_FIXED` in `scripts/karten.py`): Die ETH war ein Areal beim Platzspitz, Zoo und Hallenstadion waren Haltestellen.
+- **Lange Wörter:** Ein Titel, dessen längstes Wort nicht in die Spalte passt («Underestimated.»), wird verkleinert statt abgeschnitten. An der Spitze der Zungenlinie wechselt die Beschriftung nach links, wenn rechts der Platz fehlt (Handy).
+
+## Was neu war in V13
 
 - **Hero-Karte schärfer** (`scripts/relief.py`, `js/hero-map.js`): Über dem ganzen Relief liegt um die vier Gletscher ein Detailbild in doppelter Auflösung (Zoom 11), mit weichem Rand. Welches Bild lädt, hängt vom Bedarf ab (Kamera × Pixeldichte), nicht mehr von der Fenstergrösse. Ortsnamen stehen auf kleinen weissen Schildern.
 - **Massstab mit Bühne** (`js/charts/scene.js`): Boden mit Tiefe und Meter-Raster («1 Feld = …»), Schatten unter den Objekten, dahinter die echte Silhouette der Berner Alpen vom Niederhorn mit Eiger, Mönch und Jungfrau (`scripts/panorama.py` → `js/charts/panorama.js`).

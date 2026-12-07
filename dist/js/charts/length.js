@@ -172,8 +172,9 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
   const fullX = [y0 - span * 0.015, last + span * 0.015], fullY = [lo, hi];
   function domOf(i) {
     switch (i) {
-      case 0: return { x: [y0 - span * 0.06, y0 + span * 0.1], y: fullY };
-      case 1: return { x: [y0 - span * 0.03, p6.year + span * 0.04], y: fullY };
+      // V14: Die erste Messung steht von Anfang an links (vorher mitten im Bild), der Ausschnitt wächst nach rechts
+      case 0: return { x: [y0 - span * 0.004, y0 + span * 0.1], y: fullY };
+      case 1: return { x: [y0 - span * 0.004, p6.year + span * 0.04], y: fullY };
       case DRAW: return { x: [cut - nGuess * 0.5, last + nGuess * 0.05], y: [lo, cutV + (cutV - lo) * 0.14] };
       default: return { x: fullX, y: fullY };
     }
@@ -222,9 +223,12 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
       if (!range.dataset.done) { range.dataset.done = '1'; setTexts(); }
     });
     lab.append(out, range);
-    ui.append(row, lab);
+    // V14: Hinweis, wenn man ohne fertige Linie weiterscrollen will (Sperre, siehe maxP)
+    const gate = h('p', { class: 'guess-gate', role: 'status' });
+    gate.hidden = true;
+    ui.append(row, lab, gate);
     container.append(ui);
-    return { again, check, redo, range, out, lab };
+    return { again, check, redo, range, out, lab, gate };
   }
   function mountUi() {
     els.uis = [buildUi(api.extraEl(DRAW)), buildUi(api.extraEl(MEAS))];
@@ -264,7 +268,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
     const e = map.end(), d = map.dir();
     const near = anchor.hb ? zh.filter((p) => !p.main).map((p) => ({ p, m: metersTo(e, p) })).sort((a, b) => a.m - b.m)[0] : null;
     const nearTxt = near && near.m < Math.max(250, rM * 0.15) ? esc(near.p.name) : '';
-    ex.start.innerHTML = `<b>${esc(anchor.name)}</b>`;
+    ex.start.innerHTML = anchor.mine ? `<b>${esc(anchor.name)}</b>, ${esc(anchor.plz)}` : `<b>${esc(anchor.name)}</b>`;
     ex.dir.textContent = compass(d);
     if (!done) { ex.tip.textContent = nearTxt ? near.p.name : '…'; return; }
     ex.tip.innerHTML = nearTxt ? `<b>${nearTxt}</b>` : '…';
@@ -276,6 +280,17 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
       const place = a ? `${a.plz} ${a.langtext}` : L('ausserhalb der Schweiz', 'outside Switzerland');
       ex.tip.innerHTML = nearTxt ? `<b>${nearTxt}</b>, ${esc(place)}` : `<b>${esc(place)}</b>`;
     }).catch(() => { if (n === lookup && !nearTxt) ex.tip.textContent = '–'; });
+  }
+
+  /** PLZ-Ort an einem Punkt (swisstopo): «8050 Zürich», null ausserhalb der Schweiz, undefined bei Netzfehler */
+  async function plzAt(lon, lat) {
+    try {
+      const u = `${GEO}/all/MapServer/identify?geometry=${lon},${lat}&geometryType=esriGeometryPoint&layers=all:ch.swisstopo-vd.ortschaftenverzeichnis_plz&tolerance=0&sr=4326&returnGeometry=false`;
+      const r = await fetch(u);
+      if (!r.ok) return undefined;
+      const a = (await r.json())?.results?.[0]?.attributes;
+      return a ? `${a.plz} ${a.langtext}` : null;
+    } catch { return undefined; }
   }
 
   function setAnchor(p) {
@@ -290,11 +305,11 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
     if (!api) return;
     if (anchor.hb) { api.setTitle(MAP, steps[MAP].title); api.setText(MAP, steps[MAP].text); return; }
     const n = esc(anchor.name);
-    const short = anchor.name.length <= 18;
+    const short = !anchor.mine && anchor.name.length <= 18;
     api.setTitle(MAP, short ? L(`${len(real)} ab ${anchor.name}.`, `${len(real)} from ${anchor.name}.`) : L(`${len(real)} ab deinem Ort.`, `${len(real)} from your place.`));
     api.setText(MAP, L(
-      `Stell dir vor, meine Zunge hätte ${y0} bei <b>${n}</b> geendet. ${oldOnly ? `${last}, bei der letzten Messung, endete sie` : `${last} endet sie`} <b>${len(real)} weiter</b>, Luftlinie. Zu Fuss wären das rund <b>${walk} Minuten</b>. Jeder Strich ist ${decade === 10 ? 'ein Jahrzehnt' : 'fünf Jahre'}.`,
-      `Imagine my tongue had ended at <b>${n}</b> in ${y0}. ${oldOnly ? `In ${last}, at the last measurement, it ended` : `In ${last} it ends`} <b>${len(real)} further</b>, as the crow flies. On foot that would take about <b>${walk} minutes</b>. Each tick is ${decade === 10 ? 'a decade' : 'five years'}.`,
+      `Stell dir vor, meine Zunge hätte ${y0} ${anchor.mine ? `<b>bei dir</b> (${esc(anchor.plz)})` : `bei <b>${n}</b>`} geendet. ${oldOnly ? `${last}, bei der letzten Messung, endete sie` : `${last} endet sie`} <b>${len(real)} weiter</b>, Luftlinie. Zu Fuss wären das rund <b>${walk} Minuten</b>. Jeder Strich ist ${decade === 10 ? 'ein Jahrzehnt' : 'fünf Jahre'}.`,
+      `Imagine my tongue had ended ${anchor.mine ? `<b>where you are</b> (${esc(anchor.plz)})` : `at <b>${n}</b>`} in ${y0}. ${oldOnly ? `In ${last}, at the last measurement, it ended` : `In ${last} it ends`} <b>${len(real)} further</b>, as the crow flies. On foot that would take about <b>${walk} minutes</b>. Each tick is ${decade === 10 ? 'a decade' : 'five years'}.`,
     ));
   }
 
@@ -342,13 +357,16 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
     const list = h('ul', { class: 'len-results', id: `${id}-list`, role: 'listbox' });
     list.hidden = true;
     const msg = h('p', { class: 'len-msg', 'aria-live': 'polite' });
+    // V14: eigener Standort über den Browser (Freigabe nötig). Die Koordinaten bleiben im Browser, nur für den PLZ-Ort
+    // fragt die Seite swisstopo an, gerundet auf rund 100 m.
+    const here = h('button', { type: 'button', class: 'btn-line len-here' }, L('Meinen Standort verwenden', 'Use my location'));
     const back = h('button', { type: 'button', class: 'len-back' }, L('← Zürich HB', '← Zurich HB'));
     back.setAttribute('aria-label', L('Zurück zum Zürich HB', 'Back to Zurich HB'));
     back.hidden = true;
-    const src = h('p', { class: 'len-src' }, L('Suche und Karte: swisstopo. Deine Eingabe geht nur dorthin.', 'Search and map: swisstopo. What you type goes only there.'));
+    const src = h('p', { class: 'len-src' }, L('Suche, Standort und Karte: swisstopo. Deine Eingabe und dein ungefährer Standort gehen nur dorthin.', 'Search, location and map: swisstopo. What you type and your approximate location go only there.'));
     field.append(input, go, list);
     head.append(lab, back);
-    form.append(head, field, msg, src);
+    form.append(head, field, here, msg, src);
     wrap.append(facts, form);
     c.append(wrap);
     ex = { start, dir: dirEl, tip, back };
@@ -412,6 +430,27 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
       if (items?.length) { found = items; pick(0); }
     });
     back.addEventListener('click', () => { input.value = ''; show([]); msg.textContent = ''; setAnchor(HB); });
+    here.addEventListener('click', () => {
+      if (!navigator.geolocation) { msg.textContent = L('Dein Browser kann keinen Standort angeben.', 'Your browser cannot provide a location.'); return; }
+      here.disabled = true;
+      show([]);
+      msg.textContent = L('Standort wird gesucht …', 'Finding your location …');
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        const lon = pos.coords.longitude, lat = pos.coords.latitude;
+        const plz = await plzAt(Math.round(lon * 1000) / 1000, Math.round(lat * 1000) / 1000);
+        here.disabled = false;
+        if (plz === undefined) { msg.textContent = L('Die Ortsabfrage ist gerade nicht erreichbar.', 'The place lookup is not reachable right now.'); return; }
+        if (!plz) { msg.textContent = L('Dein Standort liegt ausserhalb der Schweiz. Die Karte gibt es nur für die Schweiz.', 'Your location is outside Switzerland. The map only covers Switzerland.'); return; }
+        msg.textContent = '';
+        input.value = '';
+        setAnchor({ name: L('Dein Standort', 'Your location'), plz, lon, lat, hb: false, mine: true });
+      }, (err) => {
+        here.disabled = false;
+        msg.textContent = err.code === 1
+          ? L('Der Zugriff auf deinen Standort ist nicht erlaubt. Du kannst ihn in den Einstellungen des Browsers freigeben oder einen Ort suchen.', 'Access to your location is not allowed. You can allow it in your browser settings or search for a place.')
+          : L('Dein Standort ist gerade nicht verfügbar. Versuch es nochmals oder such einen Ort.', 'Your location is not available right now. Try again or search for a place.');
+      }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
+    });
     readout(true);
   }
   function update() {
@@ -425,6 +464,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
       u.redo.hidden = !done;
       if (document.activeElement !== u.range) u.range.value = String(v);
       u.out.textContent = L(`Oder mit dem Regler: ${last} bei ${len(v)} kürzer`, `Or with the slider: ${last} at ${len(v)} shorter`);
+      if (hasGuessAll() || done) u.gate.hidden = true;
     }
   }
   function setTexts() {
@@ -555,6 +595,10 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
     // Spitze ohne Beschriftung, wenn dort ein Punkt mit Jahreszahl steht
     const onHot = list.some((hs) => Math.abs(L0.tip.year - hs.year) < 0.05 && hs.year <= upto + 0.01 && (store.lrevealed || hs.year <= cut));
     els.tipLabel.textContent = onHot || curI === MAP ? '' : curI === 0 ? L(`${y0}: erste Messung`, `${y0}: first measurement`) : `${Math.round(L0.tip.year)}: ${sl(L0.tip.v)}`;
+    // V14: rechts zu wenig Platz (Handy, Spitze am rechten Rand): Beschriftung links vom Punkt (Breite geschätzt, 15 px Schrift)
+    const left = tx + 10 + els.tipLabel.textContent.length * 8.2 > F.W() - 4;
+    els.tipLabel.setAttribute('x', left ? tx - 10 : tx + 10);
+    els.tipLabel.setAttribute('text-anchor', left ? 'end' : 'start');
     els.tip.style.opacity = onHot ? 0 : 1;
 
     // Zeichenzone
@@ -692,6 +736,22 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
     caption: null,   // V8: keine Zeile über dem Diagramm (Feedback mit Screenshot)
     guide: 'length',
     steps, until,
+    /**
+     * V14: Weiter geht es erst mit einer fertigen Linie (bis zum letzten Jahr, auch über den Regler). Gilt nur, wenn
+     * man vom Zeichnen her kommt (lastI ≤ DRAW), nicht bei einem Sprung über einen Link. story.js scrollt zurück.
+     */
+    maxP() {
+      if (store.lrevealed || hasGuessAll() || lastI < 0 || lastI > DRAW) return null;
+      return until[DRAW] - 0.004;
+    },
+    onBlocked() {
+      if (!els.uis) return;
+      for (const u of els.uis) {
+        u.gate.hidden = false;
+        u.gate.textContent = L(`Zeichne zuerst deine Linie bis ${last} (oder nimm den Regler). Dann geht es weiter.`, `First draw your line up to ${last} (or use the slider). Then you can continue.`);
+        u.gate.classList.remove('is-nudge'); void u.gate.offsetWidth; u.gate.classList.add('is-nudge');
+      }
+    },
     mount(b, a) {
       box = b; api = a;
       box.replaceChildren();

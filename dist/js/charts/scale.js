@@ -64,21 +64,23 @@ export function scaleChapter({ G }) {
   const volAt = (k) => rate * STOPS[k].s;
   const ease = (t) => t * t * (3 - 2 * t);
 
-  let scene = null, el = null, lastStep = -1, axis = null, jump = null, allow = [], shift = 0, burj = false;
+  let scene = null, el = null, lastStep = -1, axis = null, jump = null, allow = [], shift = 0, burj = false, keep = null;
   // Ziel und angezeigter Wert, beide als log(Volumen). Das Ziel folgt dem Scroll stufenlos (siehe render),
   // die Bildschleife glättet nur die groben Schritte des Mausrads.
   let goal = null, shown = null, raf = 0, lastT = 0;
 
   function frame(now) {
     raf = 0;
-    const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0;
+    // V14: erstes Bild nach dem Schlafen mit einem normalen Bildabstand, nicht 0: 0 hiess für die Szene «sofort ans
+    // Ziel», darum sprang jede Änderung nach einer Pause, statt zu gleiten
+    const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 1 / 60;
     lastT = now;
     if (shown == null || reduce) shown = goal;
     else shown += (goal - shown) * (1 - Math.exp(-dt / 0.07));
     if (Math.abs(goal - shown) < 0.002) shown = goal;
     const v = Math.exp(shown);
     const cur = burj ? 'burj' : allow && !allow.length ? null : compare(v).key;
-    const { settled } = scene.update(v, cur, reduce ? 0 : dt, allow, shift, burj ? ['burj'] : null);
+    const { settled } = scene.update(v, cur, reduce ? 0 : dt, allow, shift, burj ? ['burj'] : null, keep);
     if (shown !== goal || !settled) raf = requestAnimationFrame(frame);
     else lastT = 0;
   }
@@ -191,6 +193,11 @@ export function scaleChapter({ G }) {
       const s0 = i > 0 ? until[i - 1] : 0, t = clamp((p - s0) / ((until[i] > 1 ? 1 : until[i]) - s0));
       const ph = PHASES[i];
       allow = ph.allow ?? null;
+      // V14: Was im Aufbau schon da war, bleibt, bis es zu klein wird (vorher verschwand der Bus bei kleinen
+      // Gletschern mit «1 Stunde» und kam später wieder)
+      keep = i >= 2 ? ['person', 'car', 'bus'] : null;
+      // V14: Auto und Bus nicht gleichzeitig: zuerst das Auto, ab der Hälfte des Schritts der Bus
+      if (i === 2) allow = t < 0.45 ? ['person', 'car'] : ['person', 'car', 'bus'];
       burj = !!ph.burj;
       // V10: Würfel zuerst mittig, mit dem Menschen gleitet er nach links
       shift = i === 0 ? 0 : i === 1 ? ease(clamp(t / 0.5)) : 1;
@@ -199,12 +206,15 @@ export function scaleChapter({ G }) {
       let lv;
       if (i === 0) lv = Math.log(volAt(0)) + Math.log(0.004) * (1 - ease(clamp(t / 0.7)));
       else if (ph.stop === 0) lv = Math.log(volAt(0));
+      // V14: Beim Burj bleibt der Würfel auf einem Jahr. Vorher wuchs er hier nochmals vom Monat zum Jahr: Er war kurz
+      // klein, und bei kleinen Gletschern verschwand dabei die Staumauer, bis er wieder gross war.
+      else if (ph.burj) lv = Math.log(volAt(ph.stop));
       else {
         const a = Math.log(volAt(ph.stop - 1)), b = Math.log(volAt(ph.stop));
         lv = a + (b - a) * ease(clamp(t / 0.5));
       }
       goal = lv;
-      const q = ph.stop === 0 ? 0 : ph.stop - 1 + ease(clamp(t / 0.5));
+      const q = ph.stop === 0 ? 0 : ph.burj ? ph.stop : ph.stop - 1 + ease(clamp(t / 0.5));
       if (i !== lastStep) { lastStep = i; writeStep(i); axis?.current(ph.stop); }
       axis?.show(i >= AXIS_FROM);
       axis?.at(q);

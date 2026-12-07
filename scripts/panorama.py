@@ -1,4 +1,6 @@
-"""Echte Bergsilhouette für die Bühne der Massstab-Szene (V13): Panorama vom Niederhorn (über dem Thunersee) auf
+"""V14: NICHT MEHR BENUTZT (die Bergkette ist auf Wunsch wieder entfernt). Bleibt als Werkzeug liegen.
+
+Echte Bergsilhouette für die Bühne der Massstab-Szene (V13): Panorama vom Niederhorn (über dem Thunersee) auf
 die Kette der Berner Alpen mit Eiger, Mönch und Jungfrau, rund 24 km entfernt. (Vom Männlichen aus, 6 bis 9 km, wirkten
 die Gipfel auf der flachen Bühne wie runde Hügel.) Hinter der Jungfrau beginnt der Grosse Aletschgletscher.
 

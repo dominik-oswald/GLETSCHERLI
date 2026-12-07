@@ -12,7 +12,7 @@ export const ROLE = {
   aletsch: () => L('der Archivar', 'the archivist'),
   silvretta: () => L('der Wetterfrosch', 'the weather frog'),
   clariden: () => L('der Zähe', 'the tough one'),
-  pizol: () => L('der Seismograf', 'the seismograph'),
+  pizol: () => L('der Geist', 'the ghost'),   // V14: statt «der Seismograf»: gilt seit 2022 als erloschen
   erklaerer: () => L('erklärt die Diagramme', 'explains the charts'),
 };
 export const FULLNAME = {

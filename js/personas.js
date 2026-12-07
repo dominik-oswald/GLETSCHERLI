@@ -3,7 +3,7 @@
 //   Aletsch, der Archivar:      ruhig, vollständige Sätze, denkt in Jahrzehnten, ab und zu ein altmodisches Wort
 //   Silvretta, der Wetterfrosch: kurz und lebendig, erzählt Jahre wie Wetterlagen
 //   Clariden, der Zähe:          knapp, trocken, etwas stolz auf das, was er lange gehalten hat
-//   Pizol, der Seismograf:       kurze Sätze, Fragmente, Gegenwart, selbstironisch
+//   Pizol, der Geist (V14, vorher Seismograf):       kurze Sätze, Fragmente, Gegenwart, selbstironisch
 // Zahlen in den Sätzen kommen aus den Daten. voice() liefert pro Kapitel einen Satz für das Sprecher-Badge.
 
 import { L } from './i18n.js';

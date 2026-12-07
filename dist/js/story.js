@@ -197,8 +197,24 @@ function sideDom(c, section, hooks) {
     return li;
   });
   textCol.append(ol);
+  /**
+   * V14: Ist das längste Wort eines Titels breiter als die Spalte («Underestimated.» beim Zeichnen), wird der Titel so
+   * weit verkleinert, dass es ganz passt (höchstens auf 60 %). Sonst würde es abgeschnitten oder mitten im Wort brechen.
+   */
+  const fitTitle = (t) => {
+    t.style.fontSize = '';
+    const avail = t.clientWidth;
+    if (!avail) return;
+    t.classList.add('is-measuring');
+    const widest = Math.max(0, ...[...t.querySelectorAll('.w > span')].map((w) => w.getBoundingClientRect().width));
+    t.classList.remove('is-measuring');
+    if (widest > avail) t.style.fontSize = `${(parseFloat(getComputedStyle(t).fontSize) * Math.max(0.6, (avail - 2) / widest)).toFixed(1)}px`;
+  };
   /** Höhe der Schrittliste = höchster Schritt (die Schritte liegen übereinander) */
-  const fit = () => { ol.style.height = `${Math.max(...lis.map((li) => li.scrollHeight))}px`; };
+  const fit = () => {
+    for (const li of lis) fitTitle(li.querySelector('.step-title'));
+    ol.style.height = `${Math.max(...lis.map((li) => li.scrollHeight))}px`;
+  };
   // Wird die Textspalte schmaler (Zeichnen: breite Bühne), brechen die Texte anders um: neu messen.
   // V10: Die Breite gilt als --text-w für Text und Info-Spalte (CSS). Solange die Info offen ist oder gerade
   // auf- oder zugeht (stage._busyUntil, js/info.js), bleibt sie stehen: so bricht beim Gleiten nichts um.
@@ -225,9 +241,19 @@ function sideDom(c, section, hooks) {
   section.append(stage);
 
   let cur = -1;
+  /** V14: zeigen zwei Schritte denselben Titel und Text (Zunge nach «Prüfen»), wechselt der Schritt ohne Einblenden */
+  const same = (a, b) => a && b && a.querySelector('.step-title').textContent === b.querySelector('.step-title').textContent
+    && a.querySelector('.step-text').innerHTML === b.querySelector('.step-text').innerHTML;
   function setStep(i) {
     if (i === cur) return;
+    const instant = same(lis[cur], lis[i]);
     cur = i;
+    if (instant) {
+      const li = lis[i];
+      li.classList.add('instant');
+      li.classList.add('in'); li.querySelector('.step-title').classList.add('in');
+      requestAnimationFrame(() => requestAnimationFrame(() => li.classList.remove('instant')));
+    }
     lis.forEach((li, k) => {
       li.classList.toggle('on', k === i);
       li.setAttribute('aria-hidden', String(k !== i));
@@ -240,9 +266,15 @@ function sideDom(c, section, hooks) {
   const api = {
     textEl: (i) => lis[i].querySelector('.step-text'),
     extraEl: (i) => lis[i].querySelector('.step-extra'),
-    setText(i, html) { lis[i].querySelector('.step-text').innerHTML = html; fit(); },
+    setText(i, html) {
+      const el = lis[i].querySelector('.step-text');
+      const probe = document.createElement('p'); probe.innerHTML = html;
+      if (el.innerHTML === probe.innerHTML) return;   // V14: unverändert, nichts neu aufbauen
+      el.innerHTML = html; fit();
+    },
     setTitle(i, text) {
       const t = lis[i].querySelector('.step-title');
+      if (t.textContent.trim() === text.trim().replace(/\s+/g, ' ')) return;   // V14: unverändert, Wörter nicht neu einblenden
       const wasIn = t.classList.contains('in');
       splitWords(t, text);
       if (wasIn) requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('in')));
@@ -254,6 +286,14 @@ function sideDom(c, section, hooks) {
   return {
     section, box, api, chapter: c, fit, info, stage,
     progress(p) {
+      // V14: Ein Kapitel kann das Weiterscrollen sperren (Zunge: erst zeichnen). Dann zurück an die Grenze.
+      const mp = c.maxP?.();
+      if (mp != null && p > mp) {
+        const r = section.getBoundingClientRect();
+        window.scrollTo({ top: window.scrollY + r.top + mp * (section.offsetHeight - window.innerHeight), behavior: 'instant' });
+        c.onBlocked?.();
+        p = mp;
+      }
       const i = c.until.findIndex((u) => p < u);
       setStep(i === -1 ? c.steps.length - 1 : i);
       c.render(p, cur);

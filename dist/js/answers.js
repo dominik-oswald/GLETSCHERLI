@@ -36,9 +36,8 @@ export function tag(data, slug, view, hs) {
     case 'lastplus': return L(`${y}: letztes Plus`, `${y}: last gain`);
     case 'plus': return hs.rank === 1 ? L(`${y}: grösstes Plus`, `${y}: biggest gain`) : L(`${y}: ${hs.rank}. grösstes Plus`, `${y}: ${ordinalEn(hs.rank)} biggest gain`);
     case 'last': return L(`${y}: letztes Messjahr`, `${y}: last measured year`);
-    case 'worst': return G.rank.get(y) === 1 ? L(`${y}: grösster Verlust`, `${y}: biggest loss`) : L(`${y}: ${G.rank.get(y)}. grösster Verlust`, `${y}: ${ordinalEn(G.rank.get(y))} biggest loss`);
-    case 'record': return L(`${y}: neuer Rekord`, `${y}: new record`);
-    case 'y2003': return L('2003: Hitzesommer', '2003: heatwave summer');
+    // V14: eigene Titel aus den Daten statt dreimal «neuer Rekord» (lossTag)
+    case 'worst': case 'record': case 'y2003': return lossTag(G, hs);
     case 'drywinter': return L(`${y}: wenigster Schnee`, `${y}: least snow`);
     case 'mildsummer': return L(`${y}: mildester Sommer`, `${y}: mildest summer`);
     case 'snowwinter': return L(`${y}: meister Schnee`, `${y}: most snow`);
@@ -72,7 +71,40 @@ export function tag(data, slug, view, hs) {
     default: return String(y ?? hs.id);
   }
 }
-const roleOf = (s) => ({ aletsch: L('der Archivar', 'the archivist'), silvretta: L('der Wetterfrosch', 'the weather frog'), clariden: L('der Zähe', 'the tough one'), pizol: L('der Seismograf', 'the seismograph') })[s];
+/**
+ * V14: Titel eines Verlust-Jahrs aus den Messdaten: «Ursache, Einordnung», z. B. «1921: Kaum Schnee, Rekord für 96 Jahre».
+ * Ursache: Winter unter den 5 schneeärmsten Jahren («kaum Schnee»), Sommer unter den 5 stärksten Schmelzen
+ * («starke Schmelze», die stärkste der Reihe: «stärkste Schmelze»), mehr Schnee als im Mittel trotzdem («trotz viel Schnee»).
+ * 2003 heisst Hitzesommer, 2022 kommt der Saharastaub dazu (UZH, DUST_SOURCE). Sonst das grössere der zwei Defizite.
+ * Einordnung: grösster Verlust, Rekord für N Jahre (bis er gebrochen wurde) oder Rang.
+ */
+function lossTag(G, hs) {
+  const y = hs.year, x = G.mbByYear.get(y), S = G.summary, s = G.stats, n = s.n;
+  const rank = G.rank.get(y), wR = G.winterRank.get(y), mR = G.summerRank.get(y);
+  const dW = x.winter_mm - s.wMean, dS = x.summer_mm - s.sMean;
+  const de = [], en = [];
+  if (y === 2022 && rank === 1) { de.push('Saharastaub'); en.push('Saharan dust'); }
+  if (y === 2003) { de.push('Hitzesommer'); en.push('heatwave summer'); }
+  if (wR <= 5) { de.push('kaum Schnee'); en.push('hardly any snow'); }
+  if (y !== 2003 && mR === 1) { de.push('stärkste Schmelze'); en.push('strongest melt'); }
+  else if (y !== 2003 && mR <= 5) { de.push('starke Schmelze'); en.push('heavy melt'); }
+  if (!de.length) {
+    if (dW < dS) { de.push('wenig Schnee'); en.push('little snow'); } else { de.push('viel Schmelze'); en.push('lots of melt'); }
+  }
+  const join = (a, and) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} ${and} ${a[a.length - 1]}` : a[0]);
+  let cDe = join(de, 'und'), cEn = join(en, 'and');
+  if (dW > 0 && wR > 5) { cDe += ' trotz viel Schnee'; cEn += ' despite lots of snow'; }
+  cDe = cDe.charAt(0).toUpperCase() + cDe.slice(1);
+  cEn = cEn.charAt(0).toUpperCase() + cEn.slice(1);
+  const rec = S.records.find((r) => r.year === y);
+  let rDe, rEn;
+  if (rank === 1) { rDe = 'grösster Verlust'; rEn = 'biggest loss'; }
+  else if (rec && rec.held_until) { rDe = `Rekord für ${rec.held_years} Jahre`; rEn = `a record for ${rec.held_years} years`; }
+  else { rDe = `${rank}. grösster Verlust`; rEn = `${ordinalEn(rank)} biggest loss`; }
+  return L(`${y}: ${cDe}, ${rDe}`, `${y}: ${cEn}, ${rEn}`);
+}
+
+const roleOf = (s) => ({ aletsch: L('der Archivar', 'the archivist'), silvretta: L('der Wetterfrosch', 'the weather frog'), clariden: L('der Zähe', 'the tough one'), pizol: L('der Geist', 'the ghost') })[s];
 const SCEN_NAME = {
   paris: () => L('Pariser Ziele (RCP2.6)', 'Paris targets (RCP2.6)'),
   mid: () => L('Mittlere Emissionen (RCP4.5)', 'Medium emissions (RCP4.5)'),
@@ -155,8 +187,8 @@ function areaIntro(data, s) {
     text += L(` Man nennt mich den Zähen: ${S.positive_years.length} Jahre mit Zuwachs${S.positive_years.length === most ? ', so viele wie keiner von uns vieren' : ''}, das letzte ${S.last_positive_year}. Bis ${above.year} lag ich in der Summe sogar über meinem Stand von ${S.first - 1}.`,
       ` They call me the tough one: ${S.positive_years.length} years with a gain${S.positive_years.length === most ? ', more than any of the four of us' : ''}, the last in ${S.last_positive_year}. Until ${above.year} my running total was even above my level of ${S.first - 1}.`);
   } else {
-    text += L(` Ich bin der Seismograf: klein und schnell. In keinem meiner ${S.n} Messjahre habe ich zugelegt. Laut einer Fachpublikation gelte ich seit 2022 als erloschen; das steht nicht in den Messdaten.`,
-      ` I am the seismograph: small and fast. I did not gain in any of my ${S.n} measured years. According to a scientific publication I have counted as extinct since 2022; that is not in the measurements.`);
+    text += L(` Ich bin der Geist: Laut einer Fachpublikation gelte ich seit 2022 als erloschen; das steht nicht in den Messdaten. In keinem meiner ${S.n} Messjahre habe ich zugelegt.`,
+      ` I am the ghost: according to a scientific publication I have counted as extinct since 2022; that is not in the measurements. I did not gain in any of my ${S.n} measured years.`);
   }
   return {
     pick: null, title: `${NAME[s]}, ${roleOf(s)}`, slug: s, text,
