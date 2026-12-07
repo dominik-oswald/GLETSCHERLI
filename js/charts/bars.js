@@ -1,5 +1,5 @@
-// Kapitel «Plus und Minus» (V7/V8): ein Balken pro Jahr, nach oben Zuwachs (grün), nach unten Verlust (rot), im
-// selben Grün und Rot wie die Lebenserwartung. Der Gletscher erzählt in der Ich-Form. Saharastaub 2022 steht im
+// Kapitel «Plus und Minus» (V7/V8): ein Balken pro Jahr, nach oben Zuwachs (V10: schwarz), nach unten Verlust (rot,
+// wie die Lebenserwartung). Der Gletscher erzählt in der Ich-Form. Saharastaub 2022 steht im
 // Text des Rekordschritts (V9: kein Symbol mehr im Diagramm), der gewählte Punkt markiert auch seinen Balken.
 // Das Diagramm baut sich Schritt für Schritt auf und erklärt sich dabei:
 //   0  nur der erste Balken: «1 Balken = 1 Jahr»
@@ -44,8 +44,8 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
     {
       title: L('Oben Zuwachs, unten Verlust.', 'Up is gain, down is loss.'),
       text: L(
-        `Kam im Winter mehr Schnee auf mich, als im Sommer wegschmolz, zeigt der Balken nach oben, <b class="t-gain">grün</b>. Sonst nach unten, <b class="t-loss">rot</b>. ${up4 === 0 ? `Schon meine ersten vier Jahre gingen alle nach unten.` : up4 === 4 ? `Meine ersten vier Jahre gingen alle nach oben.` : `Von meinen ersten vier Jahren gingen ${up4} nach oben.`}`,
-        `If more snow fell on me in winter than melted in summer, the bar points up, <b class="t-gain">green</b>. Otherwise down, <b class="t-loss">red</b>. ${up4 === 0 ? 'Even my first four years all pointed down.' : up4 === 4 ? 'My first four years all pointed up.' : `Of my first four years, ${up4} pointed up.`}`,
+        `Kam im Winter mehr Schnee auf mich, als im Sommer wegschmolz, zeigt der Balken nach oben, <b class="t-gain">schwarz</b>. Sonst nach unten, <b class="t-loss">rot</b>. ${up4 === 0 ? `Schon meine ersten vier Jahre gingen alle nach unten.` : up4 === 4 ? `Meine ersten vier Jahre gingen alle nach oben.` : `Von meinen ersten vier Jahren gingen ${up4} nach oben.`}`,
+        `If more snow fell on me in winter than melted in summer, the bar points up, <b class="t-gain">black</b>. Otherwise down, <b class="t-loss">red</b>. ${up4 === 0 ? 'Even my first four years all pointed down.' : up4 === 4 ? 'My first four years all pointed up.' : `Of my first four years, ${up4} pointed up.`}`,
       ),
     },
     {

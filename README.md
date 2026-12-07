@@ -1,44 +1,45 @@
-# tales (V9)
+# tales (V10)
 
-V9 baut auf V8 auf und setzt die zweite Feedback-Runde um. V2 bis V8 bleiben unverändert.
+V10 baut auf V9 auf und setzt die dritte Feedback-Runde um. V2 bis V9 bleiben unverändert.
 
-## Was neu ist in V9
+## Was neu ist in V10
 
-- **Hero: durch die Wolken auf die Schweiz** (`js/hero-map.js`, ohne three.js)
-  - Zuerst schwebt der Liveticker in den Wolken.
-  - Beim Scrollen fliegt man durch eine Wolkenbank, dann klart es zu einer abstrakten Schweizer Karte auf: Landesgrenze, grosse Seen, die vier Gletscher als feine Outlines.
-  - Hover oder Fokus malt die Fläche leicht aus und zeigt die Persona-Karte.
-  - Beschriftet sind nur die nächsten Orte: Riederalp, Linthal, Bad Ragaz, Klosters.
-  - Die Gletscher sind einzeln vergrössert, damit alle vier sichtbar sind. Ein Hinweis auf der Karte sagt «nicht massstäblich».
-- **Massstab baut sich auf** wie die anderen Diagramme:
-  1. Erst der Würfel einer Minute.
-  2. Dann ein Mensch daneben.
-  3. Dann Auto und Bus.
-  4. Danach die Zeitstufen bis 1 Jahr.
+- **Hero: unter dem Ticker durch auf eine Relief-Karte** (`js/hero-map.js`, `js/main.js`)
+  - Beim Scrollen fliegt man unter dem Liveticker durch. Er wird gross (um die grosse Zahl) und zieht oben aus dem Bild.
+  - Schon in den Wolken scheinen Umrisse, Seen und Gletscher der Karte durch. Die Wolkenbank ist dafür durchsichtig.
+  - Die Karte zoomt **hinein** (vorher heraus). Sie ist eine Reliefschattierung von swisstopo, von oben gesehen, hell eingefärbt und auf die Landesgrenze zugeschnitten. Darüber liegen Grenze, Seen und die vier Gletscher als Outlines.
+  - Steht die ganze Schweiz, schwenkt der Ausschnitt mit dem Claim oben links nach unten rechts auf die vier Gletscher.
+- **Wahl ist Pflicht:** Ohne Gletscher keine Story. Story und Fuss sind versteckt, die Seite endet bei der Karte. Unten steht «Wähl einen Gletscher auf der Karte, um weiterzulesen». Wer trotzdem weiterscrollt, sieht die Punkte kurz anstupsen. Die Wahl über die Kopfzeile geht auch.
+- **Loop:** Am Seitenende scheint die Hero-Szene durch, man fliegt durch die Wolken zurück. In der Wolkenbank springt die Seite unsichtbar in den Hero (gleiches Bild), die Wahl ist zurückgesetzt, man wählt neu.
+- **Massstab:**
+  - Der Würfel steht zuerst mittig und gleitet mit dem Menschen nach links.
+  - Die Zeitachse mit «1 Min.» erscheint erst bei «1 Stunde».
+  - Bundeshaus statt Olympiabecken: schräg gezeichnet wie der Würfel. Der Vergleich rechnet mit dem Gebäudevolumen von 120’000 m³ (BBL).
+  - Neuer letzter Schritt: der Würfel eines Jahres neben dem Burj Khalifa (828 m).
+- **Plus/Minus:**
+  - Plus-Balken schwarz statt grün.
+  - Die Info-Spalte springt nicht mehr. Die Bühne hat immer drei Spuren, Text und Info tauschen ihre Breite, das Diagramm behält seine Breite und gleitet nur. Es wird dabei nicht neu gezeichnet. Solange die Info offen ist, blendet der Schritttext aus.
+- **Zunge:** Die Linien «der Personen vor dir» erscheinen erst, wenn die eigene Linie steht.
+- **Kreis um den Zürich HB:** Abgedunkelt ist jetzt alles um den Kreis, der Kreis bleibt hell.
+- **Lebenserwartung:** keine Zeile mehr über dem Diagramm.
+- **Icons:** kein weisser Kreis mehr hinter den Persona-Icons (Kopfzeile, Schluss, Sticky-Icon). Über dem Fuss blendet das Sticky-Icon aus.
+- **Übersicht:** Die Karte ist genau so hoch wie die Tabelle daneben und zeigt den ganzen Gletscher mit Rand, bei jeder Bildschirmbreite (Box 0.85- bis 2.1-mal so breit wie hoch).
+  - Dafür gibt es breitere Kachelsätze: `python3 scripts/karten.py --uebersicht`.
+  - Lücken der grauen Landeskarte werden mit der Reliefschattierung DHM25 gefüllt, in der Helligkeit angeglichen. Das sind leere Kacheln bei Brig und weisse Flächen im Ausland.
+- **Kopfzeile:** Der Ticker überdeckt die Gletscher-Pillen nicht mehr. Passt er nicht, fällt zuerst «Seit du hier bist …», dann «Eis seit 2000» weg.
+- **Massstab, Objekte:** Kein Vergleichsobjekt steht mehr halb durchsichtig da. Es ist ganz da und beschriftet, oder es fehlt. Die Reihe aus Würfel und Vergleichen steht mittig.
+- **Admin:** neuer Regler «Hero-Karte: Stärke des Reliefs». «Karte: um den Kreis abdunkeln» statt «in der Mitte».
 
-  Das Rekordjahr 2022 ist hier weg. Pro Schritt steht ein klarer Satz, wann wie viel schmilzt. Die Zeitachse liegt unter den Objekten und wächst Strich für Strich mit dem Scroll. «Woher kommt diese Zahl?» öffnet eine schwebende Karte, es verschiebt sich nichts.
-- **Info-Spalte statt Panel** (`js/info.js`)
-  - Ein Klick auf einen Punkt öffnet eine dritte Spalte direkt neben dem Diagramm, im Stil der linken Spalte: Jahr, Titel, Kurzbeschrieb. Bei 2022 kommt ein Satz zum Saharastaub mit Quelle dazu.
-  - «+ Was zeigt das Diagramm?» öffnet die Erklärung in derselben Spalte.
-  - Handy: Die Spalte ersetzt den Text unter dem Diagramm.
-- **Zitate am Sticky-Icon** (`js/persona-fab.js`): Die Sprecher-Badges sind weg. Unten links steht das Persona-Icon. Ein Klick zeigt das Zitat zum Abschnitt in der Bildmitte.
-- **Plus/Minus:** keine Zeile «Massenbilanz pro Jahr» und kein Saharastaub-Symbol mehr im Diagramm. Im Text bleibt der Staub.
-- **Zunge:**
-  - Die Linien «der drei Personen vor dir» sind **simuliert** (`js/charts/striche.js`). Sie entstehen bei jedem Laden zufällig, mit vielen Formen und Handschrift-Zittern.
-  - Server und Speicher aus V8 fallen weg.
-- **Karte Zürich HB:** In der Mitte weich abgedunkelt, damit der gestrichelte Kreis hervortritt.
-- **Admin-Fenster:** neu Kreislinie (Farbe, Dicke), Abdunkeln der Karte, Farben der Schweizer Karte.
+## V9, kurz
 
-## V8, kurz
-
-Akzent Blau `#009BF4`, Ich-Form, Olympiabecken statt Fussballfeld, Plus/Minus in Rot und Grün, Zunge mit Zoom und blauer Fläche unter der Linie, gestrichelter Kreis, «Angaben ohne Gewähr», Admin-Fenster (Shift+A oder `?admin`).
+Ticker in den Wolken, Flug auf eine abstrakte Schweizer Karte, Massstab baut sich auf (Würfel, Mensch, Fahrzeuge, Zeitstufen), Info-Spalte neben dem Diagramm, Zitate am Sticky-Icon, simulierte Linien anderer Personen, Admin-Fenster (Shift+A oder `?admin`).
 
 ## Starten
 
 ```
 npm install       # nur beim ersten Mal (für den Chat in api/, die Seite selbst braucht nichts)
 npm run data      # rechnet data/<gletscher>.json aus ../V2/data/GLAMOS neu
-npm start         # http://localhost:8000 (anderer Port: PORT=8009 npm start)
+npm start         # http://localhost:8000 (anderer Port: PORT=8010 npm start)
 ```
 
 Karten, Umrisse, Orte, Wappen und Szenarien liegen schon im Ordner. Neu laden muss man sie nur, wenn sich etwas ändern soll:
@@ -46,6 +47,8 @@ Karten, Umrisse, Orte, Wappen und Szenarien liegen schon im Ordner. Neu laden mu
 ```
 npm run karten                  # Kacheln, SGI2016-Umrisse, Orte, Wappen (nur Python-Standardbibliothek + sips)
 npm run schweiz                 # Hero-Karte: Landesgrenze, Seen ab 5 km², nächste Orte → data/schweiz.json
+npm run relief                  # Hero-Karte: Reliefschattierung → assets/relief/, data/relief.json (braucht data/schweiz.json und sips)
+python3 scripts/karten.py --uebersicht   # nur die Kacheln der vier Übersichtskarten neu (breit, Lücken mit Relief gefüllt)
 python3 scripts/icons.py        # Persona-Icons aus V7/Icons → js/persona-icons.js (nach jeder Änderung an den SVGs)
 python scripts/szenarien.py     # GloGEM-Szenarien, braucht h5py und numpy (z. B. venv mit Python 3.13)
 ```
@@ -56,19 +59,18 @@ Die Seite läuft offline. Einzige Ausnahme sind die Schriften von Google Fonts.
 
 1. **Hero** (`js/hero-map.js`, `js/main.js`, `js/ticker.js`)
    - Der Liveticker schwebt zwischen Canvas-Wolken (`makeCloud()` aus V7), vordere Wolken liegen über ihm.
-   - Beim Scrollen (`heroScroll().z`):
-     1. Die Wolken wachsen je nach Tiefe und weichen nach aussen aus.
-     2. Eine Wolkenbank wird dicht und öffnet sich wieder.
-     3. Die Karte setzt sich (Skala 1.2 → 1).
-   - Es laufen nur `transform` und `opacity`.
-   - **Karte (SVG):**
-     - Die Projektion ist equirektangulär mit cos(46.8°).
-     - Daten: `data/schweiz.json` für Grenze und Seen, `data/karten.json` → `umrisse` für die Gletscher (SGI2016).
-     - Jeder Gletscher wird um seinen Schwerpunkt auf eine Zielgrösse vergrössert (Aletsch 112 px, Clariden 64, Silvretta 58, Pizol 40, gestrichelt).
-     - Ortsnamen suchen sich eine freie Lage: rechts, links, unten oder oben.
-     - Im Hochformat ist die Karte grösser und auf die vier Gletscher gerückt.
-   - Hover oder Fokus auf einem Gletscher: ausgemalte Fläche und Persona-Karte. Klick: Die Karte zoomt hinein, dann deckt der Nebel zu.
+   - Fortschritt `z` = linear über die ganze Hero-Höhe (420svh). Die Zeitachse steht als `TL` in `hero-map.js`:
+     1. 0.02–0.26: unter dem Ticker durch (wächst um die Zahl, zieht oben hinaus).
+     2. 0.10–0.55: Karte blendet ein (erst schwach, durch die Wolken) und zoomt hinein; Wolkenbank 0.16–0.60.
+     3. 0.55–0.64: ganze Schweiz.
+     4. 0.64–0.90: Schwenk auf die vier Gletscher, Claim ab 0.68; anklickbar ab 0.88.
+   - **Karte:** Web Mercator (Zoom 10), damit Relief und Vektoren deckungsgleich sind.
+     - Ebenen: weisse CH-Fläche (SVG), Reliefbild mit `mix-blend-mode: multiply`, darüber Seen, Grenze, Gletscher (SVG, `vector-effect: non-scaling-stroke`), Ortsnamen.
+     - Kamera `{ s, ox, oy }`: Pro Bild ändern sich nur der `transform` des Bilds, das `transform`-Attribut zweier `<g>`, vier Ortsnamen und die Knöpfe. Das Relief wird nur verkleinert und bleibt scharf.
+     - Jeder Gletscher wird um seinen Schwerpunkt auf eine Zielgrösse in der Fokus-Ansicht vergrössert (Aletsch 150 px, Clariden 84, Silvretta 76, Pizol 52, gestrichelt).
+   - Hover oder Fokus auf einem Gletscher: ausgemalte Fläche und Persona-Karte. Klick: Die Kamera fliegt hinein, dann deckt der Nebel zu.
    - Touch: Der erste Tipp zeigt die Karte, der zweite öffnet die Geschichte.
+   - **Pflichtwahl und Loop** (`main.js`): `body.is-choosing` versteckt Story, Fuss und Loop. Der Loop (`[data-loop]`) liefert in `heroScroll()` wieder z = 0.27 … 0.42; bei 0.42 springt die Seite an dieselbe Stelle im Hero und setzt die Wahl zurück.
 2. **Ticker-Unterseite** `ticker.html` (`js/ticker-page.js`, `css/ticker-page.css`): fünf ruhige Abschnitte, mittig, je eine Aussage.
    1. Die Zahl: Eis seit 2000.
    2. Seit du hier bist: Der Würfel wächst live neben Mensch, Auto und Bus (wie im Figma-Screen).
@@ -82,8 +84,8 @@ Die Seite läuft offline. Einzige Ausnahme sind die Schriften von Google Fonts.
 
    | Kapitel | Datei | baut sich auf durch |
    |---|---|---|
-   | Massstab (Figma) | `charts/scale.js` | Feste Stufen 1 Minute → Stunde → Tag → Woche → Monat → Jahr, danach das Rekordjahr. Zeit und Verlust stehen gross, darunter die Zeitachse (V8), dann Würfel und Objekte (Olympiabecken statt Fussballfeld). |
-   | Plus und Minus | `charts/bars.js` | 1 Balken = 1 Jahr → Zoom-out mit drei Balken (oben Zuwachs grün, unten Verlust rot) → ganze Reihe → letztes Plus → Rekordjahr mit Saharastaub 2022 → «Weitere Highlights entdecken» mit Punkten. |
+   | Massstab (Figma) | `charts/scale.js`, `charts/scene.js` | Würfel mittig → Mensch (Würfel gleitet nach links) → Auto und Bus → Zeitstufen 1 Stunde bis 1 Jahr (Zeitachse erst jetzt) → Würfel eines Jahres neben dem Burj Khalifa. Objekte: Mensch, Auto, Bus, Haus, Wohnblock, Bundeshaus, Prime Tower, Grande Dixence. |
+   | Plus und Minus | `charts/bars.js` | 1 Balken = 1 Jahr → Zoom-out mit drei Balken (oben Zuwachs schwarz, unten Verlust rot) → ganze Reihe → letztes Plus → Rekordjahr mit Saharastaub 2022 → «Weitere Highlights entdecken» mit Punkten. |
    | Die Zunge | `charts/length.js`, `charts/striche.js` | V8 mit gleitendem Ausschnitt: Startpunkt (Null = Zunge bei der ersten Messung) → erste Messungen als Punkte → Linie bis zum Stichjahr → Zoom auf die Zeichenzone, Striche anderer Personen dahinter («Neu zeichnen», «Prüfen», Regler) → Auflösung, Zoom-out → Kreis mit Radius = verlorene Länge um den Zürich HB. |
    | Lebenserwartung | `charts/future.js` | Achse (100 % = Eis 2025) → grün, orange, rot nacheinander → Lebenserwartung, Punkte öffnen das Panel. Pizol: gemessene Fläche bis «erloschen 2022». |
 
@@ -107,9 +109,9 @@ Die Seite läuft offline. Einzige Ausnahme sind die Schriften von Google Fonts.
   - Text- und Zahlenschrift aus Google Fonts
   - Grössen: Grundgrösse, Titel, Zahlen, Massstab-Zeit, Fliesstext
   - Diagramm-Details: Deckkraft der Balken, Linienstärken, Punkte, Kreislinie (Dicke, Strich), Radiusdicke, Kartenverlauf, Abdunkeln der Karte
-  - Farben der Hero-Karte: Schweiz Fläche und Umriss, Seen, Hintergrund
+  - Farben der Hero-Karte: Schweiz Fläche und Umriss, Seen, Hintergrund; Stärke des Reliefs
 - **Wirkung:** Alles läuft über CSS-Variablen aus `css/tokens.css` und wirkt sofort.
-- **Speichern:** nur in diesem Browser (`localStorage['tales-v9-theme']`). `js/theme-boot.js` setzt die Werte vor dem ersten Bild.
+- **Speichern:** nur in diesem Browser (`localStorage['tales-v10-theme']`). `js/theme-boot.js` setzt die Werte vor dem ersten Bild.
 - Export und Import als JSON, zurücksetzen pro Gruppe oder ganz.
 - Dateien: `js/theme-boot.js` (früh geladen, hört auf Shift+A und `?admin`), `js/admin.js` (lädt erst beim Öffnen), `css/admin.css`.
 
@@ -126,7 +128,15 @@ Die Seite läuft offline. Einzige Ausnahme sind die Schriften von Google Fonts.
   - Landeskarte swissTLM3D grau (swisstopo, OGD). Ausserhalb der Schweiz ist sie weiss, zum Beispiel nördlich des Silvretta.
   - Umrisse aus SGI2016 (GLAMOS, Linsbauer et al. 2021).
   - Orte über die geo.admin-Suche, Wappen von Wikimedia Commons.
-- **Wasser-Vergleiche** (`WATER` in `js/config.js`): Zürichsee 3.36 km³ plus Obersee 0.47 km³, Bodensee 48 km³, Badewanne 150 l, Olympiabecken 2’500 m³.
+- **Wasser-Vergleiche** (`WATER` in `js/config.js`, Ticker-Unterseite): Zürichsee 3.36 km³ plus Obersee 0.47 km³, Bodensee 48 km³, Badewanne 150 l, Olympiabecken 2’500 m³.
+- **Massstab-Vergleiche** (`VOLUMES`, `REFERENCES` in `js/config.js`):
+  - Bundeshaus (Parlamentsgebäude): Gebäudevolumen 120’000 m³ nach SIA 416 (BBL, Bautendokumentation 11/2008). Die Zeichnung ist schematisch; eine Kuppelhöhe liess sich nicht belegen, darum steht keine im Text.
+  - Burj Khalifa: 828 m (CTBUH).
+- **Relief** (`scripts/relief.py` → `assets/relief/`, `data/relief.json`):
+  - swissALTI3D Reliefschattierung monodirektional (swisstopo WMTS, EPSG:3857, Zoom 10), 83 Kacheln.
+  - Die PNG haben einen Alphakanal. Das Skript liest sie ohne Bibliothek und legt sie auf Weiss.
+  - Flaches Land wird auf Grauwert 244 gehoben, damit die Karte hell bleibt. Ausserhalb der Landesgrenze ist alles weiss.
+  - Ausgabe: grosses Bild etwa 3300 × 2130 px (1.4 MB), dazu eine kleine Variante fürs Handy.
 
 Satzvarianten aus den Daten, wie in V6:
 - Pizol: kein einziges Plus, erloschen, statt Szenarien die gemessene Fläche

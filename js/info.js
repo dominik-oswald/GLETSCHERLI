@@ -18,18 +18,28 @@ export function createInfo(data, hooks) {
 
   const list = () => hotspotsFor(data, cur.slug, cur.view);
 
+  // V10: Öffnen und Schliessen ohne Springen. Die Spalten tauschen ihre Breite (CSS, drei Spuren), das Diagramm
+  // bleibt gleich breit. Beim Schliessen bleibt der Inhalt stehen, bis die Spalte zu ist; erst dann hidden.
+  const SLIDE = 680;
   function show(t) {
     if (target && target.el !== t.el) hide(target);
     target = t;
+    clearTimeout(t.el._hideT);
+    if (!t.stage.classList.contains('has-info')) t.stage._busyUntil = performance.now() + SLIDE;
     t.el.hidden = false;
     t.stage.classList.add('has-info');
     requestAnimationFrame(() => t.el.classList.add('is-in'));
   }
   function hide(t) {
     t.el.classList.remove('is-in');
+    if (t.stage.classList.contains('has-info')) t.stage._busyUntil = performance.now() + SLIDE;
     t.stage.classList.remove('has-info');
-    t.el.hidden = true;
-    t.el.replaceChildren();
+    clearTimeout(t.el._hideT);
+    t.el._hideT = setTimeout(() => {
+      if (t.stage.classList.contains('has-info')) return;   // inzwischen wieder geöffnet
+      t.el.hidden = true;
+      t.el.replaceChildren();
+    }, SLIDE);
   }
 
   function bar(pos, nav) {

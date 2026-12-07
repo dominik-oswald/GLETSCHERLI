@@ -2,7 +2,7 @@
 // gespeicherte Farben, Schriften und Grössen aus localStorage setzen, damit nichts aufblitzt.
 // Das Fenster selbst (js/admin.js) lädt erst, wenn man es öffnet: Shift+A oder ?admin in der URL.
 (function () {
-  var KEY = 'tales-v9-theme';
+  var KEY = 'tales-v10-theme';
   var base = document.currentScript ? document.currentScript.src : location.href;
   var t = null;
   try { t = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { t = null; }

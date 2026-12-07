@@ -3,6 +3,7 @@
 //   layout 'center' (Massstab, nach Figma): oben mittig Titel, riesige Zeit, Verlust, Zeitachse; darunter die Szene.
 //   sonst: links Titel und ein, zwei Sätze, rechts das Diagramm, das sich mit dem Scroll aufbaut.
 // V8: Der Gletscher spricht überall in der Ich-Form, unter jedem Diagramm steht «Angaben ohne Gewähr».
+// V10: Übersicht mit Karte bündig zur Tabelle; Info-Spalte gleitet ohne Springen (drei Spuren, --text-w).
 // V9: Keine Sprecher-Badges mehr (Zitate kommen vom Sticky-Icon unten links, main.js). Jede Seitenbühne hat eine
 // dritte Spalte .stage-info direkt neben dem Diagramm: Kurzbeschrieb zu einem Punkt oder «Was zeigt das Diagramm?»
 // (js/info.js). Der Massstab erklärt «Woher kommt diese Zahl?» in einer schwebenden Karte, ohne dass sich etwas
@@ -198,9 +199,19 @@ function sideDom(c, section, hooks) {
   textCol.append(ol);
   /** Höhe der Schrittliste = höchster Schritt (die Schritte liegen übereinander) */
   const fit = () => { ol.style.height = `${Math.max(...lis.map((li) => li.scrollHeight))}px`; };
-  // Wird die Textspalte schmaler (Zeichnen: breite Bühne, Panel offen), brechen die Texte anders um: neu messen
-  let colW = 0;
-  new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== colW) { colW = w; fit(); } }).observe(textCol);
+  // Wird die Textspalte schmaler (Zeichnen: breite Bühne), brechen die Texte anders um: neu messen.
+  // V10: Die Breite gilt als --text-w für Text und Info-Spalte (CSS). Solange die Info offen ist oder gerade
+  // auf- oder zugeht (stage._busyUntil, js/info.js), bleibt sie stehen: so bricht beim Gleiten nichts um.
+  let colW = 0, recheck = 0;
+  const measureText = () => {
+    const wait = (stage._busyUntil || 0) - performance.now();
+    clearTimeout(recheck);
+    if (wait > 0) { recheck = setTimeout(measureText, wait + 30); return; }
+    if (stage.classList.contains('has-info')) return;
+    const w = Math.round(textCol.getBoundingClientRect().width);
+    if (w && w !== colW) { colW = w; stage.style.setProperty('--text-w', `${w}px`); fit(); }
+  };
+  new ResizeObserver(measureText).observe(textCol);
   if (c.guide) textCol.append(guideEl(c, hooks));
   const fig = h('figure', { class: 'fig' });
   // V8: ohne caption (Zunge) keine Zeile über dem Diagramm
@@ -299,7 +310,7 @@ function overview(data, G, slug) {
     row.append(h('dt', {}, k), h('dd', {}, v));
     dl.append(row);
   });
-  left.append(head, title, role, intro, dl);
+  left.append(head, title, role, intro);
 
   const K = data.karten;
   const outline = K.umrisse[slug];
@@ -309,13 +320,14 @@ function overview(data, G, slug) {
     `Markiert: mein Umriss ${outline.jahr} (Gletscherinventar SGI2016, GLAMOS). Karte: swisstopo. Angaben ohne Gewähr.`,
     `Marked: my outline in ${outline.jahr} (Swiss Glacier Inventory SGI2016, GLAMOS). Map: swisstopo. No guarantee.`,
   )));
-  wrap.append(left, fig);
+  // V10: Karte genau so hoch wie die Tabelle (Raster: Text oben links, Tabelle unten links, Karte unten rechts)
+  wrap.append(left, dl, fig);
   sec.append(wrap);
   return {
     section: sec,
     mountMap: () => createMap(box, {
       key: slug, tiles: K.karten[slug], focus: { rect: K.karten[slug].rect }, outline: outline.rings,
-      places: K.orte[slug], label: NAME[slug],
+      places: K.orte[slug], label: NAME[slug], fit: 0.84,
     }),
   };
 }

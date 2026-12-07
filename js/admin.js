@@ -1,10 +1,10 @@
 // Admin-Fenster, Teil 2 (V8): schwebendes Panel unten links, um Farben, Schriften, Grössen und Diagramm-Details
 // selbst anzupassen. Alles läuft über CSS-Variablen aus css/tokens.css, live auf <html>. Gespeichert wird nur in
-// diesem Browser (localStorage 'tales-v8-theme'); js/theme-boot.js setzt die Werte beim nächsten Laden vor dem
+// diesem Browser (localStorage 'tales-v10-theme'); js/theme-boot.js setzt die Werte beim nächsten Laden vor dem
 // ersten Bild. Export und Import als JSON, Zurücksetzen pro Gruppe oder ganz.
 // Öffnen: Shift+A oder ?admin in der URL. ESC (im Panel) oder × schliesst.
 
-const KEY = 'tales-v9-theme';
+const KEY = 'tales-v10-theme';
 const root = document.documentElement;
 
 // ---------- Was sich einstellen lässt
@@ -65,7 +65,8 @@ const CHART = [
   { v: '--circle-dash', label: 'Kreis: Strichlänge (0 = durchgezogen)', min: 0, max: 20, step: 1, def: 7, out: (x) => (x ? `${x} px` : 'durchgezogen'), css: (x) => String(x) },
   { v: '--spoke-w', label: 'Kreis: Dicke der Radiuslinie', min: 1, max: 8, step: 0.5, def: 4, out: (x) => `${x} px`, css: (x) => String(x) },
   { v: '--map-fade', label: 'Karte: Breite des Verlaufs', min: 0, max: 35, step: 1, def: 14, out: (x) => `${x} %`, css: (x) => `${x}%` },
-  { v: '--map-dim', label: 'Karte: in der Mitte abdunkeln', min: 0, max: 0.6, step: 0.02, def: 0.22, out: (x) => `${Math.round(x * 100)} %`, css: (x) => String(x) },
+  { v: '--map-dim', label: 'Karte: um den Kreis abdunkeln', min: 0, max: 0.6, step: 0.02, def: 0.3, out: (x) => `${Math.round(x * 100)} %`, css: (x) => String(x) },
+  { v: '--relief', label: 'Hero-Karte: Stärke des Reliefs', min: 0, max: 1, step: 0.05, def: 0.9, out: (x) => `${Math.round(x * 100)} %`, css: (x) => String(x) },
 ];
 
 // ---------- Speicher

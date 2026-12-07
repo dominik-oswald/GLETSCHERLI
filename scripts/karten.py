@@ -18,28 +18,39 @@ import os
 import shutil
 import struct
 import subprocess
+import sys
 import time
 import urllib.parse
 import urllib.request
 import zipfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..')
 UA = {'User-Agent': 'tales-v7-schulprojekt (ZHdK Data Visualization)'}
 TILE_URL = 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swisstlm3d-karte-grau/default/current/3857/{z}/{x}/{y}.png'
+# V10: Lücken der grauen Landeskarte (leere, durchsichtige Kacheln, z. B. bei Brig auf Zoom 12, und das Ausland)
+# füllt die Reliefschattierung des Höhenmodells DHM25 (deckt auch über die Grenze hinaus, anders als swissALTI3D und die
+# Relief-Basiskarte, die an denselben Stellen Lücken haben), in der Helligkeit an die Landeskarte angeglichen
+FILL_URL = 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.digitales-hoehenmodell_25_reliefschattierung/default/current/3857/{z}/{x}/{y}.png'
 SGI_URL = 'https://doi.glamos.ch/data/inventory/inventory_sgi2016_r2020.zip'
 SEARCH = 'https://api3.geo.admin.ch/rest/services/api/SearchServer'
 HB = (8.540218, 47.378178)   # Zürich HB (geo.admin, Haltestelle 8503000)
 
 # Kartenausschnitte: rect = [lon0, lat0, lon1, lat1], z = Zoomstufe der Kacheln
+# V10: cover = (Seitenverhältnis min, max, Rand): Die Übersichtskarte ist so hoch wie die Tabelle daneben, ihre Box
+# ist je nach Bildschirm 0.85- bis 2.1-mal so breit wie hoch. Die Kacheln reichen für jedes dieser Formate, damit
+# der ganze Ausschnitt rect mit Rand sichtbar bleibt. Dafür eine Zoomstufe tiefer als in V7 (Aletsch, Clariden, Pizol).
+COVER = (0.85, 2.1, 1.22)
 MAPS = {
-    'aletsch': {'rect': [7.875, 46.362, 8.145, 46.585], 'z': 13, 'sgi': 'B36-26', 'tol': 22,
+    'aletsch': {'rect': [7.875, 46.362, 8.145, 46.585], 'z': 12, 'cover': COVER, 'sgi': 'B36-26', 'tol': 22,
                 'places': ['Jungfraujoch', 'Konkordiaplatz', 'Eggishorn', 'Riederalp', 'Bettmeralp', 'Mönch']},
-    'silvretta': {'rect': [10.01, 46.826, 10.135, 46.879], 'z': 14, 'sgi': 'A10g-05', 'tol': 5,
+    'silvretta': {'rect': [10.01, 46.826, 10.135, 46.879], 'z': 14, 'cover': COVER, 'sgi': 'A10g-05', 'tol': 5,
                   'places': ['Silvrettahütte SAC', 'Piz Buin', 'Silvrettahorn', 'Signalhorn', 'Egghorn']},
-    'clariden': {'rect': [8.828, 46.800, 8.952, 46.878], 'z': 14, 'sgi': 'A50i-19', 'tol': 6,
+    'clariden': {'rect': [8.828, 46.800, 8.952, 46.878], 'z': 13, 'cover': COVER, 'sgi': 'A50i-19', 'tol': 6,
                  'places': ['Clariden', 'Planurahütte SAC', 'Klausenpass', 'Tödi', 'Gemsfairenstock']},
-    'pizol': {'rect': [9.366, 46.946, 9.432, 46.986], 'z': 15, 'sgi': 'A50d-01', 'tol': 1.5,
+    'pizol': {'rect': [9.366, 46.946, 9.432, 46.986], 'z': 14, 'cover': COVER, 'sgi': 'A50d-01', 'tol': 1.5,
               'places': ['Pizol', 'Wildsee', 'Pizolhütte', 'Wildseeluggen', 'Schwarzsee']},
     # Umkreis um den Zürich HB: gross für den Aletsch (3.4 km), klein für die anderen (0.4 bis 0.6 km)
     'zh_gross': {'center': HB, 'half_km': 4.8, 'z': 14},
@@ -200,13 +211,65 @@ def rect_of(m):
     return [lon - dlon, lat - dlat, lon + dlon, lat + dlat]
 
 
+def filled_tiles(key, z, xs, ys, d):
+    """Kacheln der Landeskarte laden und Durchsichtiges mit dem Relief füllen (nur Standardbibliothek + sips)"""
+    import pngmini
+    sips = shutil.which('sips')
+    if not sips:
+        raise SystemExit('Für die Übersichtskarten braucht es sips (macOS)')
+    got = {}
+    for x in xs:
+        for y in ys:
+            _, _, lum, alpha = pngmini.decode(get(TILE_URL.format(z=z, x=x, y=y)))
+            try:
+                _, _, rl, ra = pngmini.decode(get(FILL_URL.format(z=z, x=x, y=y)))
+                rg = bytearray(255 - (a * (255 - v)) // 255 for v, a in zip(rl, ra))
+            except Exception:  # noqa: BLE001 – ohne Relief bleibt die Lücke weiss
+                rg = bytearray(b'\xff' * len(lum))
+            got[(x, y)] = (lum, alpha, rg)
+    # Helligkeit angleichen: Mittel und Streuung des Reliefs auf die der Landeskarte (wo beide Daten haben)
+    n = st = st2 = sr = sr2 = 0
+    for lum, alpha, rg in got.values():
+        for i in range(0, len(lum), 11):
+            if alpha[i] == 255 and lum[i] < 254 and rg[i] < 255:
+                n += 1; st += lum[i]; st2 += lum[i] ** 2; sr += rg[i]; sr2 += rg[i] ** 2
+    mt, mr = st / max(n, 1), sr / max(n, 1)
+    dt = max(1.0, (st2 / max(n, 1) - mt ** 2) ** 0.5)
+    dr = max(1.0, (sr2 / max(n, 1) - mr ** 2) ** 0.5)
+    lut = bytes(255 if v == 255 else max(0, min(255, round(mt + (v - mr) * dt / dr))) for v in range(256))
+    filled = 0
+    for (x, y), (lum, alpha, rg) in got.items():
+        # Lücke = durchsichtig oder reines Weiss (Ausland in einer Grenzkachel ist deckend weiss)
+        if min(alpha) < 255 or max(lum) >= 254:
+            rm = rg.translate(lut)
+            lum = bytearray(r if l >= 254 else (a * l + (255 - a) * r) // 255 for l, a, r in zip(lum, alpha, rm))
+            filled += 1
+        dst = os.path.join(d, f'{z}_{x}_{y}.jpg')
+        tmp = dst + '.png'
+        pngmini.write_gray(tmp, 256, 256, lum)
+        subprocess.run([sips, '-s', 'format', 'jpeg', '-s', 'formatOptions', '74', tmp, '--out', dst], check=True, capture_output=True)
+        os.remove(tmp)
+    print(f'  {key}: {filled} Kacheln mit Relief gefüllt (Angleich: Relief {mr:.0f}±{dr:.0f} → Karte {mt:.0f}±{dt:.0f})')
+
+
 def tiles(key, m, rect):
     z = m['z']
     x0, y0 = tile_xy(rect[0], rect[3], z)
     x1, y1 = tile_xy(rect[2], rect[1], z)
+    if 'cover' in m:
+        # um den Ausschnitt so weit erweitern, dass jedes Seitenverhältnis der Box ihn ganz zeigen kann
+        a_min, a_max, pad = m['cover']
+        fw, fh = x1 - x0, y1 - y0
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        need_w, need_h = max(fw, a_max * fh) * pad, max(fh, fw / a_min) * pad
+        x0, x1, y0, y1 = cx - need_w / 2, cx + need_w / 2, cy - need_h / 2, cy + need_h / 2
     x0, y0, x1, y1 = int(x0), int(y0), int(x1), int(y1)
     d = os.path.join(ROOT, 'assets', 'tiles', key)
     os.makedirs(d, exist_ok=True)
+    if 'cover' in m:
+        filled_tiles(key, z, range(x0, x1 + 1), range(y0, y1 + 1), d)
+        print(f'  {key}: z{z}, {(x1 - x0 + 1) * (y1 - y0 + 1)} Kacheln')
+        return {'z': z, 'x0': x0, 'y0': y0, 'x1': x1, 'y1': y1, 'ext': 'jpg', 'rect': [round(v, 6) for v in rect]}
     sips = shutil.which('sips')
     ext = 'jpg' if sips else 'png'
     n = 0
@@ -245,7 +308,27 @@ def wappen():
         print('  Wappen', k)
 
 
+def uebersicht():
+    """Nur die Kacheln der vier Übersichtskarten neu laden (alte Dateien weg), data/karten.json nachführen"""
+    path = os.path.join(ROOT, 'data', 'karten.json')
+    with open(path, encoding='utf-8') as fh:
+        out = json.load(fh)
+    for key, m in MAPS.items():
+        if 'cover' not in m:
+            continue
+        d = os.path.join(ROOT, 'assets', 'tiles', key)
+        if os.path.isdir(d):
+            shutil.rmtree(d)
+        out['karten'][key] = tiles(key, m, rect_of(m))
+    with open(path, 'w', encoding='utf-8') as fh:
+        json.dump(out, fh, ensure_ascii=False, separators=(',', ':'))
+    print('nachgeführt: data/karten.json')
+
+
 def main():
+    if '--uebersicht' in sys.argv:
+        uebersicht()
+        return
     out = {
         '_quelle': {
             'karte': 'Landeskarte swissTLM3D grau, © swisstopo (Open Government Data)',

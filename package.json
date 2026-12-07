@@ -1,13 +1,14 @@
 {
-  "name": "tales-v9",
+  "name": "tales-v10",
   "private": true,
   "type": "module",
-  "description": "tales V9: Ticker in den Wolken, Flug auf eine abstrakte Schweizer Karte mit den vier Gletschern, Massstab baut sich auf, Info-Spalte neben dem Diagramm, Zitate am Sticky-Icon, Admin-Fenster",
+  "description": "tales V10: Flug unter dem Ticker durch die Wolken auf eine Relief-Karte der Schweiz, Schwenk auf die vier Gletscher, Wahl ist Pflicht, Loop am Seitenende, Massstab mit Bundeshaus und Burj Khalifa",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "data": "python3 scripts/analyse.py",
     "karten": "python3 scripts/karten.py",
-    "schweiz": "python3 scripts/schweiz.py"
+    "schweiz": "python3 scripts/schweiz.py",
+    "relief": "python3 scripts/relief.py"
   },
   "engines": {
     "node": ">=22"

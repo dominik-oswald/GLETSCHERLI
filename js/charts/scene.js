@@ -5,13 +5,17 @@
 // Pro Update ändert sich nur ein transform pro Gruppe: das spart Rechenleistung.
 // V6: Massstab und Boden gleiten weich zum Ziel (kein Springen, wenn ein Objekt dazukommt), Objekte
 // blenden nach Grösse ein und aus, und die Masse der Fläche werden nur bei resize gelesen.
+// V10: Der Würfel steht anfangs mittig und gleitet nach links, wenn die Vergleiche kommen (update(…, shift)).
+// Bundeshaus (schräg wie der Würfel) statt Olympiabecken, dazu der Burj Khalifa für den letzten Schritt.
 
 import { REFERENCES } from '../config.js';
 import { svgEl, fmtMeters, clamp } from '../util.js';
 import { L, onLang } from '../i18n.js';
 
 const DEPTH = 0.34; // Tiefe der schrägen Würfelseiten (Anteil der Kante)
-const POOL_H = 2 + 25 * DEPTH * 0.6; // gezeichnete Höhe des Beckens (Wand + Schrägsicht)
+// Bundeshaus, schematisch: Front 90 m, Tiefe 40 m schräg nach hinten, Kuppel in der Mitte
+const BH = { w: 90, d: 40, body: 24, mid: 31, dome: 64 };
+const BH_DX = BH.d * DEPTH, BH_DY = BH.d * DEPTH * 0.6;
 const NS = { 'vector-effect': 'non-scaling-stroke' };
 const PUDDLE_L = 0.24; // Überstand der Pfütze links (Anteil der Kante)
 const PUDDLE_R = 1.62; // rechter Rand der Pfütze
@@ -41,7 +45,7 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
   }
   let W = 0, H = 0;
   const readSize = () => { W = svg.clientWidth || 600; H = svg.clientHeight || 300; };
-  const view = { k: 0, g: 0 };   // angezeigter Massstab (px pro m) und Boden (px)
+  const view = { k: 0, g: 0, ox: null };   // angezeigter Massstab (px pro m), Boden (px), Versatz des Würfels (px)
 
   /** Grösster Massstab, bei dem die sichtbare Reihe in die Breite passt (stetig, per Halbierung) */
   function fitK(edge, k0, current) {
@@ -56,15 +60,18 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
    * (0 = sofort ans Ziel). Gibt { edge, settled } zurück; settled = Massstab und Boden sind angekommen.
    */
   // V9: allow = Liste der Objekte, die gezeigt werden dürfen (Aufbau im Massstab); null = alle
+  // V10: shift = 0 Würfel mittig … 1 links (Platz für die Vergleiche), gleitet wie Massstab und Boden
   let allowSet = null;
-  function update(volumeM3, current, dt = 0, allow = null) {
+  function update(volumeM3, current, dt = 0, allow = null, shift = 1) {
     allowSet = allow ? new Set(allow) : null;
     if (!W) readSize();
     if (!measured) measureLabels();
     const edge = Math.cbrt(Math.max(0, volumeM3));
     const padTop = 30, padBottom = 36;
     const baseY = H - padBottom;
-    const viewM = Math.max(edge * (1 + DEPTH) / 0.6, minViewM);
+    // V10: ausdrücklich erlaubte Objekte (Burj Khalifa) passen immer ganz ins Bild, auch neben einem kleinen Würfel
+    const refTall = allowSet ? Math.max(0, ...refs.filter((r) => allowSet.has(r.key)).map(drawnHeight)) : 0;
+    const viewM = Math.max(edge * (1 + DEPTH) / 0.6, minViewM, refTall / 0.9);
     // Pixel pro Meter: nach Höhe, aber der Würfel nimmt höchstens die halbe Breite ein (Handy)
     const k0 = Math.min((baseY - padTop) / viewM, (W * 0.5) / Math.max(edge * (PUDDLE_L + PUDDLE_R), 0.001));
     const kT = fitK(edge, k0, current);
@@ -81,8 +88,14 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
     const f = dt > 0 && view.k > 0 ? 1 - Math.exp(-dt / 0.12) : 1;
     view.k = view.k > 0 ? Math.exp(Math.log(view.k) + (Math.log(kT) - Math.log(view.k)) * f) : kT;
     view.g += (gT - view.g) * f;
-    const settled = Math.abs(Math.log(view.k / kT)) < 0.002 && Math.abs(view.g - gT) < 0.3;
-    if (settled) { view.k = kT; view.g = gT; }
+    // V10: zuerst steht der Würfel allein in der Mitte (shift 0), dann die ganze Reihe mit den Vergleichen (shift 1).
+    // So wandert der Würfel nach links, und rechts bleibt keine leere Fläche.
+    const cubeC = Math.max(0, (W - edge * kT * (PUDDLE_L + PUDDLE_R)) / 2 - 4);
+    const rowC = Math.max(0, (W - rowWidth(edge, kT, W, current) - 4) / 2);
+    const oxT = cubeC + (rowC - cubeC) * shift;
+    view.ox = view.ox == null || f === 1 ? oxT : view.ox + (oxT - view.ox) * f;
+    const settled = Math.abs(Math.log(view.k / kT)) < 0.002 && Math.abs(view.g - gT) < 0.3 && Math.abs(view.ox - oxT) < 0.3;
+    if (settled) { view.k = kT; view.g = gT; view.ox = oxT; }
     const k = view.k, groundY = Math.round(view.g * 10) / 10;
 
     ground.setAttribute('x2', W);
@@ -90,7 +103,7 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
 
     // Würfel
     const e = Math.max(edge * k, 0.01);
-    const x0 = 4 + e * PUDDLE_L;
+    const x0 = 4 + e * PUDDLE_L + view.ox;
     cube.g.setAttribute('transform', `translate(${x0.toFixed(1)},${groundY}) scale(${e.toFixed(3)})`);
     cube.detail.style.display = e > 40 ? '' : 'none';
     cubeLabel.textContent = edge > 0.05 ? `${fmtMeters(edge)} ${L('Kante', 'edge')}` : '';
@@ -101,14 +114,18 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
     let x = x0 + e * PUDDLE_R + Math.max(12, e * 0.06);
     for (const r of refs) {
       r.g.classList.toggle('is-current', r.key === current);
-      const t = allowSet || r.show === 0 ? 1 : clamp((edge - r.show) / (r.show * 0.35));
+      // V10: in der Mitte-Ansicht ist ein Objekt ganz da oder gar nicht (keine halb durchsichtigen Reste im
+      // Stillstand). Es erscheint, wenn es gross genug ist (isShown), und blendet dann in der Zeit ein (CSS).
+      const t = allowSet || r.show === 0 || center ? 1 : clamp((edge - r.show) / (r.show * 0.35));
       const w = r.w * k, h = r.h * k;
       if (t <= 0 || !isShown(r, edge, k, current)) { if (r.on !== false) { r.g.style.display = 'none'; r.on = false; } continue; }
-      if (r.on !== true) { r.g.style.display = ''; r.on = true; }
-      // kleine Objekte blenden nach ihrer Grösse in Pixeln aus, statt plötzlich zu verschwinden
+      if (r.on !== true) {
+        r.g.style.display = ''; r.on = true;
+        if (center) { r.g.style.opacity = '0'; requestAnimationFrame(() => requestAnimationFrame(() => { if (r.on) r.g.style.opacity = '1'; })); }
+      }
+      // ohne Mitte-Ansicht: kleine Objekte blenden nach ihrer Grösse in Pixeln aus, statt plötzlich zu verschwinden
       const px = Math.max(w, h), min = minPx(r, current);
-      const a = allowSet ? 1 : t * (r.key === current ? 1 : clamp((px - min) / (min * 1.5)));
-      r.g.style.opacity = a.toFixed(3);
+      if (!center) r.g.style.opacity = (t * (r.key === current ? 1 : clamp((px - min) / (min * 1.5)))).toFixed(3);
       const big = px > 16 || !!allowSet;
       if (r.big !== big) { r.text.style.display = big ? '' : 'none'; r.big = big; }
       const slot = Math.max(w, big ? r.lw : 0);
@@ -124,11 +141,12 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
     return { edge, settled };
   }
 
-  const minPx = (r, current) => (center && r.key !== current ? 10 : 1.2);
+  const minPx = (r, current) => (center && r.key !== current ? 18 : 1.2);
   /** Ist das Objekt bei diesem Massstab im Bild? */
   function isShown(r, edge, k, current) {
     if (allowSet) return allowSet.has(r.key);
-    if (r.show > 0 && edge <= r.show) return false;
+    // V10: in der Mitte-Ansicht kommen Vergleiche erst, wenn der Würfel sie klar überholt (früher: Einblenden nach Grösse)
+    if (r.show > 0 && edge <= r.show * (center && r.key !== current ? 1.35 : 1)) return false;
     // Schmaler Bildschirm: neben dem Würfel nur das Objekt, von dem der Text spricht
     if (center && W < 600) return r.key === current;
     return Math.max(r.w, r.h) * k >= minPx(r, current);
@@ -154,8 +172,8 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
   return { update };
 }
 
-// Wie hoch das gezeichnete Objekt ist (Staumauer mit Felsflanken höher als die Mauer)
-const drawnHeight = (r) => (r.key === 'dam' ? 310 : r.key === 'pool' ? POOL_H : r.h);
+// Wie hoch das gezeichnete Objekt ist (Staumauer mit Felsflanken höher als die Mauer, Bundeshaus mit Laterne)
+const drawnHeight = (r) => (r.key === 'dam' ? 310 : r.key === 'bundeshaus' ? BH.dome + 4 : r.h);
 
 // ---------- Eiswürfel: Einheitswürfel (Kante 1) in einer Schmelzwasserpfütze.
 // Reihenfolge von hinten nach vorn: Pfütze, Würfel, Wasser über dem Fuss, Wellenringe.
@@ -287,17 +305,45 @@ const DRAW = {
     }
     svgEl('rect', { class: 'obj-3', x: 9.9, y: -2.6, width: 2.2, height: 2.6 }, g);
   },
-  pool(g) {
-    // V8: Olympiabecken 50 × 25 × 2 m als Becken mit Wasser, in derselben Schrägsicht wie der Würfel
-    // (Tiefe nach hinten oben: 25 m × DEPTH, Höhe × 0.6). So liest es sich als Volumen, nicht als Fläche.
-    const dx = 25 * DEPTH, dy = 25 * DEPTH * 0.6;
-    svgEl('path', { class: 'pool-side', d: `M50,0 L${50 + dx},${-dy} L${50 + dx},${-dy - 2} L50,-2 Z` }, g);
-    svgEl('path', { class: 'pool-water', d: `M0,-2 L50,-2 L${50 + dx},${-dy - 2} L${dx},${-dy - 2} Z` }, g);
-    let lanes = '';
-    for (let i = 1; i < 8; i++) { const y = -2 - (dy * i) / 8, x = (dx * i) / 8; lanes += `M${(x + 1).toFixed(2)},${y.toFixed(2)} L${(x + 49).toFixed(2)},${y.toFixed(2)} `; }
-    svgEl('path', { class: 'pool-lane', d: lanes, ...NS }, g);
-    svgEl('rect', { class: 'pool-wall', x: 0, y: -2, width: 50, height: 2 }, g);
-    svgEl('path', { class: 'pool-rim', d: `M0,-2 L50,-2 L${50 + dx},${-dy - 2} L${dx},${-dy - 2} Z M0,0 L50,0 L${50 + dx},${-dy}`, ...NS }, g);
+  bundeshaus(g) {
+    // V10: Parlamentsgebäude in Bern, schematisch, in derselben Schrägsicht wie der Würfel (Tiefe nach hinten oben),
+    // damit es als Körper wirkt: Seitenwand, Dach, Front mit Fensterreihen, Mittelbau mit Giebel, Tambour und Kuppel
+    const { w, body, mid, dome } = BH, dx = BH_DX, dy = BH_DY;
+    svgEl('path', { class: 'bh-side', d: `M${w},0 L${w + dx},${-dy} L${w + dx},${-body - dy} L${w},${-body} Z` }, g);
+    svgEl('path', { class: 'bh-roof', d: `M0,${-body} L${dx},${-body - dy} L${w + dx},${-body - dy} L${w},${-body} Z` }, g);
+    svgEl('rect', { class: 'bh-front', x: 0, y: -body, width: w, height: body }, g);
+    // Fensterreihen (drei Geschosse), Sockel
+    let win = '';
+    for (const y of [-6, -12.5, -19]) for (let x = 3.5; x < w - 3; x += 4.6) if (x < 30 || x > 59) win += `M${x.toFixed(1)},${y} h1.8 v-3.2 h-1.8 Z `;
+    svgEl('path', { class: 'bh-win', d: win }, g);
+    svgEl('rect', { class: 'bh-base', x: 0, y: -2.2, width: w, height: 2.2 }, g);
+    // Mittelbau mit Säulen und Giebel
+    svgEl('rect', { class: 'bh-mid', x: 30, y: -mid, width: 30, height: mid }, g);
+    let cols = '';
+    for (let x = 33; x <= 57; x += 4) cols += `M${x},-3 V${-mid + 6} `;
+    svgEl('path', { class: 'bh-col', d: cols, 'vector-effect': 'non-scaling-stroke' }, g);
+    svgEl('path', { class: 'bh-roof', d: `M28,${-mid} L45,${-mid - 6} L62,${-mid} Z` }, g);
+    // Tambour und Kuppel, etwas nach hinten versetzt (Mitte der Tiefe)
+    const cx = 45 + dx / 2, by = -mid - dy / 2 - 2;
+    svgEl('rect', { class: 'bh-mid', x: cx - 9, y: by - 9, width: 18, height: 9 }, g);
+    svgEl('path', { class: 'bh-dome', d: `M${cx - 10},${by - 9} C${cx - 10},${by - 23} ${cx + 10},${by - 23} ${cx + 10},${by - 9} Z` }, g);
+    svgEl('path', { class: 'bh-dome-hi', d: `M${cx - 7},${by - 11} C${cx - 6},${by - 19} ${cx - 1},${by - 21} ${cx + 2},${by - 21}`, 'vector-effect': 'non-scaling-stroke' }, g);
+    svgEl('rect', { class: 'bh-mid', x: cx - 1.6, y: -dome - 2, width: 3.2, height: dome + 2 + by - 20 }, g);
+    svgEl('circle', { class: 'bh-dome', cx, cy: -dome - 2.5, r: 1.2 }, g);
+  },
+  burj(g) {
+    // V10: Burj Khalifa (828 m) als gestufte Silhouette mit Spitze. Rechte Hälfte im Schatten.
+    const steps = [[0, 90, 120], [120, 76, 260], [260, 62, 390], [390, 48, 500], [500, 34, 585], [585, 20, 640]];
+    for (const [y0, wd, y1] of steps) {
+      const x = 45 - wd / 2;
+      svgEl('rect', { class: 'obj', x, y: -y1, width: wd, height: y1 - y0 }, g);
+      svgEl('rect', { class: 'obj-2', x: 45, y: -y1, width: wd / 2, height: y1 - y0, opacity: 0.45 }, g);
+    }
+    svgEl('path', { class: 'obj', d: 'M38,-640 L52,-640 L46.5,-760 L45.6,-828 L44.4,-828 L43.5,-760 Z' }, g);
+    svgEl('path', { class: 'obj-2', d: 'M45,-640 L52,-640 L46.5,-760 L45.6,-828 L45,-828 Z', opacity: 0.45 }, g);
+    let floors = '';
+    for (let y = -30; y > -640; y -= 30) floors += `M${(45 - 44 + (-y) * 0.055).toFixed(1)},${y} L${(45 + 44 - (-y) * 0.055).toFixed(1)},${y} `;
+    svgEl('path', { class: 'obj-line', d: floors, 'vector-effect': 'non-scaling-stroke', opacity: 0.35 }, g);
   },
   tower(g) {
     // Prime Tower: wird nach oben leicht breiter, Glasfassade mit Geschosslinien

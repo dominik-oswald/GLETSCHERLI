@@ -1,9 +1,11 @@
 // Kapitel «Vergleich und Massstab» (V7, Aufbau nach dem Figma-Screen): oben mittig «So viel Eis schmilzt bei mir in:»,
 // darunter riesig die Zeit, gross der Verlust und ein klarer Satz (V9). Dann die Szene (Eiswürfel neben Mensch,
-// Auto, Bus, Haus, Olympiabecken …), darunter die Zeitachse (V9: unter den Objekten, wächst mit dem Scroll).
+// Auto, Bus, Haus, Bundeshaus …), darunter die Zeitachse (V9: unter den Objekten, wächst mit dem Scroll).
 // V9: Der Vergleich baut sich auf wie die anderen Diagramme:
-//   0  nur der Würfel, er wächst auf das Eis einer Minute     1  ein Mensch kommt dazu
-//   2  Auto und Bus kommen dazu                               3–7  1 Stunde, 1 Tag, 1 Woche, 1 Monat, 1 Jahr
+//   0  nur der Würfel (V10: mittig), er wächst auf das Eis einer Minute
+//   1  ein Mensch kommt dazu, der Würfel gleitet nach links   2  Auto und Bus kommen dazu
+//   3–7  1 Stunde, 1 Tag, 1 Woche, 1 Monat, 1 Jahr (V10: erst jetzt erscheint die Zeitachse, mit «1 Min.»)
+//   8  V10: der Würfel eines Jahres neben dem Burj Khalifa (828 m)
 // Kein Rekordjahr mehr (2022 fällt hier weg).
 // Grundlage: Eisverlust im letzten Messjahr = Wasserschicht × Fläche ÷
 // Eisdichte (scripts/analyse.py → v6.scale). Der Würfel gleitet weich (eigene Bildschleife, schläft im Stillstand).
@@ -26,7 +28,9 @@ const STOPS = [
 const PHASES = [
   { stop: 0, allow: [] }, { stop: 0, allow: ['person'] }, { stop: 0, allow: ['person', 'car', 'bus'] },
   { stop: 1 }, { stop: 2 }, { stop: 3 }, { stop: 4 }, { stop: 5 },
+  { stop: 5, allow: ['burj'], burj: true },
 ];
+const AXIS_FROM = 3;   // V10: Zeitachse erst ab «1 Stunde»
 const times = (n) => (n < 10 ? fmt(n, 1) : fmt(n));
 const fold = (n) => `${times(n)}${L('-mal', ' times')}`;
 
@@ -39,11 +43,13 @@ export function compare(v) {
   }
   if (v < 2 * V.house) return { key: 'bus', text: L(`So viel passt in ${fmt(v / V.bus)} Busse.`, `That would fit into ${fmt(v / V.bus)} buses.`) };
   if (v < 2 * V.block) return { key: 'house', text: L(`Damit liessen sich ${fmt(v / V.house)} Einfamilienhäuser bis unters Dach füllen.`, `It could fill ${fmt(v / V.house)} detached houses up to the roof.`) };
-  if (v < 5 * V.block) return { key: 'block', text: L(`Damit liessen sich ${times(v / V.block)} Wohnblöcke bis unters Dach füllen.`, `It could fill ${times(v / V.block)} apartment blocks up to the roof.`) };
-  // V8: Volumen mit Volumen vergleichen (Olympiabecken), nicht mit einer Fläche (Fussballfeld)
-  const pools = L(`Damit liessen sich ${times(v / V.pool)} Olympiabecken füllen (je 2’500 m³).`, `It could fill ${times(v / V.pool)} Olympic pools (2,500 m³ each).`);
-  if (v < 4e5) return { key: 'pool', text: pools };
-  if (v < 2 * V.damConcrete) return { key: 'tower', text: pools };
+  if (v < 0.5 * V.bundeshaus) return { key: 'block', text: L(`Damit liessen sich ${times(v / V.block)} Wohnblöcke bis unters Dach füllen.`, `It could fill ${times(v / V.block)} apartment blocks up to the roof.`) };
+  // V10: Bundeshaus statt Olympiabecken, weiter Volumen mit Volumen (Gebäudevolumen 120’000 m³, BBL)
+  const bh = v < 1.5 * V.bundeshaus
+    ? L(`Damit liesse sich das Bundeshaus in Bern ${v < 0.95 * V.bundeshaus ? 'fast ' : ''}bis unters Dach füllen (rund 120’000 m³).`, `It could fill ${v < 0.95 * V.bundeshaus ? 'almost ' : ''}the Federal Palace in Bern up to the roof (about 120,000 m³).`)
+    : L(`Damit liesse sich das Bundeshaus in Bern ${fold(v / V.bundeshaus)} bis unters Dach füllen (je rund 120’000 m³).`, `It could fill the Federal Palace in Bern ${fold(v / V.bundeshaus)} up to the roof (about 120,000 m³ each).`);
+  if (v < 4e5) return { key: 'bundeshaus', text: bh };
+  if (v < 2 * V.damConcrete) return { key: 'tower', text: bh };
   if (v < V.lake) return { key: 'dam', text: L(`Das ist ${fold(v / V.damConcrete)} so viel wie aller Beton in der Staumauer Grande Dixence.`, `That is ${fold(v / V.damConcrete)} as much as all the concrete in the Grande Dixence dam.`) };
   return { key: 'dam', text: L(`Das ist ${fold(v / V.lake)} so viel, wie der Stausee hinter der Grande Dixence fasst.`, `That is ${fold(v / V.lake)} as much as the reservoir behind the Grande Dixence holds.`) };
 }
@@ -57,7 +63,7 @@ export function scaleChapter({ G }) {
   const volAt = (k) => rate * STOPS[k].s;
   const ease = (t) => t * t * (3 - 2 * t);
 
-  let scene = null, el = null, lastStep = -1, axis = null, jump = null, allow = [];
+  let scene = null, el = null, lastStep = -1, axis = null, jump = null, allow = [], shift = 0, burj = false;
   // Ziel und angezeigter Wert, beide als log(Volumen). Das Ziel folgt dem Scroll stufenlos (siehe render),
   // die Bildschleife glättet nur die groben Schritte des Mausrads.
   let goal = null, shown = null, raf = 0, lastT = 0;
@@ -70,7 +76,8 @@ export function scaleChapter({ G }) {
     else shown += (goal - shown) * (1 - Math.exp(-dt / 0.07));
     if (Math.abs(goal - shown) < 0.002) shown = goal;
     const v = Math.exp(shown);
-    const { settled } = scene.update(v, allow && !allow.length ? null : compare(v).key, reduce ? 0 : dt, allow);
+    const cur = burj ? 'burj' : allow && !allow.length ? null : compare(v).key;
+    const { settled } = scene.update(v, cur, reduce ? 0 : dt, allow, shift);
     if (shown !== goal || !settled) raf = requestAnimationFrame(frame);
     else lastT = 0;
   }
@@ -87,7 +94,14 @@ export function scaleChapter({ G }) {
         : L(`Zum Vergleich steht ein Mensch daneben, 1.75 m gross. Mein Würfel ist kleiner als er.`, `For comparison, a person stands next to it, 1.75 m tall. My cube is smaller.`);
     }
     if (i === 2) return `${compare(v).text}${higher}`;
-    const last = i === n - 1 ? L(` Gerechnet mit meinem Verlust von ${S6.year}, gleichmässig übers Jahr verteilt.`, ` Based on my loss in ${S6.year}, spread evenly over the year.`) : '';
+    if (ph.burj) {
+      // V10: Würfel eines Jahres neben dem höchsten Gebäude der Welt
+      const pct = (edge / V.burj) * 100, p = pct < 10 ? fmt(pct, 1) : fmt(pct);
+      return pct >= 50
+        ? L(`Neben dem Burj Khalifa in Dubai, dem höchsten Gebäude der Welt (828&nbsp;m): Mein Würfel eines Jahres wäre <b>${fmtMeters(edge)} hoch</b>, ${p} % davon.`, `Next to the Burj Khalifa in Dubai, the tallest building in the world (828&nbsp;m): my cube of one year would be <b>${fmtMeters(edge)} tall</b>, ${p} % of it.`)
+        : L(`Neben dem Burj Khalifa in Dubai, dem höchsten Gebäude der Welt (828&nbsp;m), reicht mein Würfel eines Jahres bis auf <b>${p} %</b> seiner Höhe (${fmtMeters(edge)}).`, `Next to the Burj Khalifa in Dubai, the tallest building in the world (828&nbsp;m), my cube of one year reaches <b>${p} %</b> of its height (${fmtMeters(edge)}).`);
+    }
+    const last = k === STOPS.length - 1 ? L(` Gerechnet mit meinem Verlust von ${S6.year}, gleichmässig übers Jahr verteilt.`, ` Based on my loss in ${S6.year}, spread evenly over the year.`) : '';
     return L(`${STOPS[k].in[0]} schmelzen <b>${fmtVolume(v)}</b>. ${compare(v).text}${last}`, `${STOPS[k].in[1]} <b>${fmtVolume(v)}</b> melts. ${compare(v).text}${last}`);
   }
 
@@ -129,8 +143,8 @@ export function scaleChapter({ G }) {
       b.style.setProperty('--p', String(k / (N - 1)));
       b.innerHTML = `<i aria-hidden="true"></i><span>${L(...t.short)}</span>`;
       b.setAttribute('aria-label', L(`Zu ${t.de} springen`, `Jump to ${t.en}`));
-      const step = k === 0 ? 0 : k + 2;
-      b.addEventListener('click', () => jump?.((step + 0.6) / n));
+      // «1 Min.» springt an den Anfang der Zeitstufen (dort steht die Achse noch bei 1 Minute)
+      b.addEventListener('click', () => jump?.(k === 0 ? (AXIS_FROM + 0.02) / n : (k + 2 + 0.6) / n));
       track.append(b);
       return b;
     });
@@ -146,6 +160,8 @@ export function scaleChapter({ G }) {
         });
       },
       current(k) { stops.forEach((b, j) => b.classList.toggle('is-on', j === k)); },
+      /** V10: die ganze Achse (mit «1 Min.») erst zeigen, wenn die Zeitstufen beginnen */
+      show(on) { if (wrap.classList.contains('is-on') !== on) { wrap.classList.toggle('is-on', on); stops.forEach((b) => { if (!on) b.tabIndex = -1; }); } },
     };
   }
 
@@ -174,6 +190,9 @@ export function scaleChapter({ G }) {
       const s0 = i > 0 ? until[i - 1] : 0, t = clamp((p - s0) / ((until[i] > 1 ? 1 : until[i]) - s0));
       const ph = PHASES[i];
       allow = ph.allow ?? null;
+      burj = !!ph.burj;
+      // V10: Würfel zuerst mittig, mit dem Menschen gleitet er nach links
+      shift = i === 0 ? 0 : i === 1 ? ease(clamp(t / 0.5)) : 1;
       // Stufe q (0 … 5) stufenlos: Schritt 0 lässt den Würfel wachsen, ab Schritt 3 gleitet er in der ersten
       // Hälfte des Schritts von der vorigen Zeitstufe zur neuen
       let lv;
@@ -186,6 +205,7 @@ export function scaleChapter({ G }) {
       goal = lv;
       const q = ph.stop === 0 ? 0 : ph.stop - 1 + ease(clamp(t / 0.5));
       if (i !== lastStep) { lastStep = i; writeStep(i); axis?.current(ph.stop); }
+      axis?.show(i >= AXIS_FROM);
       axis?.at(q);
       if (!raf) raf = requestAnimationFrame(frame);
     },

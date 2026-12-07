@@ -1,8 +1,9 @@
-// tales V9 (Basis V8): Zuerst schwebt der Liveticker in den Wolken; beim Scrollen fliegt man hindurch auf eine
-// abstrakte Schweizer Karte mit den vier Gletschern (js/hero-map.js). Davor in V8: Zuerst steht der Liveticker allein. Beim Scrollen zoomt die Kamera heraus, die Gletscherkette
-// (vier Gletscher, three.js) kommt hervor, der Ticker rückt in den Himmel hinter die Berge. Hover auf einem
-// Gletscher zeigt Name, Persona-Icon und einen Satz; ein Klick wählt ihn. Danach die Story (Übersicht,
-// Massstab, Plus/Minus, Zunge mit Zeichnen und Umkreis, Lebenserwartung) und das Detail-Panel (V5).
+// tales V10 (Basis V9): Zuerst schwebt der Liveticker in den Wolken. Beim Scrollen fliegt man unter ihm durch
+// (er wird gross und steigt oben aus dem Bild), durch die Wolken auf eine Relief-Karte der Schweiz, die hineinzoomt
+// und dann mit dem Claim auf die vier Gletscher schwenkt (js/hero-map.js). Hover auf einem Gletscher zeigt Name,
+// Persona-Icon und einen Satz; ein Klick wählt ihn. Ohne Wahl geht es nicht weiter: Story und Fuss sind versteckt,
+// die Seite endet beim Hero. Danach die Story (Übersicht, Massstab, Plus/Minus, Zunge, Lebenserwartung).
+// Am Seitenende geht es durch die Wolken zurück auf die Karte (Loop), dort wählt man neu.
 // Deep Links: ?g=aletsch&punkt=bars-2022&lang=en
 
 import { initLang, L, onLang, getLang } from './i18n.js';
@@ -10,7 +11,7 @@ import { loadData, SLUGS, NAME, ROLE, hotspotsFor } from './data.js';
 import { buildStory, VIEWS } from './story.js';
 import { createInfo } from './info.js';
 import { createFab } from './persona-fab.js';
-import { initHeroMap } from './hero-map.js';
+import { initHeroMap, TL } from './hero-map.js';
 import { SCALE_SOURCES, SCENARIO_SOURCE, GLAMOS_SOURCE, TICKER, MAP_SOURCES, SSP_SOURCES, WATER, DUST_SOURCE } from './config.js';
 import { initTicker, initHeroTicker } from './ticker.js';
 import { personaIcon, personaLine } from './personas.js';
@@ -53,50 +54,95 @@ function renderSources() {
   el.append(h('li', {}, SCENARIO_SOURCE));
 }
 
-// ---------- Scroll im Hero: z = Zoom-out (0 Ticker allein … 1 Kette da), leave = Hero verlassen (0 … 1)
+// ---------- Scroll im Hero: z = Fortschritt durch den Hero (0 … 1, linear, siehe TL in hero-map.js),
+// leave = Hero verlassen (0 … 1.2). Im Loop am Seitenende liefert heroScroll() wieder Wolken (z in der Bank).
 let heroOk = true;
-// Höhe des Hero nur bei resize messen: heroScroll() läuft in jedem Bild (auch in hero.js), ein Lesen von
-// offsetHeight dort würde nach den Änderungen der Kapitel jedes Mal ein Layout der ganzen Seite erzwingen.
-let heroH = heroEl.offsetHeight, vh0 = window.innerHeight;
-window.addEventListener('resize', () => { heroH = heroEl.offsetHeight; vh0 = window.innerHeight; });
+let chosen = false;
+const loopEl = document.querySelector('[data-loop]');
+const hint = document.querySelector('[data-choose-hint]');
+// Höhen nur bei resize oder Grössenänderung messen: heroScroll() läuft in jedem Bild (auch in hero-map.js),
+// ein Lesen von offsetHeight dort würde jedes Mal ein Layout der ganzen Seite erzwingen.
+let heroH = heroEl.offsetHeight, vh0 = window.innerHeight, loopTop = 0, numY = 0, numH = 0, tickH = 0;
+/** Lage der grossen Zahl im Ticker: um sie herum wächst er (man fliegt unter ihr durch) */
+function measureTicker() {
+  const n = heroTicker.querySelector('.ht-num');
+  numY = n.offsetTop + n.offsetHeight / 2; numH = n.offsetHeight; tickH = heroTicker.offsetHeight;
+  heroTicker.style.transformOrigin = `50% ${numY.toFixed(0)}px`;
+}
+function measure() {
+  heroH = heroEl.offsetHeight; vh0 = window.innerHeight;
+  measureTicker();
+  loopTop = loopOn() ? loopEl.getBoundingClientRect().top + window.scrollY : 0;
+}
+const loopOn = () => chosen && !reduce && heroOk;
+window.addEventListener('resize', measure);
+new ResizeObserver(() => { measure(); lastZ = -1; requestAnimationFrame(heroFrame); }).observe(document.body);
+const travelOf = () => Math.max(1, heroH - vh0);
+const easeL = (t) => t * t * (3 - 2 * t);
 function heroScroll() {
   const vh = vh0;
-  const travel = Math.max(1, heroH - vh);
+  const travel = travelOf();
   const y = window.scrollY;
+  // Loop: vom Seitenende durch die Wolken (gleiche Bilder wie im Hero zwischen loopA und loopJ)
+  if (loopTop && y > loopTop - vh) {
+    const u = clamp((y - (loopTop - vh)) / (1.3 * vh));
+    return { z: TL.loopA + (TL.loopJ - TL.loopA) * easeL(u), leave: 0, loop: u };
+  }
   if (reduce || !heroOk) return { z: 1, leave: clamp((y - travel) / vh, 0, 1.2) };
-  return { z: clamp(y / (travel * 0.55)), leave: clamp((y - travel) / vh, 0, 1.2) };
+  return { z: clamp(y / travel), leave: clamp((y - travel) / vh, 0, 1.2) };
 }
 let lastZ = -1, lastLeave = -1;
 let heroQueued = false;
+let onLoopEnd = null;   // wird unten gesetzt (braucht Story und Nav)
 function heroFrame() {
   heroQueued = false;
-  const { z, leave } = heroScroll();
+  const { z, leave, loop } = heroScroll();
+  if (loop >= 1 && onLoopEnd) { onLoopEnd(); return; }
   if (Math.abs(z - lastZ) < 0.0005 && Math.abs(leave - lastLeave) < 0.0005) return;
   lastZ = z; lastLeave = leave;
-  // V9: Ticker in den Wolken. Beim Flug durch die Wolken wird er etwas grösser und blendet aus.
+  // V10: Man fliegt unter dem Ticker durch. Er wächst um die grosse Zahl und zieht oben aus dem Bild.
   const vh = vh0;
   // «weniger Bewegung»: klein und fest über der Karte (Lage per CSS)
   const still = reduce || !heroOk;
-  const fz = still ? 0 : clamp((z - 0.08) / 0.4);
-  const ez = fz * fz * (3 - 2 * fz);
-  const sc = still ? 0.55 : 1 + 0.22 * ez;
-  const dy = still ? 0 : -0.06 * vh * ez;
-  heroTicker.style.transform = `translate(-50%, calc(-50% + ${dy.toFixed(1)}px)) scale(${sc.toFixed(3)})`;
-  heroTicker.style.opacity = String((1 - ez) * (1 - clamp(leave * 1.6)));
-  heroTicker.classList.toggle('is-back', still || z > 0.25);
-  heroTicker.style.visibility = leave > 0.95 ? 'hidden' : '';
-  // Claim und Gletscher erst, wenn die Kette steht
-  const on = z > 0.82;
+  const ez = still ? 0 : easeL(clamp((z - TL.ticker[0]) / (TL.ticker[1] - TL.ticker[0])));
+  const sc = still ? 0.5 : 1 + 2.6 * ez;
+  // Mitte der Zahl auf dem Bildschirm; am Ende liegt ihre Unterkante über dem oberen Rand
+  const yc = vh / 2 - tickH / 2 + numY;
+  const dy = still ? 0 : -(yc + (numH * sc) / 2 + 24) * ez ** 1.6;
+  // «weniger Bewegung»: klein und fest oben unter der Kopfzeile (Ursprung oben, Lage per CSS)
+  heroTicker.style.transformOrigin = still ? '50% 0' : `50% ${numY.toFixed(0)}px`;
+  heroTicker.style.transform = still ? `translate(-50%, 0) scale(${sc})` : `translate(-50%, calc(-50% + ${dy.toFixed(1)}px)) scale(${sc.toFixed(3)})`;
+  heroTicker.style.opacity = String((1 - clamp((ez - 0.78) / 0.22)) * (1 - clamp(leave * 1.6)));
+  heroTicker.classList.toggle('is-back', still || z > 0.06);
+  heroTicker.style.visibility = leave > 0.95 || (!still && ez >= 1) ? 'hidden' : '';
+  // Claim mit dem Schwenk auf die Gletscher, anklickbar erst, wenn der Ausschnitt steht
+  const on = z > TL.claim;
   if (on !== claimBox.classList.contains('in')) {
     claimBox.classList.toggle('in', on);
     claim.classList.toggle('in', on);
-    peaksEl.classList.toggle('is-ready', on);
   }
-  cue.style.opacity = String(1 - clamp(z * 3));
-  head.classList.toggle('is-solid', leave > 0.8);
+  peaksEl.classList.toggle('is-ready', z > TL.ready);
+  cue.style.opacity = String(1 - clamp(z * 8));
+  hint.classList.toggle('in', !chosen && z > 0.9);
+  // im Loop bleibt die Kopfzeile fest, solange der Fuss noch unter ihr durchläuft
+  head.classList.toggle('is-solid', leave > 0.8 || (loop != null && loop < 0.75));
 }
 window.addEventListener('scroll', () => { if (!heroQueued) { heroQueued = true; requestAnimationFrame(heroFrame); } }, { passive: true });
 window.addEventListener('resize', () => { lastZ = -1; requestAnimationFrame(heroFrame); });
+// Ohne Wahl am Seitenende weiterscrollen: die Gletscher und der Hinweis stupsen kurz an
+let nudgeT = 0;
+function nudge() {
+  if (chosen || window.scrollY < travelOf() - 4) return;
+  peaksEl.classList.remove('nudge'); hint.classList.remove('nudge');
+  void peaksEl.offsetWidth;
+  peaksEl.classList.add('nudge'); hint.classList.add('nudge');
+  clearTimeout(nudgeT);
+  nudgeT = setTimeout(() => { peaksEl.classList.remove('nudge'); hint.classList.remove('nudge'); }, 1000);
+}
+window.addEventListener('wheel', (e) => { if (e.deltaY > 0) nudge(); }, { passive: true });
+let touchY = 0;
+window.addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+window.addEventListener('touchmove', (e) => { if (touchY - e.touches[0].clientY > 30) nudge(); }, { passive: true });
 
 // ---------- Hintergrund-Dialog (Texte aus V3, nur Aletsch und Pizol)
 function initBackground(hintergrund) {
@@ -117,7 +163,9 @@ try {
   const data = await loadData();
   const url = new URL(window.location.href);
   const fromUrl = SLUGS.includes(url.searchParams.get('g')) ? url.searchParams.get('g') : null;
-  let chosen = !!fromUrl;
+  chosen = !!fromUrl;
+  // V10: ohne Wahl keine Story und kein Fuss, die Seite endet beim Hero
+  document.body.classList.toggle('is-choosing', !chosen);
   let slug = fromUrl || 'aletsch';
   let story = null;
   const openBg = initBackground(data.hintergrund);
@@ -239,6 +287,7 @@ try {
     busy = true;
     chosen = true;
     if (detail.isOpen) detail.close();
+    const wasChoosing = document.body.classList.contains('is-choosing');
     const fromHero = from === 'hero' && hero && !reduce && heroScroll().leave < 0.4;
     if (fromHero) {
       peaksEl.classList.add('is-leaving');
@@ -247,6 +296,7 @@ try {
       veil.style.transition = '';
       veil.classList.add('cover');
       await Promise.all([flight, wait(720)]);
+      document.body.classList.remove('is-choosing');
       render(s);
       window.scrollTo({ top: introTop(), behavior: 'instant' });
       hero.resetCamera();
@@ -260,12 +310,14 @@ try {
       revealIntro();
     } else {
       main.classList.add('is-switching');
-      await wait(reduce ? 0 : 250);
+      await wait(reduce || wasChoosing ? 0 : 250);
+      document.body.classList.remove('is-choosing');
       render(s);
       window.scrollTo({ top: introTop(), behavior: 'instant' });
       requestAnimationFrame(() => main.classList.remove('is-switching'));
     }
     writeUrl();
+    measure();
     main.querySelector('.intro-title')?.setAttribute('tabindex', '-1');
     main.querySelector('.intro-title')?.focus({ preventScroll: true });
     busy = false;
@@ -293,6 +345,7 @@ try {
 
   // ---------- Sprache: Story neu bauen, Scrollposition halten
   onLang(() => {
+    if (!chosen) { fab.repaint(); return; }
     const y = window.scrollY;
     const open = detail.current;
     render(slug);
@@ -311,14 +364,37 @@ try {
     },
   });
   ticker.dock(true);
+  // V10: Das Sticky-Icon hat keinen weissen Kreis mehr; über dem Fuss (Quellen) blendet es aus
+  let footIn = false;
+  new IntersectionObserver(([e]) => { footIn = e.isIntersecting; }, { rootMargin: '0px 0px -60px 0px' }).observe(document.querySelector('.foot'));
   setInterval(() => {
     const out = heroScroll().leave > 0.7 && !veil.classList.contains('cover');
     ticker.show(out);
-    fab.show(out && chosen);
+    fab.show(out && chosen && !footIn);
   }, 200);
 
+  // ---------- Loop: am Seitenende durch die Wolken zurück auf die Karte. Der Sprung landet in der Wolkenbank an
+  // derselben Stelle (gleiches Bild), danach ist die Wahl zurückgesetzt und man wählt neu.
+  onLoopEnd = () => {
+    window.scrollTo({ top: TL.loopJ * travelOf(), behavior: 'instant' });
+    if (detail.isOpen) detail.close();
+    story?.destroy();
+    story = null;
+    main.replaceChildren();
+    chosen = false;
+    document.body.classList.add('is-choosing');
+    updateNav();
+    fab.show(false);
+    ticker.show(false);
+    writeUrl();
+    measure();
+    lastZ = -1;
+    heroFrame();
+  };
+
   // ---------- Start
-  render(slug);
+  if (chosen) render(slug); else updateNav();
+  measure();
   if (fromUrl) {
     const pt = parsePoint(url.searchParams.get('punkt'), fromUrl);
     const go = () => {

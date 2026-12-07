@@ -79,7 +79,30 @@ export function initTicker(root, { current }) {
   renderNote();
   onLang(renderNote);
 
-  let lastNum = '', lastVisit = '', lastSr = 0, lastSlug = null;
+  // V10: In der Kopfzeile darf der Ticker weder das Logo noch die Gletscher-Pillen überdecken. Passt er nicht,
+  // fallen Teile weg: zuerst «Seit du hier bist …», dann «Eis seit 2000». Gemessen wird nur bei Grössenänderung,
+  // beim Wechsel des Gletschers und wenn der Text länger wird, nicht in jedem Bild.
+  const headParts = () => ['.logo', '[data-head-nav]', '[data-head-current]', '.lang'].map((q) => document.querySelector(q)).filter(Boolean);
+  function fit() {
+    if (!root.classList.contains('is-docked')) { delete root.dataset.fit; return; }
+    const W = window.innerWidth;
+    let left = 0, right = W;
+    for (const el of headParts()) {
+      const r = el.getBoundingClientRect();
+      if (!r.width) continue;
+      if (r.left + r.width / 2 < W / 2) left = Math.max(left, r.right + 16); else right = Math.min(right, r.left - 16);
+    }
+    for (let lvl = 0; lvl <= 2; lvl++) {
+      root.dataset.fit = String(lvl);
+      const r = root.getBoundingClientRect();
+      if (r.left >= left && r.right <= right) break;
+    }
+  }
+  let fitT = 0;
+  window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fit, 120); });
+  document.fonts?.ready.then(fit);
+
+  let lastNum = '', lastVisit = '', lastSr = 0, lastSlug = null, lastLen = 0;
   function tick() {
     const n = fmt(tickerTotal());
     if (n !== lastNum) { num.textContent = n; lastNum = n; }
@@ -89,7 +112,10 @@ export function initTicker(root, { current }) {
       ? L(`Seit du hier bist, verlor der ${g.name} <b>${fmtVolume(g.rate * s)}</b>`, `Since you arrived, the ${g.name} lost <b>${fmtVolume(g.rate * s)}</b>`)
       : L(`Seit du hier bist: <b>${fmtVolume(TICKER.rateM3PerSecond * s)}</b>`, `Since you arrived: <b>${fmtVolume(TICKER.rateM3PerSecond * s)}</b>`);
     if (html !== lastVisit) { visit.innerHTML = html; lastVisit = html; }
-    if ((g?.slug ?? null) !== lastSlug) { lastSlug = g?.slug ?? null; renderNote(); }
+    if ((g?.slug ?? null) !== lastSlug) { lastSlug = g?.slug ?? null; renderNote(); requestAnimationFrame(fit); }
+    // Text länger geworden (mehr Stellen): neu prüfen, ob er noch passt
+    const len = n.length + visit.textContent.length;
+    if (len !== lastLen) { lastLen = len; requestAnimationFrame(fit); }
     const now = performance.now();
     if (now - lastSr > 15000) {
       lastSr = now;
@@ -104,14 +130,15 @@ export function initTicker(root, { current }) {
   let docked = null, swapping = 0, wantOn = false;
   return {
     /** sichtbar oder nicht (z. B. hinter dem Detail-Panel) */
-    show(on) { wantOn = on; if (!swapping) root.classList.toggle('on', on); if (!on) close(); },
+    show(on) { const was = wantOn; wantOn = on; if (!swapping) root.classList.toggle('on', on); if (!on) close(); if (on && !was) requestAnimationFrame(fit); },
+    fit,
     /** in die Kopfzeile oder als Karte: kurz ausblenden, Platz wechseln, wieder einblenden */
     dock(d) {
       if (d === docked) return;
       const first = docked === null;
       docked = d;
       close();
-      if (first || !root.classList.contains('on')) { root.classList.toggle('is-docked', d); return; }
+      if (first || !root.classList.contains('on')) { root.classList.toggle('is-docked', d); requestAnimationFrame(fit); return; }
       clearTimeout(swapping);
       root.classList.remove('on');
       swapping = setTimeout(() => { root.classList.toggle('is-docked', docked); swapping = 0; root.classList.toggle('on', wantOn); }, 350);

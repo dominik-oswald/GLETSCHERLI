@@ -1,4 +1,5 @@
-// Kapitel «Meine Zunge» (V8, V9: Linien der «Personen vor dir» simuliert, js/charts/striche.js): Wie viel kürzer meine Zunge ist als bei der ersten Messung. Gleiches Aufbaukonzept
+// Kapitel «Meine Zunge» (V8, V9: Linien der «Personen vor dir» simuliert, js/charts/striche.js; V10: sie erscheinen erst,
+// wenn die eigene Linie steht): Wie viel kürzer meine Zunge ist als bei der ersten Messung. Gleiches Aufbaukonzept
 // wie Plus/Minus: Das Diagramm erklärt sich Schritt für Schritt, und der Ausschnitt (x und y) gleitet mit dem
 // Scroll von Schritt zu Schritt (eigene Bildschleife, schläft im Stillstand).
 //   0  nur der Startpunkt, Zoom: die Null oben ist die Zunge bei der ersten Messung
@@ -63,7 +64,9 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
   // ---------- Linien «der drei Personen vor dir»: simuliert, bei jedem Laden neu (js/charts/striche.js)
   // einmal pro Laden und Gletscher (bleibt beim Sprachwechsel gleich)
   const crowd = { list: (store.crowd ||= fakeStriche({ cut, last, cutV, real, lo, top: cutV + Math.abs(lo) * 0.05 })) };
-  const crowdLine = () => L(' Blass dahinter: die Linien der drei Personen vor dir.', ' Faint behind it: the lines of the three people before you.');
+  // V10: erst sichtbar, wenn die eigene Linie bis zum Schluss gezeichnet ist (oder nach der Auflösung)
+  const crowdOn = () => (hasGuessAll() && !drawing) || !!store.lrevealed;
+  const crowdLine = () => (crowdOn() ? L(' Blass dahinter: die Linien der drei Personen vor dir.', ' Faint behind it: the lines of the three people before you.') : '');
   const crowdVerdict = () => '';
 
   // ---------- Texte (Ich-Form)
@@ -181,6 +184,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
       const v = Number(range.value);
       for (let yr = cut + 1; yr <= last; yr++) guess[yr] = cutV + ((v - cutV) * (yr - cut)) / (last - cut);
       update(); kick();
+      if (!range.dataset.done) { range.dataset.done = '1'; setTexts(); }
     });
     lab.append(out, range);
     ui.append(row, lab);
@@ -213,6 +217,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
   function reset() {
     for (const k2 of Object.keys(guess)) delete guess[k2];
     store.lrevealed = false; store.lfinal = null; store.lsaved = false; anim = null;
+    els.uis?.forEach((u) => { delete u.range.dataset.done; });
     setTexts(); kick();
   }
   function reveal() {
@@ -289,9 +294,11 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
 
   function drawCrowd() {
     if (!els.crowd) return;
-    const on = curI >= DRAW && curI <= MEAS && crowd.list.length > 0;
-    els.crowd.style.display = on ? '' : 'none';
-    if (!on) return;
+    const inStep = curI >= DRAW && curI <= MEAS && crowd.list.length > 0;
+    els.crowd.style.display = inStep ? '' : 'none';
+    // V10: blendet ein, sobald die eigene Linie steht
+    els.crowd.classList.toggle('is-on', inStep && crowdOn());
+    if (!inStep) return;
     const paths = crowd.list.slice(-60).map((v) => {
       let d = `M${x(cut).toFixed(1)},${y(cutV).toFixed(1)}`;
       v.forEach((m, j) => { d += `L${x(cut + 1 + j).toFixed(1)},${y(m).toFixed(1)}`; });
@@ -490,7 +497,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
         e.preventDefault();
       });
       chartEl.addEventListener('pointermove', (e) => { if (drawing) guessAt(...localPt(e)); });
-      const end = () => { if (!drawing) return; drawing = false; draw(); };
+      const end = () => { if (!drawing) return; drawing = false; draw(); setTexts(); };
       chartEl.addEventListener('pointerup', end);
       chartEl.addEventListener('pointercancel', end);
     },

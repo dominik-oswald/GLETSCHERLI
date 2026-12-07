@@ -1,0 +1,12 @@
+{
+ "_quelle": "swissALTI3D Reliefschattierung monodirektional, © swisstopo (WMTS, EPSG:3857). Ausserhalb der Landesgrenze weiss. scripts/relief.py",
+ "z": 10,
+ "x0": 135403,
+ "y0": 91327,
+ "w": 3315,
+ "h": 2130,
+ "files": {
+  "gross": "assets/relief/schweiz.jpg",
+  "klein": "assets/relief/schweiz-klein.jpg"
+ }
+}

@@ -147,7 +147,7 @@ function lifeExpectancy({ data, slug, ariaFor, onHotspot }) {
 
   return {
     id: 'future', view: 'future', height: 460,
-    caption: L('Wie viel Eis mir bleibt, nach Klimaszenario (Modell GloGEM, Median von 12 Klimamodellen)', 'How much ice I keep, by climate scenario (GloGEM model, median of 12 climate models)'),
+    caption: null,   // V10: keine Zeile über dem Diagramm (Feedback)
     note: L('Modell GloGEM (Zekollari et al. 2024), keine Messung · Angaben ohne Gewähr', 'GloGEM model (Zekollari et al. 2024), not a measurement · No guarantee'),
     guide: 'future',
     steps, until,
@@ -255,7 +255,7 @@ function extinct({ data, G, ariaFor, onHotspot }) {
   }
   return {
     id: 'future', view: 'future', height: 320,
-    caption: L('Meine Fläche bei jeder Vermessung (GLAMOS)', 'My area at each survey (GLAMOS)'),
+    caption: null,   // V10: keine Zeile über dem Diagramm (Feedback)
     guide: ['Für mich gibt es keine Szenarien mehr: Ich gelte seit 2022 als erloschen. Die Linie zeigt meine gemessene Fläche bei jeder Vermessung, von 1961 bis zur letzten.', 'There are no scenarios left for me: I have been considered extinct since 2022. The line shows my measured area at each survey, from 1961 to the last.'],
     steps, until,
     mount(box) {

@@ -52,10 +52,10 @@ export async function loadData() {
     if (!r.ok) throw new Error(`data/${f}.json: ${r.status}`);
     return r.json();
   });
-  const [aletsch, silvretta, clariden, pizol, vergleich, kontext, extern, karten, szenarien, schweiz] = await Promise.all(
-    [...SLUGS, 'vergleich', 'llm_kontext', 'extern', 'karten', 'szenarien', 'schweiz'].map(get),
+  const [aletsch, silvretta, clariden, pizol, vergleich, kontext, extern, karten, szenarien, schweiz, relief] = await Promise.all(
+    [...SLUGS, 'vergleich', 'llm_kontext', 'extern', 'karten', 'szenarien', 'schweiz', 'relief'].map(get),
   );
-  const data = { aletsch, silvretta, clariden, pizol, vergleich, hintergrund: kontext.hintergrund, extern, karten, szenarien, schweiz };
+  const data = { aletsch, silvretta, clariden, pizol, vergleich, hintergrund: kontext.hintergrund, extern, karten, szenarien, schweiz, relief };
   for (const slug of SLUGS) {
     const g = data[slug];
     const mb = g.massbalance;

@@ -1,4 +1,4 @@
-/* tales V8 (Basis V7): hell, ruhig, viel Luft. Neuer Akzent Blau #009BF4 (Feedback V7).
+/* tales V10 (Basis V7–V9): hell, ruhig, viel Luft. Akzent Blau #009BF4 (Feedback V7).
    Alle Werte, die das Admin-Fenster (js/admin.js, Shift+A oder ?admin) ändern kann, stehen hier als Variablen. */
 :root {
   color-scheme: light;
@@ -33,9 +33,9 @@
   --ssp-green: #2f8f5b;
   --ssp-orange: #e08a1e;
   --ssp-red: #e41613;
-  /* V8: Plus/Minus im selben Rot und Grün wie die Lebenserwartung */
+  /* Plus/Minus: Verlust im Rot der Lebenserwartung, Zuwachs schwarz (V10, Feedback) */
   --loss: var(--ssp-red);
-  --gain: var(--ssp-green);
+  --gain: var(--ink);
   /* Saharastaub 2022: nur für diesen einen Hinweis */
   --dust: #b8894a;
   /* V9: abstrakte Schweizer Karte im Hero und Kreis um den Zürich HB */
@@ -45,7 +45,8 @@
   --map-bg: #f3f7fa;
   --circle-color: var(--accent);
   --circle-w: 2;
-  --map-dim: 0.22;
+  --map-dim: 0.3;                                    /* V10: um den Kreis abdunkeln, der Kreis bleibt hell */
+  --relief: 0.9;                                     /* V10: Deckkraft des Reliefs im Hero */
   --sky-0: #c9d9e6;
   --sky-1: #eef4f8;
 

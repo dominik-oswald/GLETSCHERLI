@@ -1,27 +1,47 @@
-// Hero (V9): Der Liveticker schwebt in den Wolken. Beim Scrollen fliegt man durch die Wolken nach unten, und
-// darunter liegt eine abstrakte Schweizer Karte: Landesgrenze, grosse Seen, die vier Gletscher als feine Outlines
-// und nur die nächsten Orte. Hover auf einem Gletscher malt seine Fläche leicht aus (dazu die Persona-Karte aus
-// main.js). Kein WebGL: Wolken sind Canvas-Bilder, die Karte ist SVG. Beim Scrollen ändern sich nur transform und
-// opacity.
+// Hero (V10): Zuerst schwebt der Liveticker in den Wolken. Beim Scrollen fliegt man unter ihm durch (main.js lässt
+// ihn wachsen und oben aus dem Bild steigen), durch die Wolken, in denen schon die Umrisse der Karte durchscheinen,
+// und landet auf einer Relief-Karte der Schweiz von oben. Die Karte zoomt dabei hinein. Steht die ganze Schweiz,
+// schwenkt der Ausschnitt mit dem Claim nach unten rechts auf die vier Gletscher.
 //
-// Die Gletscher sind im echten Massstab sehr verschieden gross (Aletsch 76 km², Pizol 0.02 km²). Jeder wird darum
-// um seinen Schwerpunkt auf eine eigene Grösse vergrössert, die Reihenfolge der Grössen bleibt. Ein Hinweis auf
-// der Karte sagt «nicht massstäblich».
+// Ebenen in .hm (selbst nicht transformiert, nur die Deckkraft ändert):
+//   svg.hm-under  CH-Fläche weiss
+//   img.hm-relief Reliefschattierung swissALTI3D (scripts/relief.py), mix-blend-mode: multiply: Weiss verschwindet
+//   svg.hm-over   Seen, Landesgrenze, Gletscher-Umrisse (Strichstärke fest), darüber Ortsnamen und Hinweis
+// Kamera { s, ox, oy }: Bildschirm = Weltpixel (Zoom 10, ab Bildecke des Reliefs) · s + o. Pro Bild ändern sich nur
+// der transform des Bilds (Compositor), das transform-Attribut der zwei <g>, vier Ortsnamen und die Knöpfe.
+// Das Relief wird nur verkleinert (s < 1), darum bleibt es scharf.
 //
-// Daten: data/schweiz.json (scripts/schweiz.py: swissBOUNDARIES3D, VEC25 Seen, geo.admin Suche),
+// Die Gletscher sind im echten Massstab sehr verschieden gross (Aletsch 76 km², Pizol 0.02 km²). Jeder wird um
+// seinen Schwerpunkt auf eine eigene Grösse vergrössert (gemessen in der Fokus-Ansicht), die Reihenfolge bleibt.
+// Ein Hinweis sagt «nicht massstäblich».
+//
+// Daten: data/relief.json + assets/relief/ (scripts/relief.py), data/schweiz.json (Grenze, Seen, Orte),
 //        data/karten.json → umrisse (SGI2016, GLAMOS).
-// API wie der alte Hero: { ok, flyTo(slug), resetCamera(), highlight(i) }.
+// API: { ok, flyTo(slug), resetCamera(), highlight(i) }. Zeitachse TL: siehe unten, main.js benutzt sie auch.
 
 import { clamp, prefersReducedMotion, svgEl, svgText } from './util.js';
 import { L, onLang } from './i18n.js';
+import { worldPx } from './map.js';
 
-const LAT0 = 46.8, COS = Math.cos((LAT0 * Math.PI) / 180);
 const BOX = [5.956, 45.818, 10.492, 47.808];                       // Schweiz, lon0 lat0 lon1 lat1
-const LON_C = (BOX[0] + BOX[2]) / 2, LAT_C = (BOX[1] + BOX[3]) / 2;
-// Grösse auf dem Bildschirm (px bei voller Breite), Reihenfolge wie die Fläche
-const TARGET = { aletsch: 112, clariden: 64, silvretta: 58, pizol: 40 };
+// Ausschnitt der vier Gletscher (Fokus-Ansicht), lon0 lat0 lon1 lat1
+const GBOX = [7.93, 46.42, 10.13, 47.02];
+// Grösse in der Fokus-Ansicht (px bei grossem Bildschirm), Reihenfolge wie die Fläche
+const TARGET = { aletsch: 150, clariden: 84, silvretta: 76, pizol: 52 };
 const ease = (t) => t * t * (3 - 2 * t);
 const smooth = (a, b, x) => ease(clamp((x - a) / (b - a)));
+
+/**
+ * Zeitachse des Heros, z = 0 … 1 linear über die ganze Höhe (main.js → heroScroll).
+ * ticker: Flug unter dem Ticker; mapIn: Karte blendet ein und zoomt hinein; bank: Wolkenbank (ein, aus);
+ * focus: Schwenk auf die Gletscher; claim: Claim erscheint; ready: Gletscher anklickbar.
+ * loop: vom Seitenende durch die Wolken zurück (main.js), Sprung bei loopJ in der Wolkenbank.
+ */
+export const TL = {
+  ticker: [0.02, 0.26], mapFaint: [0.1, 0.3], mapIn: [0.3, 0.55], zoom: [0.1, 0.56],
+  bankIn: [0.16, 0.36], bankOut: [0.42, 0.6], focus: [0.64, 0.9], claim: 0.68, ready: 0.88,
+  loopA: 0.27, loopJ: 0.42,
+};
 
 // ---------- Wolken (aus dem Hero V7, «Berg Hero Studie»)
 function rng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -58,29 +78,57 @@ const CLOUDS = [
   { x: 0.78, y: 1.06, w: 0.8, d: 0.9, f: true }, { x: 0.2, y: 1.1, w: 0.85, d: 1, f: true },
   { x: 0.08, y: 0.4, w: 0.36, d: 0.6, f: true }, { x: 0.93, y: 0.36, w: 0.34, d: 0.65, f: true },
 ];
-// Wolkenbank, durch die man in der Mitte des Flugs schwebt (dichter Nebel, dann klart es zur Karte auf)
+// Wolkenbank in der Mitte des Flugs: dünner als in V9, die Umrisse der Karte scheinen durch
 const BANK = [{ x: 0.5, y: 0.5, w: 1.5 }, { x: 0.25, y: 0.62, w: 1.1 }, { x: 0.78, y: 0.4, w: 1.1 }];
+const BANK_MAX = 0.62;
+
+/** Kamera zwischen a und b: Zoom geometrisch, Bildmitte linear (wirkt wie ein ruhiger Flug) */
+function lerpCam(a, b, t, W, H) {
+  const s = a.s * (b.s / a.s) ** t;
+  const ca = [(W / 2 - a.ox) / a.s, (H / 2 - a.oy) / a.s], cb = [(W / 2 - b.ox) / b.s, (H / 2 - b.oy) / b.s];
+  const cx = ca[0] + (cb[0] - ca[0]) * t, cy = ca[1] + (cb[1] - ca[1]) * t;
+  return { s, ox: W / 2 - cx * s, oy: H / 2 - cy * s };
+}
 
 /**
  * scene: Container für Karte und Wolken (fixiert), glaciers: [{ slug, button }] West → Ost,
- * data: { schweiz, karten }, opts.scroll() → { z, leave }
+ * data: { schweiz, karten, relief }, opts.scroll() → { z, leave }
  */
 export function initHeroMap(scene, glaciers, data, { scroll }) {
   const reduce = prefersReducedMotion();
-  const S = data.schweiz, K = data.karten;
+  const S = data.schweiz, K = data.karten, R = data.relief;
+  const Z = R.z;
+  // Weltpixel (Zoom 10) relativ zur linken oberen Ecke des Reliefbilds
+  const P = (lon, lat) => { const [x, y] = worldPx(lon, lat, Z); return [x - R.x0, y - R.y0]; };
+  const pathOf = (rings, map = (p) => p) => rings.map((r) => r.map((q, i) => { const [x, y] = map(P(q[0], q[1])); return `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`; }).join('') + 'Z').join('');
+
   const mapWrap = document.createElement('div');
   mapWrap.className = 'hm';
-  const svg = svgEl('svg', { class: 'hm-svg', 'aria-hidden': 'true' });
-  mapWrap.append(svg);
+  const under = svgEl('svg', { class: 'hm-svg hm-under', 'aria-hidden': 'true' });
+  const gUnder = svgEl('g', {}, under);
+  const relief = document.createElement('img');
+  relief.className = 'hm-relief';
+  relief.alt = ''; relief.decoding = 'async'; relief.draggable = false;
+  // Masse immer in voller Auflösung (Weltpixel), auch für das kleine Bild: die Kamera rechnet nur damit
+  relief.style.width = `${R.w}px`; relief.style.height = `${R.h}px`;
+  const over = svgEl('svg', { class: 'hm-svg hm-over', 'aria-hidden': 'true' });
+  const gOver = svgEl('g', {}, over);
+  const labels = svgEl('g', { class: 'hm-labels' }, over);
+  mapWrap.append(under, relief, over);
   const back = document.createElement('div'); back.className = 'clouds clouds--back';
   const front = document.createElement('div'); front.className = 'clouds clouds--front';
   const mist = document.createElement('div'); mist.className = 'mist';
   scene.append(mapWrap, back, mist);
   // Die vorderen Wolken liegen über dem Ticker: eigener Container hinter dem Ticker im DOM
-  const tickerEl = document.querySelector('[data-hero-ticker]');
-  tickerEl.after(front);
+  document.querySelector('[data-hero-ticker]').after(front);
 
-  // Wolken: 4 Texturen, 9 Stück
+  // Relief: grosses Bild nur, wenn der Bildschirm es braucht (Fokus-Ansicht mit Pixeldichte)
+  const big = Math.max(window.innerWidth, window.innerHeight) * Math.min(2, window.devicePixelRatio || 1) > 1700;
+  relief.src = big ? R.files.gross : R.files.klein;
+  const ready = () => { relief.classList.add('is-in'); document.documentElement.dataset.hero = 'ready'; };
+  (relief.decode ? relief.decode() : Promise.resolve()).then(ready, ready);
+
+  // ---------- Wolken: 4 Texturen, 10 Stück
   const tex = [11, 23, 37, 51].map((k) => makeCloud(rng(k * 977)));
   const clouds = CLOUDS.map((c, i) => {
     const el = document.createElement('div');
@@ -93,7 +141,6 @@ export function initHeroMap(scene, glaciers, data, { scroll }) {
     (c.f ? front : back).append(el);
     return { ...c, el };
   });
-
   const bank = BANK.map((c, i) => {
     const el = document.createElement('div');
     el.className = 'cloud cloud--bank';
@@ -104,122 +151,144 @@ export function initHeroMap(scene, glaciers, data, { scroll }) {
     return { ...c, el };
   });
 
-  // ---------- Karte
-  let W = 0, H = 0, s = 1, ox = 0, oy = 0;
-  const P = (lon, lat) => [ox + (lon - LON_C) * COS * s, oy - (lat - LAT_C) * s];
-  const pathOf = (rings, map = (p) => p) => rings.map((r) => r.map((q, i) => { const [x, y] = map(P(q[0], q[1])); return `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`; }).join('') + 'Z').join('');
-  const glac = glaciers.map((g) => ({ ...g, rings: K.umrisse[g.slug].rings }));
-  let gEls = [];
+  // ---------- Karte (Vektoren in Weltpixeln, einmal gebaut)
+  svgEl('path', { class: 'hm-ch-fill', d: pathOf(S.grenze), 'fill-rule': 'evenodd' }, gUnder);
+  for (const lake of S.seen) svgEl('path', { class: 'hm-lake', d: pathOf(lake.rings) }, gOver);
+  svgEl('path', { class: 'hm-ch', d: pathOf(S.grenze), 'fill-rule': 'evenodd', 'vector-effect': 'non-scaling-stroke' }, gOver);
+  const glac = glaciers.map((g) => {
+    const rings = K.umrisse[g.slug].rings;
+    const outer = rings.reduce((a, r) => (r.length > a.length ? r : a));
+    const pts = outer.map((q) => P(q[0], q[1]));
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const ext = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 0.01;
+    const grp = svgEl('g', { class: `hm-g hm-g--${g.slug}` }, gOver);
+    const path = svgEl('path', { class: 'hm-glacier', 'fill-rule': 'evenodd', 'vector-effect': 'non-scaling-stroke' }, grp);
+    return { ...g, rings, cx, cy, ext, grp, path, r: 0 };
+  });
+  // Ortsnamen: Punkt und Text, Lage pro Bild aus der Kamera
+  const places = [];
+  for (const g of glac) {
+    for (const o of S.orte[g.slug] || []) {
+      const grp = svgEl('g', { class: 'hm-place' }, labels);
+      svgEl('circle', { cx: 0, cy: 0, r: 2.6 }, grp);
+      const t = svgText(grp, { x: 7, y: 4 }, o.name);
+      places.push({ g, o, grp, t, ax: 0, ay: 0, dx: 7, dy: 4 });
+    }
+  }
+  const note = svgText(over, { class: 'hm-note', 'text-anchor': 'end' }, '');
+  const noteText = () => L('Gletscher vergrössert, nicht massstäblich · Relief und Karte: swisstopo', 'Glaciers enlarged, not to scale · Relief and map: swisstopo');
+  note.textContent = noteText();
+
+  // ---------- Ansichten
+  let W = 0, H = 0, full = null, focus = null;
+  const cs = (cam, x, y) => [x * cam.s + cam.ox, y * cam.s + cam.oy];
 
   function layout() {
     W = window.innerWidth; H = window.innerHeight;
     const wide = W >= 900;
-    // «weniger Bewegung»: der Ticker steht klein oben, die Karte darunter
-    const top = reduce ? Math.max(120, H * 0.3) : wide ? 96 : 110, bottom = wide ? 70 : 230;
-    const mx = wide ? Math.max(60, W * 0.06) : 14;
-    const spanX = (BOX[2] - BOX[0]) * COS, spanY = BOX[3] - BOX[1];
-    s = Math.min((W - 2 * mx) / spanX, (H - top - bottom) / spanY);
-    ox = W / 2 + (wide ? W * 0.04 : 0);
-    oy = top + (H - top - bottom) / 2;
-    // Hochformat: grösser und auf die vier Gletscher (zwischen Aletsch und Silvretta) gerückt; der Genfersee
-    // fällt dafür links aus dem Bild
-    if (!wide) { s *= 1.5; ox = W / 2 - (9.05 - LON_C) * COS * s; }
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.replaceChildren();
-    const k = Math.min(1, s / 330);                                  // Gletschergrösse folgt der Kartengrösse
+    for (const svg of [under, over]) svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    // ganze Schweiz, mittig
+    const [ax, ay] = P(BOX[0], BOX[3]), [bx, by] = P(BOX[2], BOX[1]);
+    const top = wide ? 84 : 72, bottom = wide ? 48 : 40, mx = wide ? Math.max(48, W * 0.05) : 12;
+    const sF = Math.min((W - 2 * mx) / (bx - ax), (H - top - bottom) / (by - ay));
+    full = { s: sF, ox: W / 2 - ((ax + bx) / 2) * sF, oy: top + (H - top - bottom) / 2 - ((ay + by) / 2) * sF };
+    // Fokus: die vier Gletscher im freien Feld neben dem Claim (Desktop rechts, Hochformat oben)
+    const [gx0, gy0] = P(GBOX[0], GBOX[3]), [gx1, gy1] = P(GBOX[2], GBOX[1]);
+    const rect = wide
+      ? { x0: Math.max(W * 0.3, Math.min(W * 0.4, W * 0.08 + 360)), y0: 70, x1: W - Math.max(40, W * 0.04), y1: H - 64 }
+      : { x0: 8, y0: 150, x1: W - 8, y1: H - 190 };   // Hochformat: unter dem Hinweis, über dem Claim
+    const padX = wide ? 70 : 26, padY = wide ? 70 : 30;
+    const sFoc = Math.min(sF * 2.6, (rect.x1 - rect.x0 - 2 * padX) / (gx1 - gx0), (rect.y1 - rect.y0 - 2 * padY) / (gy1 - gy0));
+    focus = { s: sFoc, ox: (rect.x0 + rect.x1) / 2 - ((gx0 + gx1) / 2) * sFoc, oy: (rect.y0 + rect.y1) / 2 - ((gy0 + gy1) / 2) * sFoc };
 
-    svgEl('path', { class: 'hm-ch', d: pathOf(S.grenze), 'fill-rule': 'evenodd' }, svg);
-    for (const lake of S.seen) svgEl('path', { class: 'hm-lake', d: pathOf(lake.rings) }, svg);
-
-    gEls = glac.map((g) => {
-      // Schwerpunkt und Ausdehnung des äusseren Rings, dann vergrössern
-      const outer = g.rings.reduce((a, r) => (r.length > a.length ? r : a));
-      const pts = outer.map((q) => P(q[0], q[1]));
-      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-      const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-      const ext = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 1;
-      const target = Math.max(TARGET[g.slug] * k, g.slug === 'aletsch' ? 44 : 22);
-      const f = Math.max(1, target / ext);
-      const grp = svgEl('g', { class: `hm-g hm-g--${g.slug}` }, svg);
-      const path = svgEl('path', { class: 'hm-glacier', d: pathOf(g.rings, ([x, y]) => [cx + (x - cx) * f, cy + (y - cy) * f]), 'fill-rule': 'evenodd' }, grp);
-      return { ...g, cx, cy, r: (ext * f) / 2, grp, path };
-    });
-
-    // nächste Orte: echter Ort, aus dem vergrösserten Gletscher hinausgeschoben, Beschriftung nach aussen
-    const labels = [];
-    for (const g of gEls) {
-      for (const o of S.orte[g.slug] || []) {
-        let [x, y] = P(o.lon, o.lat);
-        let dx = x - g.cx, dy = y - g.cy, d = Math.hypot(dx, dy) || 1;
-        const min = g.r + 10;
-        if (d < min) { x = g.cx + (dx / d) * min; y = g.cy + (dy / d) * min; dx = x - g.cx; dy = y - g.cy; d = min; }
-        const right = dx >= 0;
-        const grp = svgEl('g', { class: 'hm-place' }, svg);
-        svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 2.6 }, grp);
-        const t = svgText(grp, { x: (x + (right ? 7 : -7)).toFixed(1), y: (y + 4).toFixed(1), 'text-anchor': right ? 'start' : 'end' }, o.name);
-        labels.push({ t, x, y, right });
-      }
+    // Gletscher in Weltpixeln vergrössern: Zielgrösse in der Fokus-Ansicht
+    const k = clamp(Math.min(W, H * 1.4) / 1250, 0.55, 1);
+    for (const g of glac) {
+      const target = (TARGET[g.slug] * k) / sFoc;
+      const f = Math.max(1, target / g.ext);
+      g.path.setAttribute('d', pathOf(g.rings, ([x, y]) => [g.cx + (x - g.cx) * f, g.cy + (y - g.cy) * f]));
+      g.r = (g.ext * f) / 2;
     }
-    // Beschriftungen: rechts, links, unten oder oben, die erste Lage ohne Überlappung (Gletscher und andere Namen),
-    // sonst die mit der kleinsten Überlappung
-    const boxes = gEls.map((g) => { const b = g.grp.getBBox(); return { x: b.x - 3, y: b.y - 3, width: b.width + 6, height: b.height + 6 }; });
+    // Orte: echter Ort, aus dem vergrösserten Gletscher hinausgeschoben. Seite der Beschriftung in der
+    // Fokus-Ansicht wählen: rechts, links, unten oder oben, die erste ohne Überlappung mit Gletschern und Namen
+    const boxes = glac.map((g) => { const [x, y] = cs(focus, g.cx, g.cy), r = g.r * focus.s + 4; return { x: x - r, y: y - r, width: 2 * r, height: 2 * r }; });
     const overlap = (b) => boxes.reduce((sum, q) => sum + Math.max(0, Math.min(b.x + b.width, q.x + q.width) - Math.max(b.x, q.x)) * Math.max(0, Math.min(b.y + b.height, q.y + q.height) - Math.max(b.y, q.y)), 0);
-    for (const l of labels) {
+    for (const p of places) {
+      let [x, y] = P(p.o.lon, p.o.lat);
+      let dx = x - p.g.cx, dy = y - p.g.cy, d = Math.hypot(dx, dy) || 1;
+      const min = p.g.r + 10 / focus.s;
+      if (d < min) { x = p.g.cx + (dx / d) * min; y = p.g.cy + (dy / d) * min; dx = x - p.g.cx; }
+      p.ax = x; p.ay = y;
+      const [sx, sy] = cs(focus, x, y);
+      p.grp.setAttribute('transform', `translate(${sx.toFixed(1)},${sy.toFixed(1)})`);
       const cands = [[7, 4, 'start'], [-7, 4, 'end'], [0, 17, 'middle'], [0, -8, 'middle']];
-      if (!l.right) [cands[0], cands[1]] = [cands[1], cands[0]];
+      if (dx < 0) [cands[0], cands[1]] = [cands[1], cands[0]];
       let best = null;
-      for (const [dx, dy, a] of cands) {
-        l.t.setAttribute('x', (l.x + dx).toFixed(1)); l.t.setAttribute('y', (l.y + dy).toFixed(1)); l.t.setAttribute('text-anchor', a);
-        const b = l.t.getBBox(), o = overlap(b);
-        if (!best || o < best.o) best = { dx, dy, a, o, b };
+      for (const [ox, oy, a] of cands) {
+        p.t.setAttribute('x', ox); p.t.setAttribute('y', oy); p.t.setAttribute('text-anchor', a);
+        const bb = p.t.getBBox(), b = { x: bb.x + sx, y: bb.y + sy, width: bb.width, height: bb.height }, o = overlap(b);
+        if (!best || o < best.o) best = { ox, oy, a, o, b };
         if (o === 0) break;
       }
-      l.t.setAttribute('x', (l.x + best.dx).toFixed(1)); l.t.setAttribute('y', (l.y + best.dy).toFixed(1)); l.t.setAttribute('text-anchor', best.a);
+      p.t.setAttribute('x', best.ox); p.t.setAttribute('y', best.oy); p.t.setAttribute('text-anchor', best.a);
       boxes.push(best.b);
     }
-    // Hinweis und Quelle
-    const [, by] = P(BOX[2], BOX[1]);
-    const [rx] = P(BOX[2], BOX[1]);
-    svgText(svg, { class: 'hm-note', x: Math.min(W - 16, rx).toFixed(1), y: Math.min(H - 18, by + 26).toFixed(1), 'text-anchor': 'end', 'data-hm-note': '' },
-      L('Gletscher vergrössert, nicht massstäblich · Karte: swisstopo', 'Glaciers enlarged, not to scale · Map: swisstopo'));
-
-    // Knöpfe auf die Gletscher setzen (Trefferfläche = vergrösserter Umriss)
-    for (const g of gEls) {
-      g.button.classList.toggle('peak--flip', g.cx > W * 0.62);
-      g.button.style.setProperty('--x', `${g.cx.toFixed(1)}px`);
-      g.button.style.setProperty('--y', `${g.cy.toFixed(1)}px`);
-      g.button.style.setProperty('--r', `${Math.max(24, g.r + 8).toFixed(0)}px`);
-    }
+    note.setAttribute('x', W - 16);
+    note.setAttribute('y', H - (wide ? 18 : 14));
     // Wolken: Lage und Grösse
-    for (const c of clouds) {
+    for (const c of [...clouds, ...bank]) {
       const w = c.w * Math.max(W, 700);
       c.el.style.width = `${w.toFixed(0)}px`;
       c.el.style.left = `${(c.x * W - w / 2).toFixed(0)}px`;
       c.el.style.top = `${(c.y * H - w * 0.19).toFixed(0)}px`;
       c.px = c.x * W; c.py = c.y * H;
     }
-    for (const c of bank) {
-      const w = c.w * Math.max(W, 700);
-      c.el.style.width = `${w.toFixed(0)}px`;
-      c.el.style.left = `${(c.x * W - w / 2).toFixed(0)}px`;
-      c.el.style.top = `${(c.y * H - w * 0.19).toFixed(0)}px`;
-    }
     last = -1;
     frame();
   }
 
-  // ---------- Scroll: durch die Wolken, Karte setzt sich
+  /** Kamera bei Fortschritt z: Anflug (hinein), ganze Schweiz, Schwenk auf die Gletscher */
+  function camAt(z) {
+    if (reduce) return focus;
+    const k = 0.42 + 0.58 * smooth(TL.zoom[0], TL.zoom[1], z);
+    let cam = { s: full.s * k, ox: W / 2 - (W / 2 - full.ox) * k, oy: H / 2 - (H / 2 - full.oy) * k };
+    const f = smooth(TL.focus[0], TL.focus[1], z);
+    if (f > 0) cam = lerpCam(cam, focus, f, W, H);
+    return cam;
+  }
+
+  let camNow = null;
+  /** Kamera anwenden: Bild, zwei Gruppen, Ortsnamen, Knöpfe */
+  function apply(cam) {
+    camNow = cam;
+    const m = `matrix(${cam.s.toFixed(5)},0,0,${cam.s.toFixed(5)},${cam.ox.toFixed(1)},${cam.oy.toFixed(1)})`;
+    gUnder.setAttribute('transform', m);
+    gOver.setAttribute('transform', m);
+    relief.style.transform = `translate(${cam.ox.toFixed(1)}px, ${cam.oy.toFixed(1)}px) scale(${cam.s.toFixed(5)})`;
+    for (const p of places) {
+      const [x, y] = cs(cam, p.ax, p.ay);
+      p.grp.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+    }
+    for (const g of glac) {
+      const [x, y] = cs(cam, g.cx, g.cy);
+      g.button.classList.toggle('peak--flip', x > W * 0.62);
+      g.button.style.setProperty('--x', `${x.toFixed(1)}px`);
+      g.button.style.setProperty('--y', `${y.toFixed(1)}px`);
+      g.button.style.setProperty('--r', `${Math.max(22, g.r * cam.s + 8).toFixed(0)}px`);
+    }
+  }
+
+  // ---------- Scroll: unter dem Ticker durch, durch die Wolken, Karte zoomt hinein, Schwenk
   let last = -1, flying = false;
   function frame() {
     const { z, leave } = scroll();
     const key = z * 1000 + leave;
-    if (key === last || flying) return;
+    if (key === last || flying || !full) return;
     last = key;
-    // Flug: z 0 → 0.62. Die Wolken um den Ticker wachsen und weichen nach aussen, in der Mitte (z ≈ 0.3 bis 0.5)
-    // schwebt man durch eine dichte Wolkenbank, dahinter klart es zur Karte auf.
-    const f = reduce ? 1 : ease(clamp(z / 0.62));
+    // nahe Wolken wachsen und weichen nach aussen, zuerst die nahen
+    const f = reduce ? 1 : ease(clamp(z / 0.5));
     for (const c of clouds) {
-      // nah = schneller grösser, früher weg
       const sc = 1 + f * (0.8 + 3.5 * c.d);
       const dx = (c.px - W / 2) * (sc - 1) * 0.8, dy = (c.py - H * 0.45) * (sc - 1) * 0.8;
       const o = 1 - smooth(0.3 + 0.3 * (1 - c.d), 0.75 + 0.2 * (1 - c.d), f);
@@ -227,19 +296,22 @@ export function initHeroMap(scene, glaciers, data, { scroll }) {
       c.el.style.opacity = o.toFixed(3);
       c.el.style.visibility = o < 0.01 ? 'hidden' : '';
     }
-    // Wolkenbank: kommt näher (wächst), ist bei z ≈ 0.4 am dichtesten, dann fliegt man hindurch
-    const bIn = smooth(0.1, 0.36, z), bOut = smooth(0.42, 0.66, z);
-    const bo = reduce ? 0 : bIn * (1 - bOut);
+    // Wolkenbank: kommt näher, ist bei z ≈ 0.4 am dichtesten, bleibt aber durchsichtig
+    const bo = reduce ? 0 : BANK_MAX * smooth(TL.bankIn[0], TL.bankIn[1], z) * (1 - smooth(TL.bankOut[0], TL.bankOut[1], z));
     mist.style.opacity = bo.toFixed(3);
     mist.style.visibility = bo < 0.01 ? 'hidden' : '';
     if (bo >= 0.01) {
-      const bs = 0.7 + 1.6 * smooth(0.1, 0.66, z);
+      const bs = 0.7 + 1.6 * smooth(TL.bankIn[0], TL.bankOut[1], z);
       for (const c of bank) c.el.style.transform = `scale(${bs.toFixed(3)})`;
     }
-    const m = reduce ? 1 : smooth(0.4, 0.78, z);
+    // Karte: schon in den Wolken schwach sichtbar, dann ganz
+    const m = reduce ? 1 : 0.45 * smooth(TL.mapFaint[0], TL.mapFaint[1], z) + 0.55 * smooth(TL.mapIn[0], TL.mapIn[1], z);
     mapWrap.style.opacity = (m * (1 - clamp(leave * 1.4))).toFixed(3);
-    mapWrap.style.transform = `scale(${(1.22 - 0.22 * m).toFixed(4)})`;
-    scene.style.setProperty('--sky-fade', smooth(0.2, 0.75, reduce ? 1 : z).toFixed(3));
+    mapWrap.style.visibility = m < 0.005 ? 'hidden' : '';
+    labels.style.opacity = (reduce ? 1 : smooth(0.5, 0.62, z)).toFixed(3);
+    note.style.opacity = labels.style.opacity;
+    apply(camAt(z));
+    scene.style.setProperty('--sky-fade', smooth(0.15, 0.6, reduce ? 1 : z).toFixed(3));
     scene.style.visibility = leave > 1 ? 'hidden' : '';
     front.style.visibility = leave > 1 || f > 0.99 ? 'hidden' : '';
   }
@@ -247,28 +319,32 @@ export function initHeroMap(scene, glaciers, data, { scroll }) {
   window.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; frame(); }); } }, { passive: true });
   let rt = 0;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 120); });
-  onLang(() => { const n = svg.querySelector('[data-hm-note]'); if (n) n.textContent = L('Gletscher vergrössert, nicht massstäblich · Karte: swisstopo', 'Glaciers enlarged, not to scale · Map: swisstopo'); });
+  onLang(() => { note.textContent = noteText(); });
   layout();
-  document.documentElement.dataset.hero = 'ready';
 
   /** Gletscher i hervorheben (Fläche leicht ausgemalt), -1 = keiner */
-  function highlight(i) { gEls.forEach((g, k) => g.grp.classList.toggle('is-on', k === i)); }
+  function highlight(i) { glac.forEach((g, k) => g.grp.classList.toggle('is-on', k === i)); }
 
-  /** Auswahl: Karte zoomt in den Gletscher (CSS-Übergang), dann deckt main.js mit dem Nebel zu */
+  /** Auswahl: Kamera fliegt in den Gletscher (Zoom ×3), dann deckt main.js mit dem Nebel zu */
   function flyTo(slug) {
-    const g = gEls.find((q) => q.slug === slug);
-    if (!g || reduce) return Promise.resolve();
+    const g = glac.find((q) => q.slug === slug);
+    if (!g || reduce || !camNow) return Promise.resolve();
     flying = true;
-    const z = 3.2;
-    mapWrap.style.transformOrigin = `${g.cx.toFixed(1)}px ${g.cy.toFixed(1)}px`;
-    mapWrap.classList.add('is-flying');
-    mapWrap.style.transform = `scale(${z})`;
-    return new Promise((res) => setTimeout(res, 1100));
+    const a = camNow, s = a.s * 3;
+    const b = { s, ox: W / 2 - g.cx * s, oy: H / 2 - g.cy * s };
+    const t0 = performance.now(), dur = 1100;
+    return new Promise((res) => {
+      const step = (now) => {
+        const t = clamp((now - t0) / dur);
+        const e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+        apply(lerpCam(a, b, e, W, H));
+        if (t < 1 && flying) requestAnimationFrame(step); else res();
+      };
+      requestAnimationFrame(step);
+    });
   }
   function resetCamera() {
     flying = false;
-    mapWrap.classList.remove('is-flying');
-    mapWrap.style.transformOrigin = '';
     last = -1;
     frame();
   }

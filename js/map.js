@@ -2,26 +2,30 @@
 // (scripts/karten.py) und werden als Bilder in ein Raster gesetzt. Darüber liegt ein SVG in Bildschirmpixeln:
 // Gletscherumriss (rot), Orte, Massstab und für das Zungen-Kapitel ein Kreis um den Zürich HB.
 // Die Ränder blenden mit einer Maske in die Fläche aus («Verlauf»).
+// V10: Beim Kreis ist alles um den Kreis abgedunkelt, der Kreis selbst bleibt hell. Die Abdunklung liegt in der
+// Kachelebene, damit sie mit dem Verlauf an den Rändern ausblendet. Ein ResizeObserver zeichnet die Karte neu,
+// wenn ihre Box die Grösse ändert (Übersicht: Karte so hoch wie die Tabelle).
 //
 // createMap(box, { tiles, focus, outline, places, circle, minPlaces })
 //   tiles   data.karten.karten[key] (z, x0..y1, ext, rect) und key = Ordnername
 //   focus   { rect: [lon0, lat0, lon1, lat1] } oder { center: [lon, lat], halfM }: dieser Ausschnitt ist ganz zu sehen
 //   outline Ringe [[lon, lat], …] (SGI2016), circle { lon, lat }: Mittelpunkt für setCircle(radiusM)
+//   fit     Anteil der Box, den der Ausschnitt höchstens füllt (1 = randvoll)
 
 import { svgEl, svgText, h, fmt } from './util.js';
 import { L } from './i18n.js';
 
 const TILE = 256;
 const R = 6378137;
-const worldPx = (lon, lat, z) => {
+export const worldPx = (lon, lat, z) => {
   const n = TILE * 2 ** z;
   const s = Math.sin((lat * Math.PI) / 180);
   return [((lon + 180) / 360) * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n];
 };
 /** Meter pro Kachelpixel auf dieser Breite */
-const metersPerPx = (lat, z) => (2 * Math.PI * R * Math.cos((lat * Math.PI) / 180)) / (TILE * 2 ** z);
+export const metersPerPx = (lat, z) => (2 * Math.PI * R * Math.cos((lat * Math.PI) / 180)) / (TILE * 2 ** z);
 
-export function createMap(box, { key, tiles, focus, outline = null, places = [], circle = null, label = null }) {
+export function createMap(box, { key, tiles, focus, outline = null, places = [], circle = null, label = null, fit = 1 }) {
   const z = tiles.z;
   box.classList.add('map');
   const wrap = h('div', { class: 'map-tiles', 'aria-hidden': 'true' });
@@ -34,6 +38,8 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
     }
   }
   wrap.append(layer);
+  const dim = circle ? h('div', { class: 'map-dim' }) : null;
+  if (dim) wrap.append(dim);
   const svg = svgEl('svg', { class: 'map-svg', 'aria-hidden': 'true' });
   box.replaceChildren(wrap, svg);
 
@@ -58,8 +64,9 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
   function layout() {
     W = box.clientWidth || 600; H = box.clientHeight || 500;
     const fw = f.x1 - f.x0, fh = f.y1 - f.y0;
-    // Ausschnitt ganz zeigen, aber nie über die geladenen Kacheln hinaus
-    k = Math.max(Math.min(W / fw, H / fh), W / tw, H / th);
+    // Ausschnitt ganz zeigen (V10: mit Rand fit < 1, damit er nicht im Verlauf verschwindet), aber nie über die
+    // geladenen Kacheln hinaus
+    k = Math.max(Math.min(W / fw, H / fh) * fit, W / tw, H / th);
     const cx = (f.x0 + f.x1) / 2 - ox, cy = (f.y0 + f.y1) / 2 - oy;
     tx = Math.min(0, Math.max(W - tw * k, W / 2 - cx * k));
     ty = Math.min(0, Math.max(H - th * k, H / 2 - cy * k));
@@ -102,15 +109,8 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
     }
     if (circle) {
       const g = svgEl('g', { class: 'map-circle' }, svg);
-      // V9: Karte in der Mitte weich abdunkeln (radialer Verlauf, kein harter Rand), damit der Kreis hervortritt
-      const gid = `map-dim-${key}`;
-      const grad = svgEl('radialGradient', { id: gid }, svgEl('defs', {}, g));
-      svgEl('stop', { offset: '0%', style: 'stop-color: #0f1d28; stop-opacity: var(--map-dim)' }, grad);
-      svgEl('stop', { offset: '62%', style: 'stop-color: #0f1d28; stop-opacity: calc(var(--map-dim) * 0.85)' }, grad);
-      svgEl('stop', { offset: '100%', style: 'stop-color: #0f1d28; stop-opacity: 0' }, grad);
       circ = {
         g,
-        dim: svgEl('circle', { class: 'map-dim', style: `fill: url(#${gid})` }, g),
         disc: svgEl('circle', { class: 'map-disc' }, g),
         spoke: svgEl('line', { class: 'map-spoke' }, g),
         text: svgText(g, { class: 'map-radius', 'text-anchor': 'middle' }, ''),
@@ -139,7 +139,11 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
     const [x, y] = toScreen(circle.lon, circle.lat);
     const r = rM / (metersPerPx(circle.lat, z) / k);
     circ.disc.setAttribute('cx', x); circ.disc.setAttribute('cy', y); circ.disc.setAttribute('r', Math.max(0, r));
-    circ.dim.setAttribute('cx', x); circ.dim.setAttribute('cy', y); circ.dim.setAttribute('r', Math.max(0, r * 1.32));
+    // V10: aussen dunkel, innen hell (div.map-dim in der Kachelebene, CSS-Verlauf um den Mittelpunkt)
+    dim.style.setProperty('--cx', `${x.toFixed(1)}px`);
+    dim.style.setProperty('--cy', `${y.toFixed(1)}px`);
+    dim.style.setProperty('--cr', `${Math.max(0, r).toFixed(1)}px`);
+    dim.style.opacity = rM > 0 ? '1' : '0';
     circ.dot.setAttribute('cx', x); circ.dot.setAttribute('cy', y);
     // Speiche nach rechts oben, Beschriftung in der Mitte darüber
     const a = -Math.PI / 5;
@@ -151,6 +155,14 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
   }
 
   layout();
+  // V10: neu zeichnen, wenn sich die Box ändert (Schriften geladen, Tabelle daneben höher oder tiefer)
+  let raf = 0;
+  new ResizeObserver(() => {
+    const w = box.clientWidth, hh = box.clientHeight;
+    if (Math.abs(w - W) < 1 && Math.abs(hh - H) < 1) return;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(layout);
+  }).observe(box);
   return { resize: layout, setCircle, metersPerScreenPx: () => metersPerPx(midLat, z) / k };
 }
 
