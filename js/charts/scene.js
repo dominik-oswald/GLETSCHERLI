@@ -55,7 +55,10 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
    * Würfel mit diesem Volumen zeichnen, `current` hervorheben. dt = Sekunden seit dem letzten Bild
    * (0 = sofort ans Ziel). Gibt { edge, settled } zurück; settled = Massstab und Boden sind angekommen.
    */
-  function update(volumeM3, current, dt = 0) {
+  // V9: allow = Liste der Objekte, die gezeigt werden dürfen (Aufbau im Massstab); null = alle
+  let allowSet = null;
+  function update(volumeM3, current, dt = 0, allow = null) {
+    allowSet = allow ? new Set(allow) : null;
     if (!W) readSize();
     if (!measured) measureLabels();
     const edge = Math.cbrt(Math.max(0, volumeM3));
@@ -98,15 +101,15 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
     let x = x0 + e * PUDDLE_R + Math.max(12, e * 0.06);
     for (const r of refs) {
       r.g.classList.toggle('is-current', r.key === current);
-      const t = r.show === 0 ? 1 : clamp((edge - r.show) / (r.show * 0.35));
+      const t = allowSet || r.show === 0 ? 1 : clamp((edge - r.show) / (r.show * 0.35));
       const w = r.w * k, h = r.h * k;
       if (t <= 0 || !isShown(r, edge, k, current)) { if (r.on !== false) { r.g.style.display = 'none'; r.on = false; } continue; }
       if (r.on !== true) { r.g.style.display = ''; r.on = true; }
       // kleine Objekte blenden nach ihrer Grösse in Pixeln aus, statt plötzlich zu verschwinden
       const px = Math.max(w, h), min = minPx(r, current);
-      const a = t * (r.key === current ? 1 : clamp((px - min) / (min * 1.5)));
+      const a = allowSet ? 1 : t * (r.key === current ? 1 : clamp((px - min) / (min * 1.5)));
       r.g.style.opacity = a.toFixed(3);
-      const big = px > 16;
+      const big = px > 16 || !!allowSet;
       if (r.big !== big) { r.text.style.display = big ? '' : 'none'; r.big = big; }
       const slot = Math.max(w, big ? r.lw : 0);
       const ox = x + (slot - w) / 2;
@@ -124,6 +127,7 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
   const minPx = (r, current) => (center && r.key !== current ? 10 : 1.2);
   /** Ist das Objekt bei diesem Massstab im Bild? */
   function isShown(r, edge, k, current) {
+    if (allowSet) return allowSet.has(r.key);
     if (r.show > 0 && edge <= r.show) return false;
     // Schmaler Bildschirm: neben dem Würfel nur das Objekt, von dem der Text spricht
     if (center && W < 600) return r.key === current;

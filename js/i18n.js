@@ -8,7 +8,7 @@
 
 import { EN } from './en.js';
 
-const STORE = 'tales-v8-lang';
+const STORE = 'tales-v9-lang';
 const LANGS = ['de', 'en'];
 
 function initialLang() {

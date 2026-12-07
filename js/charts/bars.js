@@ -1,6 +1,6 @@
 // Kapitel «Plus und Minus» (V7/V8): ein Balken pro Jahr, nach oben Zuwachs (grün), nach unten Verlust (rot), im
-// selben Grün und Rot wie die Lebenserwartung. Der Gletscher erzählt in der Ich-Form. V8: Saharastaub 2022 im
-// Rekordschritt, und der gewählte Punkt (Panel offen) markiert auch seinen Balken.
+// selben Grün und Rot wie die Lebenserwartung. Der Gletscher erzählt in der Ich-Form. Saharastaub 2022 steht im
+// Text des Rekordschritts (V9: kein Symbol mehr im Diagramm), der gewählte Punkt markiert auch seinen Balken.
 // Das Diagramm baut sich Schritt für Schritt auf und erklärt sich dabei:
 //   0  nur der erste Balken: «1 Balken = 1 Jahr»
 //   1  Zoom-out, die nächsten drei Balken kommen dazu: nach oben Zuwachs, nach unten Verlust
@@ -30,8 +30,8 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
   const firstFour = mb.slice(0, 4);
   const up4 = firstFour.filter((x) => x.annual_mm > 0).length;
   const list = G.hotspots.bars;
-  // Saharastaub 2022 (UZH, 28.09.2022): nur wo 2022 gemessen ist
-  const dust = G.mbByYear.has(2022);
+  // Saharastaub 2022 (UZH, 28.09.2022): nur wenn 2022 das Rekordjahr ist
+  const dust = worst.year === 2022;
 
   const steps = [
     {
@@ -151,13 +151,6 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
     svgEl('rect', { class: 'ex-sw-up', x: W - PAD.r - 14, y: PAD.t + 4, width: 10, height: 10 }, els.explain);
     svgText(els.explain, { class: 'ex-down', x: W - PAD.r - 22, y: H - PAD.b - 10, 'text-anchor': 'end' }, L('↓ Verlust: mehr Schmelze als Schnee', '↓ Loss: more melt than snow'));
     svgEl('rect', { class: 'ex-sw-down', x: W - PAD.r - 14, y: H - PAD.b - 20, width: 10, height: 10 }, els.explain);
-    // Saharastaub 2022: gepunktete Linie über dem Balken, Staubkörner, Beschriftung (nur Schritt 4 und 5)
-    els.dust = svgEl('g', { class: 'dust-note' }, svg);
-    if (dust) {
-      els.dustLine = svgEl('line', { class: 'dust-line' }, els.dust);
-      els.dustDots = [[-9, -6, 1.6], [-4, -13, 1.1], [3, -9, 1.8], [8, -16, 1.2], [-11, -19, 1], [5, -23, 1.4], [-2, -27, 1]].map(([dx, dy, r]) => ({ dx, dy, c: svgEl('circle', { class: 'dust-dot', r }, els.dust) }));
-      els.dustText = svgText(els.dust, { class: 'dust-text' }, L('Saharastaub, März–Mai', 'Saharan dust, March–May'));
-    }
     els.note = svgText(svg, { class: 'bar-note', 'text-anchor': 'middle' }, '');
     draw();
   }
@@ -216,21 +209,6 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
       els.note.classList.toggle('is-hot', curI === 4);
       els.note.style.opacity = 1;
     } else els.note.style.opacity = 0;
-    // Saharastaub über dem Balken 2022 (oberhalb der Nulllinie, der Balken zeigt nach unten)
-    if (dust) {
-      const dx = x(2022), on = curI >= 4 && dx >= PAD.l && dx <= W - PAD.r;
-      els.dust.style.opacity = on ? (curI === 4 ? 1 : 0.75) : 0;
-      if (on) {
-        const top = y(0) - 46;
-        els.dustLine.setAttribute('x1', dx); els.dustLine.setAttribute('x2', dx);
-        els.dustLine.setAttribute('y1', y(0) - 4); els.dustLine.setAttribute('y2', top + 6);
-        for (const d of els.dustDots) { d.c.setAttribute('cx', (dx + d.dx).toFixed(1)); d.c.setAttribute('cy', (y(0) - 8 + d.dy).toFixed(1)); }
-        const right = dx < W - PAD.r - 150;
-        els.dustText.setAttribute('x', right ? dx + 8 : dx - 8);
-        els.dustText.setAttribute('text-anchor', right ? 'start' : 'end');
-        els.dustText.setAttribute('y', top);
-      }
-    }
     // Punkte: erst im letzten Schritt
     for (const hs of list) {
       const m = G.mbByYear.get(hs.year);
@@ -263,7 +241,7 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
 
   return {
     id: 'bars', view: 'bars', height: 540,
-    caption: L('Meine Massenbilanz pro Jahr', 'My mass balance per year'),
+    caption: null,   // V9: keine Zeile «Massenbilanz pro Jahr» über dem Diagramm
     guide: 'bars',
     steps, until,
     mount(box) {

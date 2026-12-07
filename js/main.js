@@ -1,4 +1,5 @@
-// tales V8 (Basis V7): Zuerst steht der Liveticker allein. Beim Scrollen zoomt die Kamera heraus, die Gletscherkette
+// tales V9 (Basis V8): Zuerst schwebt der Liveticker in den Wolken; beim Scrollen fliegt man hindurch auf eine
+// abstrakte Schweizer Karte mit den vier Gletschern (js/hero-map.js). Davor in V8: Zuerst steht der Liveticker allein. Beim Scrollen zoomt die Kamera heraus, die Gletscherkette
 // (vier Gletscher, three.js) kommt hervor, der Ticker rückt in den Himmel hinter die Berge. Hover auf einem
 // Gletscher zeigt Name, Persona-Icon und einen Satz; ein Klick wählt ihn. Danach die Story (Übersicht,
 // Massstab, Plus/Minus, Zunge mit Zeichnen und Umkreis, Lebenserwartung) und das Detail-Panel (V5).
@@ -7,8 +8,9 @@
 import { initLang, L, onLang, getLang } from './i18n.js';
 import { loadData, SLUGS, NAME, ROLE, hotspotsFor } from './data.js';
 import { buildStory, VIEWS } from './story.js';
-import { createDetail } from './detail.js';
-import { initHero } from './hero.js';
+import { createInfo } from './info.js';
+import { createFab } from './persona-fab.js';
+import { initHeroMap } from './hero-map.js';
 import { SCALE_SOURCES, SCENARIO_SOURCE, GLAMOS_SOURCE, TICKER, MAP_SOURCES, SSP_SOURCES, WATER, DUST_SOURCE } from './config.js';
 import { initTicker, initHeroTicker } from './ticker.js';
 import { personaIcon, personaLine } from './personas.js';
@@ -35,7 +37,7 @@ const main = document.querySelector('[data-story]');
 const peaksEl = document.querySelector('[data-peaks]');
 const heroEl = document.querySelector('[data-hero-section]');
 const heroTicker = document.querySelector('[data-hero-ticker]');
-const canvas = document.querySelector('#gl');
+const sceneEl = document.querySelector('[data-hero-scene]');
 
 const splitClaim = () => { splitWords(claim, claim.textContent); };
 splitClaim();
@@ -71,16 +73,17 @@ function heroFrame() {
   const { z, leave } = heroScroll();
   if (Math.abs(z - lastZ) < 0.0005 && Math.abs(leave - lastLeave) < 0.0005) return;
   lastZ = z; lastLeave = leave;
-  const e = z * z * (3 - 2 * z);
-  // Ticker: gross in der Mitte → klein im Himmel, hinter den Bergen
+  // V9: Ticker in den Wolken. Beim Flug durch die Wolken wird er etwas grösser und blendet aus.
   const vh = vh0;
-  // ohne Zoom-out («weniger Bewegung», kein WebGL): kleiner, fest im Himmel (Lage per CSS)
+  // «weniger Bewegung»: klein und fest über der Karte (Lage per CSS)
   const still = reduce || !heroOk;
-  const sc = still ? 0.62 : 1 - (window.innerWidth < 700 ? 0.3 : 0.56) * e;
-  const dy = still ? 0 : -0.3 * vh * e;
+  const fz = still ? 0 : clamp((z - 0.08) / 0.4);
+  const ez = fz * fz * (3 - 2 * fz);
+  const sc = still ? 0.55 : 1 + 0.22 * ez;
+  const dy = still ? 0 : -0.06 * vh * ez;
   heroTicker.style.transform = `translate(-50%, calc(-50% + ${dy.toFixed(1)}px)) scale(${sc.toFixed(3)})`;
-  heroTicker.style.opacity = String((1 - 0.4 * e) * (1 - clamp(leave * 1.6)));
-  heroTicker.classList.toggle('is-back', z > 0.5);
+  heroTicker.style.opacity = String((1 - ez) * (1 - clamp(leave * 1.6)));
+  heroTicker.classList.toggle('is-back', still || z > 0.25);
   heroTicker.style.visibility = leave > 0.95 ? 'hidden' : '';
   // Claim und Gletscher erst, wenn die Kette steht
   const on = z > 0.82;
@@ -169,14 +172,8 @@ try {
   renderPeaks();
   onLang(renderPeaks);
 
-  hero = initHero(canvas, peaksEl, WEST_EAST.map((s, i) => ({ slug: s, hMax: data[s].v6.hero.h_max_m, area: data[s].summary.inventory.area_km2, button: glacButtons[i] })), { scroll: heroScroll });
-  if (!hero.ok) {
-    heroOk = false;
-    document.documentElement.classList.add('no-gl');
-    claimBox.append(peaksEl);
-    hero = null;
-  }
   if (reduce) document.documentElement.classList.add('reduce');
+  hero = initHeroMap(sceneEl, WEST_EAST.map((s, i) => ({ slug: s, button: glacButtons[i] })), data, { scroll: heroScroll });
   heroH = heroEl.offsetHeight;   // Höhe hängt von .reduce / .no-gl ab
   heroFrame();
   // Intro: weisse Fläche blendet aus
@@ -205,25 +202,31 @@ try {
   };
   onLang(() => updateNav());
 
-  // ---------- Detail-Panel (V5)
-  const detail = createDetail(document.querySelector('[data-detail]'), data, {
-    openBg,
+  // ---------- V9: Info-Spalte neben dem Diagramm (statt Panel) und Sticky-Icon mit Zitaten
+  const detail = createInfo(data, {
+    infoOf: (view) => story?.infoOf(view),
     onChange: (cur) => { story.setActive(cur.view, cur.id); writeUrl(); },
     onClose: () => { story.setActive(null, null); writeUrl(); },
     fallbackFocus: (cur) => story.button(cur?.view, cur?.id),
   });
+  void openBg;   // Hintergrundtexte (V3) hängen nicht mehr an der Info-Spalte
+  const fab = createFab(data);
 
   function render(s) {
     story?.destroy();
+    detail.reset();
     slug = s;
     story = buildStory(main, data, s, {
       onHotspot: (view, id, btn) => detail.open(slug, view, id, btn),
-      // Panel schliesst, wenn sein Kapitel den Bildschirm verlässt (es ist kein Overlay mehr)
-      onLeave: (view) => { if (detail.isOpen && detail.current?.view === view) detail.close(); },
+      onGuide: (view, btn, text) => detail.openGuide(view, btn, text),
+      onSection: (key) => fab.setSection(key),
+      // Info-Spalte schliesst, wenn ihr Kapitel den Bildschirm verlässt
+      onLeave: (view) => { if (detail.isOpen && detail.view === view) detail.close(); },
       onPick: (x) => pick(x, 'outro'),
       onTop: () => window.scrollTo({ top: heroH - vh0, behavior: reduce ? 'auto' : 'smooth' }),
     });
     updateNav();
+    if (chosen) fab.setGlacier(s);
     requestUpdate(true);
   }
   const introTop = () => document.querySelector('#intro').getBoundingClientRect().top + window.scrollY;
@@ -291,9 +294,12 @@ try {
   // ---------- Sprache: Story neu bauen, Scrollposition halten
   onLang(() => {
     const y = window.scrollY;
+    const open = detail.current;
     render(slug);
     window.scrollTo({ top: y, behavior: 'instant' });
     revealIntro();
+    if (open) detail.open(open.slug, open.view, open.id, story.button(open.view, open.id));
+    fab.repaint();
   });
 
   // ---------- Ticker in der Kopfzeile: erst wenn der Hero verlassen ist; nicht hinter dem Detail-Panel
@@ -306,7 +312,9 @@ try {
   });
   ticker.dock(true);
   setInterval(() => {
-    ticker.show(heroScroll().leave > 0.7 && !veil.classList.contains('cover'));
+    const out = heroScroll().leave > 0.7 && !veil.classList.contains('cover');
+    ticker.show(out);
+    fab.show(out && chosen);
   }, 200);
 
   // ---------- Start

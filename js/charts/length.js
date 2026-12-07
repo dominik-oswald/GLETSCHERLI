@@ -1,4 +1,4 @@
-// Kapitel «Meine Zunge» (V8): Wie viel kürzer meine Zunge ist als bei der ersten Messung. Gleiches Aufbaukonzept
+// Kapitel «Meine Zunge» (V8, V9: Linien der «Personen vor dir» simuliert, js/charts/striche.js): Wie viel kürzer meine Zunge ist als bei der ersten Messung. Gleiches Aufbaukonzept
 // wie Plus/Minus: Das Diagramm erklärt sich Schritt für Schritt, und der Ausschnitt (x und y) gleitet mit dem
 // Scroll von Schritt zu Schritt (eigene Bildschleife, schläft im Stillstand).
 //   0  nur der Startpunkt, Zoom: die Null oben ist die Zunge bei der ersten Messung
@@ -15,7 +15,7 @@ import { L } from '../i18n.js';
 import { fmt, clamp, lerp, svgEl, svgText, h, prefersReducedMotion } from '../util.js';
 import { ticks, mountFrame, pathOf, hotspotButtons } from './frame.js';
 import { createMap } from '../map.js';
-import { loadStriche, saveStrich, median } from './striche.js';
+import { fakeStriche } from './striche.js';
 
 const PAD = { l: 64, r: 64, t: 34, b: 30 };
 const ease = (t) => t * t * (3 - 2 * t);
@@ -60,25 +60,11 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
     return `${within}${out}`.trim();
   };
 
-  // ---------- Striche anderer Personen (js/charts/striche.js)
-  const crowd = { list: [], shared: false, loaded: false };
-  loadStriche(slug, nGuess).then((r) => { Object.assign(crowd, r, { loaded: true }); drawCrowd(); setTexts(); });
-  function crowdLine() {
-    if (!crowd.loaded) return '';
-    const n = crowd.list.length;
-    if (!crowd.shared) return n ? L(` Blass dahinter: deine früheren Versuche in diesem Browser (${n}).`, ` Faint behind it: your earlier attempts in this browser (${n}).`) : '';
-    if (!n) return L(' Du bist die erste Person, die hier zeichnet.', ' You are the first person to draw here.');
-    return n === 1 ? L(' Blass dahinter: wie eine Person vor dir gezeichnet hat.', ' Faint behind it: how one person before you drew it.')
-      : L(` Blass dahinter: wie ${n} Personen vor dir gezeichnet haben.`, ` Faint behind it: how ${n} people before you drew it.`);
-  }
-  function crowdVerdict() {
-    const ends = crowd.list.map((v) => v[v.length - 1] / k);
-    if (ends.length < 3) return '';
-    const m = median(ends);
-    return crowd.shared
-      ? L(` Die ${ends.length} Personen vor dir schätzten im Mittel ${len(m)}.`, ` The ${ends.length} people before you guessed ${len(m)} on average.`)
-      : L(` Deine früheren Versuche lagen im Mittel bei ${len(m)}.`, ` Your earlier attempts were ${len(m)} on average.`);
-  }
+  // ---------- Linien «der drei Personen vor dir»: simuliert, bei jedem Laden neu (js/charts/striche.js)
+  // einmal pro Laden und Gletscher (bleibt beim Sprachwechsel gleich)
+  const crowd = { list: (store.crowd ||= fakeStriche({ cut, last, cutV, real, lo, top: cutV + Math.abs(lo) * 0.05 })) };
+  const crowdLine = () => L(' Blass dahinter: die Linien der drei Personen vor dir.', ' Faint behind it: the lines of the three people before you.');
+  const crowdVerdict = () => '';
 
   // ---------- Texte (Ich-Form)
   const tempo = () => {
@@ -234,15 +220,6 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
     store.lrevealed = true;
     store.lfinal = guess[last] ?? null;
     box.classList.remove('is-drawing');
-    // eigene Linie für die anderen speichern (nur ganze Linien)
-    if (hasGuessAll() && !store.lsaved) {
-      store.lsaved = true;
-      const vals = [];
-      for (let yr = cut + 1; yr <= last; yr++) vals.push(guess[yr] * k);
-      saveStrich(slug, vals, crowd.shared).then(() => {
-        if (!crowd.shared) crowd.list = [...crowd.list, vals];
-      });
-    }
     setTexts();
     if (reduce) { kick(); return; }
     anim = { t0: performance.now(), dur: 1700 };
@@ -317,7 +294,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
     if (!on) return;
     const paths = crowd.list.slice(-60).map((v) => {
       let d = `M${x(cut).toFixed(1)},${y(cutV).toFixed(1)}`;
-      v.forEach((m, j) => { d += `L${x(cut + 1 + j).toFixed(1)},${y(m / k).toFixed(1)}`; });
+      v.forEach((m, j) => { d += `L${x(cut + 1 + j).toFixed(1)},${y(m).toFixed(1)}`; });
       return d;
     });
     while (els.crowdPaths.length < paths.length) els.crowdPaths.push(svgEl('path', { class: 'c-crowd' }, els.crowd));

@@ -1,18 +1,18 @@
 {
-  "name": "tales-v8",
+  "name": "tales-v9",
   "private": true,
   "type": "module",
-  "description": "tales V8: Feedback-Runde zu V7. Ich-Form und Personas, Zeitachse im Massstab, Panel als dritte Spalte, Zunge mit Zoom und fremden Strichen, Admin-Fenster für Farben und Schriften",
+  "description": "tales V9: Ticker in den Wolken, Flug auf eine abstrakte Schweizer Karte mit den vier Gletschern, Massstab baut sich auf, Info-Spalte neben dem Diagramm, Zitate am Sticky-Icon, Admin-Fenster",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "data": "python3 scripts/analyse.py",
-    "karten": "python3 scripts/karten.py"
+    "karten": "python3 scripts/karten.py",
+    "schweiz": "python3 scripts/schweiz.py"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "latest",
-    "three": "^0.171.0"
+    "@anthropic-ai/sdk": "latest"
   }
 }

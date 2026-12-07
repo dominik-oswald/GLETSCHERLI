@@ -2,16 +2,19 @@
 // eine hohe Section mit stehender Bühne (V2). Die Schritte wechseln an festen Schwellen (chapter.until).
 //   layout 'center' (Massstab, nach Figma): oben mittig Titel, riesige Zeit, Verlust, Zeitachse; darunter die Szene.
 //   sonst: links Titel und ein, zwei Sätze, rechts das Diagramm, das sich mit dem Scroll aufbaut.
-// V8: Der Gletscher spricht überall in der Ich-Form. Jede Bühne trägt ein Sprecher-Badge (Icon, Name, Rolle, ein
-// Satz im Charakter, js/personas.js), unter jedem Diagramm steht «Angaben ohne Gewähr».
+// V8: Der Gletscher spricht überall in der Ich-Form, unter jedem Diagramm steht «Angaben ohne Gewähr».
+// V9: Keine Sprecher-Badges mehr (Zitate kommen vom Sticky-Icon unten links, main.js). Jede Seitenbühne hat eine
+// dritte Spalte .stage-info direkt neben dem Diagramm: Kurzbeschrieb zu einem Punkt oder «Was zeigt das Diagramm?»
+// (js/info.js). Der Massstab erklärt «Woher kommt diese Zahl?» in einer schwebenden Karte, ohne dass sich etwas
+// verschiebt. hooks.onSection(key) meldet den Abschnitt in der Bildmitte (intro, scale, bars, length, future).
 
 import { L } from './i18n.js';
 import { h, splitWords, onScrollProgress, fmt, signed, prefersReducedMotion } from './util.js';
-import { FULLNAME, NAME, ROLE, SLUGS } from './data.js';
+import { FULLNAME, NAME, SLUGS } from './data.js';
 import { GUIDE, tag } from './answers.js';
 import { PLACES, CANTON } from './config.js';
 import { createMap } from './map.js';
-import { personaIcon, personaLine, voice, iAm } from './personas.js';
+import { personaIcon, personaLine, iAm } from './personas.js';
 import { scaleChapter } from './charts/scale.js';
 import { barsChapter } from './charts/bars.js';
 import { lengthChapter } from './charts/length.js';
@@ -31,7 +34,7 @@ export function buildStory(root, data, slug, hooks) {
   const ov = overview(data, G, slug);
   const parts = [ov.section];
   const built = chapters.map((c) => {
-    const b = chapterDom(c, voiceEl(data, slug, c.id));
+    const b = chapterDom(c, hooks);
     parts.push(b.section);
     return b;
   });
@@ -54,6 +57,13 @@ export function buildStory(root, data, slug, hooks) {
     if (!e.isIntersecting) hooks.onLeave?.(e.target.dataset.view);
   }), { threshold: 0 });
   built.forEach((b) => leave.observe(b.section));
+  // V9: welcher Abschnitt steht in der Bildmitte? (für das Zitat am Sticky-Icon)
+  const mid = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) hooks.onSection?.(e.target.dataset.section);
+  }), { rootMargin: '-48% 0px -48% 0px' });
+  ov.section.dataset.section = 'intro';
+  built.forEach((b) => { b.section.dataset.section = b.chapter.id; });
+  [ov.section, ...built.map((b) => b.section)].forEach((el) => mid.observe(el));
 
   let rt = 0;
   const onResize = () => {
@@ -67,6 +77,8 @@ export function buildStory(root, data, slug, hooks) {
     button: (view, id) => built.find((b) => b.chapter.view === view)?.chapter.button?.(id),
     setActive(view, id) { for (const b of built) b.chapter.setActive?.(b.chapter.view === view ? id : null); },
     has: (view) => built.some((b) => b.chapter.view === view),
+    /** Info-Spalte und Bühne eines Kapitels (js/info.js) */
+    infoOf: (view) => { const b = built.find((x) => x.chapter.view === view); return b?.info ? { el: b.info, stage: b.stage, section: b.section } : null; },
     /** Scrollposition, an der das Kapitel bei Fortschritt p steht */
     topOf(view, p = 1) {
       const b = built.find((x) => x.chapter.view === view || x.chapter.id === view);
@@ -79,24 +91,10 @@ export function buildStory(root, data, slug, hooks) {
       built.forEach((b) => b.chapter.destroy?.());
       io.disconnect();
       leave.disconnect();
+      mid.disconnect();
       window.removeEventListener('resize', onResize);
     },
   };
-}
-
-// ---------- Sprecher-Badge: der Gletscher spricht (Icon, Name, Rolle, ein Satz im Charakter)
-function voiceEl(data, slug, chapter) {
-  const v = h('div', { class: 'voice' });
-  const icon = h('span', { class: 'voice-icon', 'aria-hidden': 'true' });
-  icon.innerHTML = personaIcon(slug);
-  const txt = h('div', { class: 'voice-txt' });
-  const who = h('p', { class: 'voice-who' });
-  who.append(h('b', {}, NAME[slug]), document.createTextNode(` · ${ROLE[slug]()}`));
-  const line = voice(data, slug, chapter);
-  txt.append(who);
-  if (line) txt.append(h('p', { class: 'voice-line' }, `«${line}»`));
-  v.append(icon, txt);
-  return v;
 }
 
 /** «Angaben ohne Gewähr» unter jedem Diagramm, mit der Quelle */
@@ -105,10 +103,10 @@ function figNote(c) {
 }
 
 // ---------- Kapitel: Section, Bühne, Schritte, Diagramm
-function chapterDom(c, voiceNode) {
+function chapterDom(c, hooks) {
   const section = h('section', { class: `chapter${c.layout === 'center' ? ' chapter--center' : ''}`, id: `k-${c.id}`, 'data-view': c.view || c.id });
   section.style.height = `${c.height}svh`;
-  const b = c.layout === 'center' ? centerDom(c, section, voiceNode) : sideDom(c, section, voiceNode);
+  const b = c.layout === 'center' ? centerDom(c, section) : sideDom(c, section, hooks);
   // Sprung an eine Stelle im Kapitel (Zeitachse im Massstab): p = Fortschritt 0…1
   b.api.jumpTo = (p) => {
     const r = section.getBoundingClientRect();
@@ -117,28 +115,28 @@ function chapterDom(c, voiceNode) {
   return b;
 }
 
-/** Bühne nach Figma: Titel, Zeit und Verlust mittig gross, Szene, darunter Vergleich und «Woher kommt diese Zahl?» */
-function centerDom(c, section, voiceNode) {
+/**
+ * Bühne nach Figma: Zeit und Verlust mittig gross, darunter ein klarer Satz pro Schritt (V9), die Szene, darunter
+ * die Zeitachse (V9: unter den Objekten) und «Woher kommt diese Zahl?» als schwebende Karte.
+ */
+function centerDom(c, section) {
   const stage = h('div', { class: 'stage stage--center' });
   const head = h('div', { class: 'sc-head', 'aria-live': 'polite' });
   const el = {
     kicker: h('p', { class: 'sc-kicker' }),
     time: h('p', { class: 'sc-time' }),
     loss: h('p', { class: 'sc-loss' }),
-    sub: h('p', { class: 'sc-sub' }),
-    compare: h('p', { class: 'sc-compare' }),
+    line: h('p', { class: 'sc-line' }),
     axis: h('div', { class: 'sc-axis', role: 'group' }),
   };
-  head.append(el.kicker, el.time, el.loss, el.sub);
+  head.append(el.kicker, el.time, el.loss, el.line);
   const fig = h('figure', { class: 'fig fig--scene' });
   const box = h('div', { class: 'fig-box' });
   fig.append(box);
   const foot = h('div', { class: 'sc-foot' });
-  foot.append(el.compare);
-  if (c.guide) foot.append(guideEl(c, () => {}));
+  if (c.guide) foot.append(popGuide(c));
   foot.append(figNote(c));
-  if (voiceNode) { voiceNode.classList.add('voice--corner'); stage.append(voiceNode); }
-  stage.append(head, el.axis, fig, foot);
+  stage.append(head, fig, el.axis, foot);
   section.append(stage);
   let cur = -1;
   return {
@@ -152,27 +150,40 @@ function centerDom(c, section, voiceNode) {
   };
 }
 
-function guideEl(c, onToggle) {
-  const guide = typeof c.guide === 'string' ? GUIDE[c.guide] : c.guide;
-  const id = `g-${c.id}`;
-  const btn = h('button', { type: 'button', class: 'guide-btn', 'aria-expanded': 'false', 'aria-controls': id });
+/** Text der Erklärung eines Kapitels (GUIDE-Schlüssel oder eigenes Paar) */
+export const guideText = (c) => L(...(typeof c.guide === 'string' ? GUIDE[c.guide] : c.guide));
+
+/** «+ Was zeigt das Diagramm?»: öffnet die Erklärung in der Info-Spalte neben dem Diagramm (js/info.js) */
+function guideEl(c, hooks) {
+  const btn = h('button', { type: 'button', class: 'guide-btn', 'aria-expanded': 'false' });
   btn.append(h('i', { 'aria-hidden': 'true' }, '+'), document.createTextNode(c.guideLabel || L('Was zeigt das Diagramm?', 'What does the chart show?')));
-  const txt = h('p', { class: 'guide-text', id, hidden: '' }, L(...guide));
-  btn.addEventListener('click', () => {
-    const open = txt.hidden;
-    txt.hidden = !open;
-    btn.setAttribute('aria-expanded', String(open));
-    onToggle();
-  });
+  btn.addEventListener('click', () => hooks.onGuide?.(c.view, btn, guideText(c)));
   const gw = h('div', { class: 'guide' });
-  gw.append(btn, txt);
+  gw.append(btn);
   return gw;
 }
 
-function sideDom(c, section, voiceNode) {
+/** Massstab: Erklärung als schwebende Karte über dem Knopf; es verschiebt sich nichts */
+function popGuide(c) {
+  const id = `g-${c.id}`;
+  const btn = h('button', { type: 'button', class: 'guide-btn', 'aria-expanded': 'false', 'aria-controls': id });
+  btn.append(h('i', { 'aria-hidden': 'true' }, '+'), document.createTextNode(c.guideLabel || L('Woher kommt diese Zahl?', 'Where does this number come from?')));
+  const card = h('div', { class: 'guide-pop', id, role: 'note', hidden: '' });
+  const close = h('button', { type: 'button', class: 'guide-pop-x', 'aria-label': L('Schliessen', 'Close') }, '×');
+  card.append(h('p', {}, guideText(c)), close);
+  const set = (open) => { card.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+  btn.addEventListener('click', () => set(card.hidden));
+  close.addEventListener('click', () => { set(false); btn.focus(); });
+  card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { set(false); btn.focus(); } });
+  document.addEventListener('pointerdown', (e) => { if (!card.hidden && !e.target.closest('.guide')) set(false); });
+  const gw = h('div', { class: 'guide guide--pop' });
+  gw.append(btn, card);
+  return gw;
+}
+
+function sideDom(c, section, hooks) {
   const stage = h('div', { class: 'stage' });
   const textCol = h('div', { class: 'stage-text' });
-  if (voiceNode) textCol.append(voiceNode);
   const ol = h('ol', { class: 'steps' });
   const lis = c.steps.map((s) => {
     const li = h('li', { class: 'step' });
@@ -190,14 +201,16 @@ function sideDom(c, section, voiceNode) {
   // Wird die Textspalte schmaler (Zeichnen: breite Bühne, Panel offen), brechen die Texte anders um: neu messen
   let colW = 0;
   new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== colW) { colW = w; fit(); } }).observe(textCol);
-  if (c.guide) textCol.append(guideEl(c, fit));
+  if (c.guide) textCol.append(guideEl(c, hooks));
   const fig = h('figure', { class: 'fig' });
   // V8: ohne caption (Zunge) keine Zeile über dem Diagramm
   const cap = h('figcaption', { class: 'fig-cap' }, c.caption || '');
   if (!c.caption) cap.hidden = true;
   const box = h('div', { class: 'fig-box' });
   fig.append(cap, box, figNote(c));
-  stage.append(textCol, fig);
+  // V9: dritte Spalte für Kurzbeschrieb oder Erklärung, im Stil der linken Spalte (js/info.js füllt sie)
+  const info = h('aside', { class: 'stage-info', hidden: '', 'aria-live': 'polite' });
+  stage.append(textCol, fig, info);
   section.append(stage);
 
   let cur = -1;
@@ -228,7 +241,7 @@ function sideDom(c, section, voiceNode) {
     fit,
   };
   return {
-    section, box, api, chapter: c, fit,
+    section, box, api, chapter: c, fit, info, stage,
     progress(p) {
       const i = c.until.findIndex((u) => p < u);
       setStep(i === -1 ? c.steps.length - 1 : i);

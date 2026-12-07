@@ -1,23 +1,31 @@
-// Kapitel «Vergleich und Massstab» (V7, Aufbau nach dem Figma-Screen): oben mittig «So viel Eis verliere ich in:»,
-// darunter riesig die Zeit und gross der Verlust, dann die Zeitachse (V8: welche Zeitspanne gerade gilt) und die
-// Szene (Eiswürfel neben Mensch, Auto, Bus, Haus, Olympiabecken …), unten der Vergleich und «Woher kommt diese Zahl?».
-// Die Zeit springt beim Scrollen in festen Stufen: 1 Minute → 1 Stunde → 1 Tag → 1 Woche → 1 Monat → 1 Jahr,
-// danach das schlimmste Messjahr. Grundlage: Eisverlust im letzten Messjahr = Wasserschicht × Fläche ÷
+// Kapitel «Vergleich und Massstab» (V7, Aufbau nach dem Figma-Screen): oben mittig «So viel Eis schmilzt bei mir in:»,
+// darunter riesig die Zeit, gross der Verlust und ein klarer Satz (V9). Dann die Szene (Eiswürfel neben Mensch,
+// Auto, Bus, Haus, Olympiabecken …), darunter die Zeitachse (V9: unter den Objekten, wächst mit dem Scroll).
+// V9: Der Vergleich baut sich auf wie die anderen Diagramme:
+//   0  nur der Würfel, er wächst auf das Eis einer Minute     1  ein Mensch kommt dazu
+//   2  Auto und Bus kommen dazu                               3–7  1 Stunde, 1 Tag, 1 Woche, 1 Monat, 1 Jahr
+// Kein Rekordjahr mehr (2022 fällt hier weg).
+// Grundlage: Eisverlust im letzten Messjahr = Wasserschicht × Fläche ÷
 // Eisdichte (scripts/analyse.py → v6.scale). Der Würfel gleitet weich (eigene Bildschleife, schläft im Stillstand).
 
 import { VOLUMES as V } from '../config.js';
 import { createScene, overtaken } from './scene.js';
-import { fmt, fmtMeters, fmtVolume, splitWords, prefersReducedMotion } from '../util.js';
+import { fmt, fmtMeters, fmtVolume, splitWords, prefersReducedMotion, clamp } from '../util.js';
 import { L } from '../i18n.js';
 
 const YEAR_S = 365.25 * 24 * 3600;
 const STOPS = [
-  { s: 60, de: '1 Minute', en: '1 minute', short: ['1 Min.', '1 min'] },
-  { s: 3600, de: '1 Stunde', en: '1 hour', short: ['1 Std.', '1 h'] },
-  { s: 86400, de: '1 Tag', en: '1 day', short: ['1 Tag', '1 day'] },
-  { s: 7 * 86400, de: '1 Woche', en: '1 week', short: ['1 Woche', '1 week'] },
-  { s: 30.44 * 86400, de: '1 Monat', en: '1 month', short: ['1 Monat', '1 month'] },
-  { s: YEAR_S, de: '1 Jahr', en: '1 year', short: ['1 Jahr', '1 year'] },
+  { s: 60, de: '1 Minute', en: '1 minute', short: ['1 Min.', '1 min'], in: ['In einer Minute', 'In one minute'] },
+  { s: 3600, de: '1 Stunde', en: '1 hour', short: ['1 Std.', '1 h'], in: ['In einer Stunde', 'In one hour'] },
+  { s: 86400, de: '1 Tag', en: '1 day', short: ['1 Tag', '1 day'], in: ['An einem Tag', 'In one day'] },
+  { s: 7 * 86400, de: '1 Woche', en: '1 week', short: ['1 Woche', '1 week'], in: ['In einer Woche', 'In one week'] },
+  { s: 30.44 * 86400, de: '1 Monat', en: '1 month', short: ['1 Monat', '1 month'], in: ['In einem Monat', 'In one month'] },
+  { s: YEAR_S, de: '1 Jahr', en: '1 year', short: ['1 Jahr', '1 year'], in: ['In einem Jahr', 'In one year'] },
+];
+// Schritte: Aufbau bei 1 Minute (Würfel, Mensch, Fahrzeuge), dann eine Zeitstufe pro Schritt
+const PHASES = [
+  { stop: 0, allow: [] }, { stop: 0, allow: ['person'] }, { stop: 0, allow: ['person', 'car', 'bus'] },
+  { stop: 1 }, { stop: 2 }, { stop: 3 }, { stop: 4 }, { stop: 5 },
 ];
 const times = (n) => (n < 10 ? fmt(n, 1) : fmt(n));
 const fold = (n) => `${times(n)}${L('-mal', ' times')}`;
@@ -25,7 +33,10 @@ const fold = (n) => `${times(n)}${L('-mal', ' times')}`;
 /** Passender Vergleich zu einem Volumen (aus V2): { key: Objekt in der Grafik, text } */
 export function compare(v) {
   if (v < 0.5 * V.car) return { key: 'car', text: L(`Das sind ${fmt(v * 1000 / 10)} Eimer voll.`, `That is ${fmt(v * 1000 / 10)} buckets full.`) };
-  if (v < 2 * V.bus) return { key: 'car', text: L(`So viel passt in ${fmt(Math.max(1, v / V.car))} ${v / V.car < 1.5 ? 'Auto' : 'Autos'}.`, `That would fit into ${fmt(Math.max(1, v / V.car))} ${v / V.car < 1.5 ? 'car' : 'cars'}.`) };
+  if (v < 2 * V.bus) {
+    const c = Math.max(1, v / V.car), one = c < 1.05;
+    return { key: 'car', text: L(`So viel passt in ${one ? 'ein Auto' : `${times(c)} Autos`}.`, `That would fit into ${one ? 'one car' : `${times(c)} cars`}.`) };
+  }
   if (v < 2 * V.house) return { key: 'bus', text: L(`So viel passt in ${fmt(v / V.bus)} Busse.`, `That would fit into ${fmt(v / V.bus)} buses.`) };
   if (v < 2 * V.block) return { key: 'house', text: L(`Damit liessen sich ${fmt(v / V.house)} Einfamilienhäuser bis unters Dach füllen.`, `It could fill ${fmt(v / V.house)} detached houses up to the roof.`) };
   if (v < 5 * V.block) return { key: 'block', text: L(`Damit liessen sich ${times(v / V.block)} Wohnblöcke bis unters Dach füllen.`, `It could fill ${times(v / V.block)} apartment blocks up to the roof.`) };
@@ -40,17 +51,16 @@ export function compare(v) {
 export function scaleChapter({ G }) {
   const S6 = G.v6.scale;
   const rate = S6.ice_m3 / YEAR_S;
-  const worst = S6.worst_year !== S6.year;
-  const n = STOPS.length + (worst ? 1 : 0);
+  const n = PHASES.length;
   const until = Array.from({ length: n }, (_, i) => (i === n - 1 ? 1.01 : (i + 1) / n));
   const reduce = prefersReducedMotion();
-
-  let scene = null, el = null, lastStep = -1, axis = null, jump = null;
-  // Ziel und angezeigter Wert, beide als log(Volumen). Das Ziel folgt dem Scroll stufenlos (siehe render),
-  // die Bildschleife glättet nur noch die groben Schritte des Mausrads.
-  let goal = null, shown = null, raf = 0, lastT = 0;
-  const volAt = (k) => (k >= STOPS.length ? S6.worst_ice_m3 : rate * STOPS[k].s);
+  const volAt = (k) => rate * STOPS[k].s;
   const ease = (t) => t * t * (3 - 2 * t);
+
+  let scene = null, el = null, lastStep = -1, axis = null, jump = null, allow = [];
+  // Ziel und angezeigter Wert, beide als log(Volumen). Das Ziel folgt dem Scroll stufenlos (siehe render),
+  // die Bildschleife glättet nur die groben Schritte des Mausrads.
+  let goal = null, shown = null, raf = 0, lastT = 0;
 
   function frame(now) {
     raf = 0;
@@ -60,46 +70,49 @@ export function scaleChapter({ G }) {
     else shown += (goal - shown) * (1 - Math.exp(-dt / 0.07));
     if (Math.abs(goal - shown) < 0.002) shown = goal;
     const v = Math.exp(shown);
-    const { settled } = scene.update(v, compare(v).key, reduce ? 0 : dt);
+    const { settled } = scene.update(v, allow && !allow.length ? null : compare(v).key, reduce ? 0 : dt, allow);
     if (shown !== goal || !settled) raf = requestAnimationFrame(frame);
     else lastT = 0;
   }
 
-  /** Kopf und Vergleich für Stufe i setzen (nur beim Wechsel) */
-  function writeStep(i) {
-    const isWorst = i >= STOPS.length;
-    const v = isWorst ? S6.worst_ice_m3 : rate * STOPS[i].s;
-    const edge = Math.cbrt(v);
+  /** Ein klarer Satz pro Schritt: wann, was, wie viel */
+  function lineOf(i) {
+    const ph = PHASES[i], k = ph.stop, v = volAt(k), edge = Math.cbrt(v);
     const ref = overtaken(edge);
-    el.kicker.innerHTML = isWorst
-      ? L('<span class="hot">So viel Eis</span> verlor ich im Rekordjahr', '<span class="hot">This much ice</span> I lost in my record year')
-      : L('<span class="hot">So viel Eis</span> verliere ich in', '<span class="hot">This much ice</span> I lose in');
-    splitWords(el.time, isWorst ? String(S6.worst_year) : L(STOPS[i].de, STOPS[i].en));
-    requestAnimationFrame(() => requestAnimationFrame(() => el.time.classList.add('in')));
-    el.loss.textContent = L(`${fmtVolume(v)} Eis`, `${fmtVolume(v)} of ice`);
-    if (isWorst) {
-      const k = S6.worst_ice_m3 / S6.ice_m3;
-      el.sub.textContent = k >= 1.95
-        ? L(`${fmt(k, 1)}-mal so viel, wie ich ${S6.year} verlor`, `${fmt(k, 1)} times as much as I lost in ${S6.year}`)
-        : L(`${fmt((k - 1) * 100)} % mehr, als ich ${S6.year} verlor`, `${fmt((k - 1) * 100)} % more than I lost in ${S6.year}`);
-    } else {
-      el.sub.textContent = L(`im Schnitt, gerechnet mit meinem Verlust von ${S6.year}. Das Tempo bleibt gleich, nur die Zeitspanne wächst.`, `on average, based on my loss in ${S6.year}. The pace stays the same, only the time span grows.`);
+    const higher = ref ? L(` Der Würfel ist ${ref.phrase}.`, ` The cube is ${ref.phraseEn}.`) : '';
+    if (i === 0) return L(`${STOPS[0].in[0]} schmelzen bei mir <b>${fmtVolume(v)} Eis</b>. Als Würfel: <b>${fmtMeters(edge)} Kante</b>.`, `${STOPS[0].in[1]} <b>${fmtVolume(v)} of my ice</b> melts. As a cube: <b>${fmtMeters(edge)} along each edge</b>.`);
+    if (i === 1) {
+      return edge > 1.75
+        ? L(`Zum Vergleich steht ein Mensch daneben, 1.75 m gross. Mein Würfel ist <b>${times(edge / 1.75)}-mal so hoch</b>.`, `For comparison, a person stands next to it, 1.75 m tall. My cube is <b>${times(edge / 1.75)} times as tall</b>.`)
+        : L(`Zum Vergleich steht ein Mensch daneben, 1.75 m gross. Mein Würfel ist kleiner als er.`, `For comparison, a person stands next to it, 1.75 m tall. My cube is smaller.`);
     }
-    const higher = ref ? `, ${L(ref.phrase, ref.phraseEn)}` : '';
-    el.compare.innerHTML = `${compare(v).text} ${L(`Als Würfel: <b>${fmtMeters(edge)} Kante</b>${higher}.`, `As a cube: <b>${fmtMeters(edge)} along each edge</b>${higher}.`)}`;
+    if (i === 2) return `${compare(v).text}${higher}`;
+    const last = i === n - 1 ? L(` Gerechnet mit meinem Verlust von ${S6.year}, gleichmässig übers Jahr verteilt.`, ` Based on my loss in ${S6.year}, spread evenly over the year.`) : '';
+    return L(`${STOPS[k].in[0]} schmelzen <b>${fmtVolume(v)}</b>. ${compare(v).text}${last}`, `${STOPS[k].in[1]} <b>${fmtVolume(v)}</b> melts. ${compare(v).text}${last}`);
+  }
+
+  /** Kopf für Schritt i setzen (nur beim Wechsel) */
+  function writeStep(i) {
+    const k = PHASES[i].stop, v = volAt(k);
+    el.kicker.innerHTML = L('<span class="hot">So viel Eis</span> schmilzt bei mir in', '<span class="hot">This much of my ice</span> melts in');
+    if (el.time.dataset.k !== String(k)) {
+      el.time.dataset.k = String(k);
+      splitWords(el.time, L(STOPS[k].de, STOPS[k].en));
+      requestAnimationFrame(() => requestAnimationFrame(() => el.time.classList.add('in')));
+    }
+    el.loss.textContent = L(`${fmtVolume(v)} Eis`, `${fmtVolume(v)} of ice`);
+    el.line.innerHTML = lineOf(i);
   }
 
   /**
-   * V8: Zeitachse unter dem Kopf. Gleich weite Stopps (wie der Scroll), Füllung und Marker folgen stufenlos q.
-   * Ein Klick auf einen Stopp scrollt dorthin. Nur transform beim Scrollen, kein Layout.
+   * V9: Zeitachse unter den Objekten. Feste Plätze, aber nur erreichte Stopps sind sichtbar: Zuerst steht nur der
+   * Strich bei 1 Min., die Linie zieht mit dem Scroll weiter, dann erscheinen Strich und Label von 1 Std. usw.
+   * Ein Klick auf einen Stopp scrollt dorthin. Beim Scrollen nur transform und Klassen.
    */
   function buildAxis(wrap) {
     if (!wrap) return null;
     wrap.replaceChildren();
-    const labels = [...STOPS.map((t) => L(...t.short)), ...(worst ? [L(`Rekord ${S6.worst_year}`, `Record ${S6.worst_year}`)] : [])];
-    const lab = document.createElement('span');
-    lab.className = 'sc-axis-label';
-    lab.textContent = L('Zeitspanne', 'Time span');
+    wrap.setAttribute('aria-label', L('Zeitspanne', 'Time span'));
     const track = document.createElement('div');
     track.className = 'sc-axis-track';
     const fill = document.createElement('span');
@@ -108,32 +121,41 @@ export function scaleChapter({ G }) {
     mk.className = 'sc-axis-mk';
     mk.innerHTML = '<i></i>';
     track.append(fill, mk);
-    const stops = labels.map((t, i) => {
+    const N = STOPS.length;
+    const stops = STOPS.map((t, k) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = `sc-axis-stop${i >= STOPS.length ? ' is-record' : ''}`;
-      b.style.setProperty('--p', String(i / (labels.length - 1)));
-      b.innerHTML = `<i aria-hidden="true"></i><span>${t}</span>`;
-      b.setAttribute('aria-label', L(`Zu ${t} springen`, `Jump to ${t}`));
-      // Mitte des Stopps: dort steht der Würfel still (erste Hälfte des Abschnitts)
-      b.addEventListener('click', () => jump?.((i + 0.25) / n));
+      b.className = 'sc-axis-stop';
+      b.style.setProperty('--p', String(k / (N - 1)));
+      b.innerHTML = `<i aria-hidden="true"></i><span>${L(...t.short)}</span>`;
+      b.setAttribute('aria-label', L(`Zu ${t.de} springen`, `Jump to ${t.en}`));
+      const step = k === 0 ? 0 : k + 2;
+      b.addEventListener('click', () => jump?.((step + 0.6) / n));
       track.append(b);
       return b;
     });
-    wrap.append(lab, track);
+    wrap.append(track);
     return {
-      at(f) { const v = Math.max(0, Math.min(1, f)).toFixed(4); fill.style.transform = `scaleX(${v})`; mk.style.transform = `translateX(${(v * 100).toFixed(2)}%)`; },
-      current(i) { stops.forEach((b, k) => { b.classList.toggle('is-on', k === i); b.classList.toggle('is-past', k < i); }); },
+      at(q) {
+        const f = Math.max(0, Math.min(1, q / (N - 1)));
+        fill.style.transform = `scaleX(${f.toFixed(4)})`;
+        mk.style.transform = `translateX(${(f * 100).toFixed(2)}%)`;
+        stops.forEach((b, k) => {
+          const on = q >= k - 0.02;
+          if (b.classList.contains('is-reached') !== on) { b.classList.toggle('is-reached', on); b.tabIndex = on ? 0 : -1; }
+        });
+      },
+      current(k) { stops.forEach((b, j) => b.classList.toggle('is-on', j === k)); },
     };
   }
 
   return {
-    id: 'scale', view: null, layout: 'center', height: n * 62,
+    id: 'scale', view: null, layout: 'center', height: n * 58,
     steps: Array.from({ length: n }, () => ({})), until,
     guideLabel: L('Woher kommt diese Zahl?', 'Where does this number come from?'),
     guide: [
-      `Meine Massenbilanz von ${S6.year} (${fmt(S6.annual_mm)} mm Wasser) mal meine Fläche (${fmt(S6.area_km2, S6.area_km2 < 1 ? 3 : 1)} km²) ergibt das Wasser, das ich verloren habe. Geteilt durch die Eisdichte (850 kg/m³) wird daraus Eis. Verteilt aufs Jahr sind das ${fmt(rate, rate < 1 ? 3 : 1)} m³ Eis pro Sekunde. Die Zeitachse zeigt, über welche Zeitspanne gerechnet wird. Die Würfelkante ist die dritte Wurzel des Volumens, darum wächst der Würfel langsamer als die Zahl. Gerundet, ohne Gewähr.`,
-      `My ${S6.year} mass balance (${fmt(S6.annual_mm)} mm of water) times my area (${fmt(S6.area_km2, S6.area_km2 < 1 ? 3 : 1)} km²) gives the water I lost. Divided by the ice density (850 kg/m³) that becomes ice. Spread over the year that is ${fmt(rate, rate < 1 ? 3 : 1)} m³ of ice per second. The time axis shows which time span is used. The cube edge is the cube root of the volume, so the cube grows more slowly than the number. Rounded, no guarantee.`,
+      `Meine Massenbilanz von ${S6.year} (${fmt(S6.annual_mm)} mm Wasser) mal meine Fläche (${fmt(S6.area_km2, S6.area_km2 < 1 ? 3 : 1)} km²) ergibt das Wasser, das ich verloren habe. Geteilt durch die Eisdichte (850 kg/m³) wird daraus Eis. Gleichmässig aufs Jahr verteilt sind das ${fmt(rate, rate < 1 ? 3 : 1)} m³ Eis pro Sekunde. Die Würfelkante ist die dritte Wurzel des Volumens, darum wächst der Würfel langsamer als die Zahl. Gerundet, ohne Gewähr.`,
+      `My ${S6.year} mass balance (${fmt(S6.annual_mm)} mm of water) times my area (${fmt(S6.area_km2, S6.area_km2 < 1 ? 3 : 1)} km²) gives the water I lost. Divided by the ice density (850 kg/m³) that becomes ice. Spread evenly over the year that is ${fmt(rate, rate < 1 ? 3 : 1)} m³ of ice per second. The cube edge is the cube root of the volume, so the cube grows more slowly than the number. Rounded, no guarantee.`,
     ],
     mount(box, api) {
       box.replaceChildren();
@@ -147,18 +169,24 @@ export function scaleChapter({ G }) {
       shown = null; lastStep = -1;
     },
     resize() { shown = null; if (scene && goal != null && !raf) raf = requestAnimationFrame(frame); },
-    render(p) {
+    render(p, i) {
       if (!scene) return;
-      // Lage zwischen den Stufen: in jedem Abschnitt erst stehen (erste Hälfte), dann gleitet der Würfel mit
-      // dem Scroll zur nächsten Stufe (zweite Hälfte). Kopf und Zahl zeigen die Stufe, der der Würfel am nächsten ist.
-      const pos = Math.min(p, 0.9999) * n;
-      const i = Math.floor(pos), t = pos - i;
-      const q = Math.min(n - 1, i + (i < n - 1 ? ease(Math.max(0, (t - 0.5) / 0.5)) : 0));
-      const a = Math.floor(q), f = q - a;
-      goal = Math.log(volAt(a)) + (f > 0 ? (Math.log(volAt(a + 1)) - Math.log(volAt(a))) * f : 0);
-      const label = Math.round(q);
-      if (label !== lastStep) { lastStep = label; writeStep(label); axis?.current(label); }
-      axis?.at(q / (n - 1));
+      const s0 = i > 0 ? until[i - 1] : 0, t = clamp((p - s0) / ((until[i] > 1 ? 1 : until[i]) - s0));
+      const ph = PHASES[i];
+      allow = ph.allow ?? null;
+      // Stufe q (0 … 5) stufenlos: Schritt 0 lässt den Würfel wachsen, ab Schritt 3 gleitet er in der ersten
+      // Hälfte des Schritts von der vorigen Zeitstufe zur neuen
+      let lv;
+      if (i === 0) lv = Math.log(volAt(0)) + Math.log(0.004) * (1 - ease(clamp(t / 0.7)));
+      else if (ph.stop === 0) lv = Math.log(volAt(0));
+      else {
+        const a = Math.log(volAt(ph.stop - 1)), b = Math.log(volAt(ph.stop));
+        lv = a + (b - a) * ease(clamp(t / 0.5));
+      }
+      goal = lv;
+      const q = ph.stop === 0 ? 0 : ph.stop - 1 + ease(clamp(t / 0.5));
+      if (i !== lastStep) { lastStep = i; writeStep(i); axis?.current(ph.stop); }
+      axis?.at(q);
       if (!raf) raf = requestAnimationFrame(frame);
     },
     destroy() { cancelAnimationFrame(raf); raf = 0; },

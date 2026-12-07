@@ -95,6 +95,17 @@ export function dustNote() {
   };
 }
 
+/** V9: Saharastaub kurz, für den Kurzbeschrieb in der Info-Spalte */
+export function dustShort() {
+  return {
+    text: L(
+      'Im Frühling lag dazu Saharastaub auf meinem Schnee. Er färbte ihn gelb-braun, so schluckte ich mehr Sonne und schmolz schneller.',
+      'On top of that, Saharan dust lay on my snow in spring. It turned it yellow-brown, so I absorbed more sun and melted faster.',
+    ),
+    source: { label: L('UZH Geographisches Institut, 28.09.2022', 'UZH Department of Geography, 28 Sep 2022'), url: DUST_SOURCE.url },
+  };
+}
+
 export function detail(data, slug, view, hs) {
   const out = detailOf(data, slug, view, hs);
   if (hs.year === 2022 && !out.extra) out.extra = dustNote();

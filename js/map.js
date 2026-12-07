@@ -102,8 +102,15 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
     }
     if (circle) {
       const g = svgEl('g', { class: 'map-circle' }, svg);
+      // V9: Karte in der Mitte weich abdunkeln (radialer Verlauf, kein harter Rand), damit der Kreis hervortritt
+      const gid = `map-dim-${key}`;
+      const grad = svgEl('radialGradient', { id: gid }, svgEl('defs', {}, g));
+      svgEl('stop', { offset: '0%', style: 'stop-color: #0f1d28; stop-opacity: var(--map-dim)' }, grad);
+      svgEl('stop', { offset: '62%', style: 'stop-color: #0f1d28; stop-opacity: calc(var(--map-dim) * 0.85)' }, grad);
+      svgEl('stop', { offset: '100%', style: 'stop-color: #0f1d28; stop-opacity: 0' }, grad);
       circ = {
         g,
+        dim: svgEl('circle', { class: 'map-dim', style: `fill: url(#${gid})` }, g),
         disc: svgEl('circle', { class: 'map-disc' }, g),
         spoke: svgEl('line', { class: 'map-spoke' }, g),
         text: svgText(g, { class: 'map-radius', 'text-anchor': 'middle' }, ''),
@@ -132,6 +139,7 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
     const [x, y] = toScreen(circle.lon, circle.lat);
     const r = rM / (metersPerPx(circle.lat, z) / k);
     circ.disc.setAttribute('cx', x); circ.disc.setAttribute('cy', y); circ.disc.setAttribute('r', Math.max(0, r));
+    circ.dim.setAttribute('cx', x); circ.dim.setAttribute('cy', y); circ.dim.setAttribute('r', Math.max(0, r * 1.32));
     circ.dot.setAttribute('cx', x); circ.dot.setAttribute('cy', y);
     // Speiche nach rechts oben, Beschriftung in der Mitte darüber
     const a = -Math.PI / 5;

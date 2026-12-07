@@ -8,7 +8,7 @@ export const EN = {
   htCap: 'All Swiss glaciers, estimated from the measurements. About <b>79&nbsp;m³</b> more every second.',
   htLink: 'Where does this number come from?',
   claim: 'Four glaciers. Four characters. Pick one.',
-  claimNote: 'Move the mouse over a glacier to meet it. A click opens its story.',
+  claimNote: 'Move the mouse over a glacier on the map to meet it. A click opens its story.',
   claimNoteTouch: 'Tap a glacier to meet it. A second tap opens its story.',
   scroll: 'Scroll',
   tickerLabel: 'Live ticker',

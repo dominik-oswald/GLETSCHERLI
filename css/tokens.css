@@ -38,6 +38,14 @@
   --gain: var(--ssp-green);
   /* Saharastaub 2022: nur für diesen einen Hinweis */
   --dust: #b8894a;
+  /* V9: abstrakte Schweizer Karte im Hero und Kreis um den Zürich HB */
+  --ch-fill: #ffffff;
+  --ch-line: #9fb2c1;
+  --lake: #d6e5ef;
+  --map-bg: #f3f7fa;
+  --circle-color: var(--accent);
+  --circle-w: 2;
+  --map-dim: 0.22;
   --sky-0: #c9d9e6;
   --sky-1: #eef4f8;
 
