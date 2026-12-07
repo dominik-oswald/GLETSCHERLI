@@ -70,6 +70,13 @@ export async function loadData() {
     // V7 «Lebenserwartung»: ein Punkt pro Klimaszenario (GloGEM). Der Pizol gilt als erloschen: dort bleiben
     // die Punkte der gemessenen Fläche (analyse.py).
     if (slug !== 'pizol') g.hotspots.future = ['ssp126', 'ssp245', 'ssp585'].map((id) => ({ id, kind: 'ssp', year: null }));
+    // V13: die drei grössten Plus-Jahre bekommen eigene Punkte im Balkendiagramm. Das Panel erklärt aus den
+    // Messwerten, warum (Winter und Sommer im Vergleich zum Mittel). Der Pizol hatte nie ein Plus.
+    const plus = mb.filter((x) => x.annual_mm > 0).sort((a, b) => b.annual_mm - a.annual_mm).slice(0, 3);
+    plus.forEach((x, i) => {
+      if (!g.hotspots.bars.some((h) => h.year === x.year)) g.hotspots.bars.push({ id: `plus${x.year}`, kind: 'plus', year: x.year, rank: i + 1 });
+    });
+    g.hotspots.bars.sort((a, b) => a.year - b.year);
   }
   data.scenarios = extern.fakten.find((f) => f.id === 'aletsch_szenarien');
   data.extinct = extern.fakten.find((f) => f.id === 'pizol_erloschen');

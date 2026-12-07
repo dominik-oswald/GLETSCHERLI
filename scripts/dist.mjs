@@ -15,7 +15,8 @@ await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 for (const p of COPY) await cp(path.join(ROOT, p), path.join(OUT, p), { recursive: true, filter: (src) => !path.basename(src).startsWith('.') });
 
-// Netlify: Kacheln und Relief ändern sich nie → lange cachen; HTML, JS, CSS und Daten immer frisch prüfen
+// Netlify: Kacheln und Relief ändern sich nie → lange cachen; HTML, JS, CSS und Daten immer frisch prüfen.
+// Neue Bilder in assets/ brauchen darum eine neue Adresse (Relief: ?v=13 in data/relief.json).
 await writeFile(path.join(OUT, '_headers'), `/assets/*
   Cache-Control: public, max-age=31536000, immutable
 

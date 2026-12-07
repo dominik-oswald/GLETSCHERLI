@@ -11,7 +11,7 @@
 // Die y-Achse bleibt fest, damit die Balken in jedem Schritt vergleichbar sind.
 
 import { L } from '../i18n.js';
-import { fmt, signed, clamp, lerp, svgEl, svgText, prefersReducedMotion } from '../util.js';
+import { fmt, signed, clamp, lerp, svgEl, svgText, prefersReducedMotion, h } from '../util.js';
 import { layer } from '../data.js';
 import { ticks, mountFrame, hotspotButtons } from './frame.js';
 
@@ -77,10 +77,16 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
     },
     {
       title: L('Weitere Highlights entdecken.', 'Discover more highlights.'),
-      text: L(
-        `Die Punkte markieren besondere Jahre von mir. <b>Klick auf einen Punkt</b>, dann erzähle ich rechts mehr: was in dem Jahr geschah und wie es im Vergleich dasteht.`,
-        `The dots mark special years of mine. <b>Click a dot</b> and I will tell you more on the right: what happened that year and how it compares.`,
-      ),
+      // V13: auch die drei grössten Plus-Jahre haben einen Punkt
+      text: list.some((hs) => hs.kind === 'plus')
+        ? L(
+          `Die Punkte markieren besondere Jahre von mir: unten die schlimmsten, oben meine <b>drei grössten Plus-Jahre</b>. <b>Klick auf einen Punkt</b>, dann erzähle ich rechts mehr, auch warum ich damals zulegen konnte.`,
+          `The dots mark special years of mine: the worst ones at the bottom, my <b>three biggest gains</b> at the top. <b>Click a dot</b> and I will tell you more on the right, including why I could gain back then.`,
+        )
+        : L(
+          `Die Punkte markieren besondere Jahre von mir. <b>Klick auf einen Punkt</b>, dann erzähle ich rechts mehr: was in dem Jahr geschah und wie es im Vergleich dasteht.`,
+          `The dots mark special years of mine. <b>Click a dot</b> and I will tell you more on the right: what happened that year and how it compares.`,
+        ),
     },
   ];
   const until = [0.13, 0.3, 0.5, 0.66, 0.82, 1.01];
@@ -111,7 +117,7 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
   }
 
   let F, x, y, hsb, svg, gPlot, bars = [], els = {}, curI = 0, curP = 0, selYear = null;
-  let dom = null, goal = null, raf = 0, lastT = 0, upto = first;
+  let dom = null, goal = null, raf = 0, lastT = 0, upto = first, explored = false;
   const reduce = prefersReducedMotion();
 
   function layout() {
@@ -210,6 +216,7 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
       els.note.style.opacity = 1;
     } else els.note.style.opacity = 0;
     // Punkte: erst im letzten Schritt
+    let hintAt = null;
     for (const hs of list) {
       const m = G.mbByYear.get(hs.year);
       if (!m) continue;
@@ -218,8 +225,21 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
       const inView = px >= PAD.l - 2 && px <= W - PAD.r + 2;
       hsb.place(hs.id, clamp(px, 0, W), py, px > W - PAD.r - 90 ? 'left' : 'right');
       hsb.show(hs.id, curI >= 5 && inView);
+      // V13: Hinweis «weitere Infos» zeigt auf das Plus-Jahr ganz rechts (links oben steht der Achsentitel),
+      // ohne Plus-Jahre auf den Punkt ganz rechts
+      if (inView && (!hintAt || hs.kind === 'plus' || !hintAt.plus)) hintAt = { px, py, plus: hs.kind === 'plus' };
     }
     hsb.tidy();
+    if (els.hint) {
+      const on = curI >= 5 && !explored && !!hintAt;
+      if (hintAt) {
+        // über einem Plus-Punkt ist oben frei, unter einem Minus-Punkt unten
+        els.hint.classList.toggle('hs-hint--below', !hintAt.plus);
+        els.hint.style.setProperty('--x', `${hintAt.px.toFixed(1)}px`);
+        els.hint.style.setProperty('--y', `${(hintAt.plus ? Math.max(hintAt.py, 64) : hintAt.py).toFixed(1)}px`);
+      }
+      els.hint.classList.toggle('on', on);
+    }
   }
 
   // weiches Nachführen der Domäne (und des Wachstums), Zeitkonstante 0.3 s
@@ -246,8 +266,12 @@ export function barsChapter({ G, ariaFor, onHotspot }) {
     steps, until,
     mount(box) {
       F = mountFrame(box, () => layout());
-      hsb = hotspotButtons(F.layer, list, { label: (hs) => String(hs.year), aria: ariaFor('bars'), onClick: (hs, btn) => onHotspot('bars', hs.id, btn) });
-      F.layer.classList.add('hs-pulse');
+      hsb = hotspotButtons(F.layer, list, { label: (hs) => String(hs.year), aria: ariaFor('bars'), onClick: (hs, btn) => { explored = true; els.hint?.classList.remove('on'); onHotspot('bars', hs.id, btn); } });
+      // V13: Jahreszahl als kleiner Knopf mit Pfeil, Puls als eigener Ring über der Zahl, ein Hinweis mit Pfeil
+      F.layer.classList.add('hs-pulse', 'hs-cta');
+      els.hint = h('div', { class: 'hs-hint', 'aria-hidden': 'true' });
+      els.hint.innerHTML = `<span class="hs-hint-text">${L('Klick auf die Punkte<br>für weitere Infos', 'Click the dots<br>for more')}</span><svg viewBox="0 0 34 30"><path d="M32,3 C20,3 9,9 5,25"/><path d="M1,19 L5,26 L11,21"/></svg>`;
+      F.layer.append(els.hint);
       goal = target(0, 0);
       dom = goal.dom.slice();
       upto = goal.upto;

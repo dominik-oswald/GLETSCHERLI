@@ -9,8 +9,9 @@
 // Bundeshaus (schräg wie der Würfel) statt Olympiabecken, dazu der Burj Khalifa für den letzten Schritt.
 
 import { REFERENCES } from '../config.js';
-import { svgEl, fmtMeters, clamp } from '../util.js';
+import { svgEl, svgText, fmtMeters, clamp } from '../util.js';
 import { L, onLang } from '../i18n.js';
+import { PANORAMA } from './panorama.js';
 
 const DEPTH = 0.34; // Tiefe der schrägen Würfelseiten (Anteil der Kante)
 // Bundeshaus, schematisch: Front 90 m, Tiefe 40 m schräg nach hinten, Kuppel in der Mitte
@@ -24,6 +25,8 @@ let sceneCount = 0;
 // center: Reihe senkrecht in die Fläche setzen und Objekte weglassen, die nur noch Punkte wären
 export function createScene(svg, { minViewM = 4, center = false } = {}) {
   svg.innerHTML = '';
+  // V13: Bühne (Berge im Hintergrund, Boden mit Tiefe und Meter-Raster), damit nichts mehr in der Luft hängt
+  const stage = center ? buildStage(svg) : null;
   const ground = svgEl('line', { class: 'ground' }, svg);
   const refsG = svgEl('g', {}, svg);
   const cube = buildCube(svgEl('g', {}, svg));
@@ -32,6 +35,12 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
   const refs = REFERENCES.map((r) => {
     const g = svgEl('g', { class: 'ref-group' }, refsG);
     const body = svgEl('g', {}, g);
+    // V13: Schatten auf dem Boden (Grundfläche nach hinten, etwas nach rechts geworfen), vor dem Objekt gezeichnet
+    const sh = SHADOW[r.key];
+    if (sh != null) {
+      const dx = sh * DEPTH, dy = sh * DEPTH * 0.6, cast = r.h * 0.1, m = Math.max(0.05, r.w * 0.03);
+      svgEl('path', { class: 'obj-shadow', d: `M${-m},0.02 L${r.w + m + cast},0.02 L${r.w + m + cast + dx},${-dy} L${-m + dx},${-dy} Z` }, body);
+    }
     DRAW[r.key](body);
     const label = svgEl('text', { class: 'scene-label', 'text-anchor': 'middle' }, g);
     label.textContent = L(r.label, r.labelEn);
@@ -69,7 +78,7 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
     if (!W) readSize();
     if (!measured) measureLabels();
     const edge = Math.cbrt(Math.max(0, volumeM3));
-    const padTop = 30, padBottom = 36;
+    const padTop = 30, padBottom = center ? 54 : 36;   // V13: unten Platz für die Quellenzeile der Bühne
     const baseY = H - padBottom;
     // V10: ausdrücklich erlaubte Objekte (Burj Khalifa) passen immer ganz ins Bild, auch neben einem kleinen Würfel
     const pinned = (r) => allowSet?.has(r.key) || forceSet?.has(r.key);
@@ -107,6 +116,7 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
     // Würfel
     const e = Math.max(edge * k, 0.01);
     const x0 = 4 + e * PUDDLE_L + view.ox;
+    stage?.update(W, H, groundY, k, x0, e);
     cube.g.setAttribute('transform', `translate(${x0.toFixed(1)},${groundY}) scale(${e.toFixed(3)})`);
     cube.detail.style.display = e > 40 ? '' : 'none';
     cubeLabel.textContent = edge > 0.05 ? `${fmtMeters(edge)} ${L('Kante', 'edge')}` : '';
@@ -173,6 +183,139 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
     for (const r of refs) r.text.textContent = L(r.label, r.labelEn);
     measured = false;
   });
+  return { update };
+}
+
+// V13: Tiefe der Grundfläche in Metern für den Schatten (Staumauer: keiner, sie steht zwischen Felsflanken)
+const SHADOW = { person: 0.5, car: 1.8, bus: 2.6, house: 8, block: 12, bundeshaus: 40, tower: 30, burj: 70 };
+const NICE = [1, 2, 5];
+/** kleinste «runde» Länge (1, 2, 5 × 10ⁿ m), die mindestens px Pixel lang ist */
+function niceStep(k, px) {
+  let p = 10 ** Math.floor(Math.log10(px / k));
+  for (;;) { for (const n of NICE) if (n * p * k >= px) return n * p; p *= 10; }
+}
+const fmtStep = (m) => (m >= 1000 ? `${m / 1000} km` : `${m} m`);
+
+/**
+ * V13: Bühne hinter der Reihe, alles in Bildschirmpixeln:
+ * - zwei Bergketten im Dunst (fern, fest wie ein Horizont, wachsen nicht mit dem Massstab)
+ * - der Boden als Fläche mit Tiefe in derselben Schrägsicht wie der Würfel, nach hinten ausgeblendet
+ * - darauf ein Raster in runden Metern (1, 2, 5 × 10ⁿ) ab der Vorderkante des Würfels, feinere Linien blenden
+ *   weich ein und aus, wenn der Massstab wechselt; rechts unten steht, wie gross ein Feld ist
+ * - unter der Vorderkante ein schmaler Erdschnitt, links und rechts blendet alles weich aus
+ */
+function buildStage(svg) {
+  const id = ++sceneCount;
+  const defs = svgEl('defs', {}, svg);
+  const grad = (gid, stops, attrs) => {
+    const gr = svgEl('linearGradient', { id: gid, ...attrs }, defs);
+    for (const [o, c, a] of stops) svgEl('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, gr);
+    return gr;
+  };
+  // links und rechts weich ausblenden
+  grad(`stH${id}`, [[0, '#fff', 0], [0.1, '#fff', 1], [0.9, '#fff', 1], [1, '#fff', 0]], { x1: 0, x2: 1, y1: 0, y2: 0 });
+  const maskH = svgEl('mask', { id: `stM${id}`, maskUnits: 'userSpaceOnUse' }, defs);
+  const maskRect = svgEl('rect', { fill: `url(#stH${id})` }, maskH);
+  // Boden: vorne getönt, nach hinten im Dunst; Raster ebenso; Erdschnitt nach unten
+  const floorG = grad(`stF${id}`, [[0, 'var(--floor)', 1], [1, 'var(--floor)', 0]], { gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0 });
+  const gridG = grad(`stG${id}`, [[0, '#fff', 1], [1, '#fff', 0]], { gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0 });
+  const maskG = svgEl('mask', { id: `stGm${id}`, maskUnits: 'userSpaceOnUse' }, defs);
+  const maskGRect = svgEl('rect', { fill: `url(#stG${id})` }, maskG);
+  const cutG = grad(`stC${id}`, [[0, 'var(--floor-cut)', 1], [1, 'var(--floor-cut)', 0]], { gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0 });
+
+  const root = svgEl('g', { class: 'stage', mask: `url(#stM${id})` }, svg);
+  // V13: echte Silhouette (scripts/panorama.py): vier Ketten vom Niederhorn aus, fern (hell) bis nah (dunkler)
+  const mtnG = svgEl('g', { class: 'stage-mtns' }, root);
+  const ranges = PANORAMA.bands.map((_, k) => svgEl('path', { class: `stage-mtn stage-mtn--${k}` }, mtnG)).reverse();
+  const peakG = svgEl('g', { class: 'stage-peaks' }, mtnG);
+  const floor = svgEl('rect', { fill: `url(#stF${id})` }, root);
+  const cut = svgEl('rect', { fill: `url(#stC${id})` }, root);
+  const gridWrap = svgEl('g', { mask: `url(#stGm${id})` }, root);
+  const fine = svgEl('path', { class: 'stage-grid' }, gridWrap);
+  const coarse = svgEl('path', { class: 'stage-grid' }, gridWrap);
+  const label = svgEl('text', { class: 'stage-label', 'text-anchor': 'end' }, svg);
+  const credit = svgEl('text', { class: 'stage-label stage-credit' }, svg);
+  const creditText = () => L(`Hintergrund: ${PANORAMA.view} → Eiger, Mönch, Jungfrau (berechnet aus Höhendaten)`, `Background: ${PANORAMA.view} → Eiger, Mönch, Jungfrau (computed from elevation data)`);
+
+  /**
+   * Ketten als Pfade bauen. Grad → Pixel: waagrecht ab dem linken Rand des Blickfelds, rechts wird abgeschnitten,
+   * senkrecht überhöht auf hMax.
+   */
+  function buildMountains(W, hMax) {
+    const [az0, az1] = PANORAMA.az, n = PANORAMA.bands[0].length;
+    // links steht meist der Würfel: das Dreigestirn liegt rechts der Mitte
+    const monch = PANORAMA.peaks.find((p) => p.name === 'Mönch').az;
+    // 80° Blickfeld über die Breite (ab dem Wetterhorn), der Mönch bei 55 %
+    const pxDeg = W / 80, azL = Math.max(az0, monch - 44);
+    const x = (az) => (az - azL) * pxDeg;
+    // Grundlinie 1.3° über dem Horizont: darunter liegen nur Thunersee und Vorland, sonst stünde eine flache Wand da
+    const base = 1.3, top = Math.max(...PANORAMA.peaks.map((p) => p.a)) / 100;
+    const yOf = (a) => -Math.max(0, (a / 100 - base) / (top - base)) * hMax;
+    PANORAMA.bands.forEach((band, k) => {
+      // das nächste Band (unter 5 km) ist der Grat, auf dem man steht: es stünde als Wand links im Bild
+      if (k === 0) { ranges[ranges.length - 1].setAttribute('d', ''); return; }
+      let d = `M${x(az0).toFixed(1)},0`;
+      for (let i = 0; i < n; i++) d += `L${x(az0 + ((az1 - az0) * i) / (n - 1)).toFixed(1)},${yOf(band[i]).toFixed(1)}`;
+      ranges[ranges.length - 1 - k].setAttribute('d', `${d}L${x(az1).toFixed(1)},0Z`);
+    });
+    peakG.replaceChildren();
+    for (const p of PANORAMA.peaks) {
+      if (!['Eiger', 'Mönch', 'Jungfrau'].includes(p.name)) continue;
+      const px = x(p.az), py = yOf(p.a);
+      svgEl('line', { x1: px, x2: px, y1: py - 4, y2: py - 9 }, peakG);
+      svgText(peakG, { x: px, y: py - 12, 'text-anchor': 'middle' }, p.name);
+    }
+  }
+
+  onLang(() => { credit.textContent = creditText(); });
+  let lastW = 0, lastH = 0, lastKey = '';
+
+  function update(W, H, g, k, x0, e = 0) {
+    const FB = Math.round(Math.min(70, Math.max(30, H * 0.15)));   // Tiefe des Bodens in px
+    const back = g - FB;
+    if (W !== lastW || H !== lastH) {
+      lastW = W; lastH = H;
+      buildMountains(W, Math.min(170, Math.max(56, H * 0.4)));
+      credit.textContent = creditText();
+      credit.setAttribute('x', 6);
+      for (const r of [maskRect, maskGRect]) { r.setAttribute('x', -20); r.setAttribute('width', W + 40); r.setAttribute('y', -20); r.setAttribute('height', H + 40); }
+      maskRect.setAttribute('x', 0); maskRect.setAttribute('width', W);
+      label.setAttribute('x', W - 6);
+    }
+    mtnG.setAttribute('transform', `translate(0,${(back + 2).toFixed(1)})`);
+    floor.setAttribute('x', 0); floor.setAttribute('width', W); floor.setAttribute('y', back); floor.setAttribute('height', FB);
+    floorG.setAttribute('y1', g); floorG.setAttribute('y2', back);
+    gridG.setAttribute('y1', g); gridG.setAttribute('y2', back + FB * 0.15);
+    cut.setAttribute('x', 0); cut.setAttribute('width', W); cut.setAttribute('y', g); cut.setAttribute('height', 12);
+    cutG.setAttribute('y1', g); cutG.setAttribute('y2', g + 12);
+
+    // Raster: Linien in die Tiefe (Schrägsicht wie der Würfel) und quer dazu, Abstand in runden Metern
+    const big = niceStep(k, 34);
+    const idx = NICE.indexOf(big / 10 ** Math.floor(Math.log10(big) + 1e-9));
+    const small = idx === 1 ? big / 2 : idx === 2 ? big / 2.5 : big / 2;
+    const a = Math.max(0, Math.min(1, (small * k - 9) / 16));   // feine Linien blenden mit dem Massstab ein
+    const key = `${big}|${k.toFixed(4)}|${g}|${x0.toFixed(1)}|${W}`;
+    if (key !== lastKey) {
+      lastKey = key;
+      const lines = (step) => {
+        if (step * k < 4) return '';
+        const px = step * k, run = FB / 0.6;     // Tiefe: pro Pixel nach oben 1/0.6 Pixel nach rechts
+        let d = '';
+        const i0 = Math.ceil((-run - x0) / px), i1 = Math.floor((W - x0) / px);
+        for (let i = i0; i <= i1; i++) { const x = x0 + i * px; d += `M${x.toFixed(1)},${g}L${(x + run).toFixed(1)},${back}`; }
+        for (let y = g - px * DEPTH * 0.6; y > back; y -= px * DEPTH * 0.6) d += `M0,${y.toFixed(1)}H${W}`;
+        return d;
+      };
+      coarse.setAttribute('d', lines(big));
+      fine.setAttribute('d', a > 0.01 ? lines(small) : '');
+    }
+    fine.style.opacity = (a * 0.55).toFixed(2);
+    label.textContent = L(`1 Feld = ${fmtStep(big)}`, `1 square = ${fmtStep(big)}`);
+    // Beschriftungen unter der Pfütze des Würfels (sie reicht bis rund 0.1 × Kante unter den Boden), mit Abstand
+    const ty = Math.min(H - 6, g + Math.max(34, e * 0.12 + 22));
+    label.setAttribute('y', ty.toFixed(1));
+    credit.setAttribute('y', ty.toFixed(1));
+  }
   return { update };
 }
 

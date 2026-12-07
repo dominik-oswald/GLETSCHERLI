@@ -47,6 +47,8 @@
   --circle-w: 2;
   --map-dim: 0.3;                                    /* V10: um den Kreis abdunkeln, der Kreis bleibt hell */
   --relief: 0.9;                                     /* V10: Deckkraft des Reliefs im Hero */
+  --floor: #dfe8ef;                                  /* V13: Boden der Massstab-Szene (vorne), nach hinten im Dunst */
+  --floor-cut: #cfdbe5;                              /* V13: Erdschnitt unter der Vorderkante */
   --sky-0: #c9d9e6;
   --sky-1: #eef4f8;
 
@@ -57,7 +59,7 @@
   --rule: var(--line); --rule-2: var(--line-2); --muted: var(--mute);
 
   /* Schrift */
-  --font-text: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+  --font-text: "Inter", "Helvetica Neue", Arial, sans-serif;   /* V13: Inter statt Inter Tight (normale Laufweite, Buchstaben berühren sich nicht) */
   --font-num: "Instrument Serif", Georgia, serif;
   --font-scale: 1;                                   /* Grundgrösse (Admin), 1 = 16 px */
   --text-xs: 0.8125rem;

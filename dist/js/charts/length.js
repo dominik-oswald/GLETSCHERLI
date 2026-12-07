@@ -8,7 +8,9 @@
 //   3  «Zeichne selber weiter»: Zoom auf die Zeichenzone (gross)
 //   4  Auflösung: die gemessene Linie zeichnet sich ein, Zoom zurück auf alles, Urteil. V11: erst jetzt die Striche
 //      der anderen Personen, dazu eine Legende im Text (gemessen, deine Linie, die anderen)
-//   5  Karte: V12 Strecke ab dem Zürich HB statt Kreis, das Zungenende läuft mit dem Scrollen Jahr für Jahr weg
+//   5  Karte: V12 Strecke ab dem Zürich HB statt Kreis, das Zungenende läuft mit dem Scrollen Jahr für Jahr weg.
+//      V13: Die Strecke lässt sich um den Start drehen (am Ende ziehen), und über ein Suchfeld (swisstopo) kann man
+//      einen eigenen Startort wählen. Die Karte zeigt dafür den ganzen Umkreis um den Start.
 // V8 (Feedback V7): keine Zeilen mehr über dem Diagramm, y-Achse heisst nur «Zungenlänge» (ohne Jahreszahl),
 // Ticks «−1 km». Das Blau liegt UNTER der Linie: das Eis, das noch da ist. So schrumpft die Fläche mit dem Rückzug.
 // Beim Clariden wurde die Zunge nur bis 1942 gemessen; das Kapitel zeigt 1893–1942 und sagt das.
@@ -16,7 +18,7 @@
 import { L } from '../i18n.js';
 import { fmt, clamp, lerp, svgEl, svgText, h, prefersReducedMotion } from '../util.js';
 import { ticks, mountFrame, pathOf, hotspotButtons } from './frame.js';
-import { createMap } from '../map.js';
+import { createMap, liveTiles, tilesCover } from '../map.js';
 import { fakeStriche } from './striche.js';
 
 const PAD = { l: 64, r: 64, t: 34, b: 30 };
@@ -86,16 +88,6 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
     if (rel < 0.94) return L(`kurz vor ${dem}`, `just short of ${g.name}`);
     return L(fem ? `etwa bei der ${g.name}` : `etwa beim ${g.name}`, `at about ${g.name}`);
   };
-  // dieser Ausschnitt: HB und das Ende der Strecke, mit Rand
-  const ends = (() => {
-    const c = Math.cos((hb.lat * Math.PI) / 180);
-    const dx = (goalPlace.lon - hb.lon) * 111320 * c, dy = (goalPlace.lat - hb.lat) * 110574, d = Math.hypot(dx, dy);
-    const e = { lon: hb.lon + (dx / d) * rM / (111320 * c), lat: hb.lat + (dy / d) * rM / 110574 };
-    const lon0 = Math.min(hb.lon, e.lon, goalPlace.lon), lon1 = Math.max(hb.lon, e.lon, goalPlace.lon);
-    const lat0 = Math.min(hb.lat, e.lat, goalPlace.lat), lat1 = Math.max(hb.lat, e.lat, goalPlace.lat);
-    const pad = (rM * 0.35) / 110574, padL = pad / c * 1.4;
-    return [lon0 - padL, lat0 - pad, lon1 + padL, lat1 + pad];
-  })();
 
   // ---------- Linien «der drei Personen vor dir»: simuliert, bei jedem Laden neu (js/charts/striche.js)
   // einmal pro Laden und Gletscher (bleibt beim Sprachwechsel gleich)
@@ -143,6 +135,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
     { title: L('Zeichne selber weiter.', 'Draw it yourself.'), text: '', extra: true },
     { title: L('Gemessen.', 'Measured.'), text: '', extra: true },
     {
+      extra: true,   // V13: drehen und eigener Startort
       title: L(`${len(real)} ab dem Zürich HB.`, `${len(real)} from Zurich HB.`),
       text: L(
         `Stell dir vor, meine Zunge hätte ${y0} am <b>Zürcher Hauptbahnhof</b> geendet. ${oldOnly ? `${last}, bei der letzten Messung, endete sie` : `${last} endet sie`} <b>${howFar()}</b>, ${len(real)} weiter, Luftlinie. Zu Fuss wären das rund <b>${walk} Minuten</b>. Jeder Strich ist ${decade === 10 ? 'ein Jahrzehnt' : 'fünf Jahre'}: Je weiter die Striche auseinanderliegen, desto schneller habe ich mich zurückgezogen.`,
@@ -235,7 +228,191 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
   }
   function mountUi() {
     els.uis = [buildUi(api.extraEl(DRAW)), buildUi(api.extraEl(MEAS))];
+    mountExplore(api.extraEl(MAP));
     update();
+  }
+
+  // ---------- V13: Strecke drehen und eigener Startort
+  // Start (anchor), Richtung (dir, Einheitsvektor Ost/Nord) und Jahr an der Spitze überleben den Neubau der Karte.
+  const HB = { lon: hb.lon, lat: hb.lat, name: 'Zürich HB', hb: true };
+  let anchor = HB, dir = null, routeS = 0, routeYear = '', ex = null, lookup = 0, everTurned = false;
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const GEO = 'https://api3.geo.admin.ch/rest/services';
+  const COMPASS = [['Norden', 'north'], ['Nordosten', 'north-east'], ['Osten', 'east'], ['Südosten', 'south-east'], ['Süden', 'south'], ['Südwesten', 'south-west'], ['Westen', 'west'], ['Nordwesten', 'north-west']];
+  const compass = (d) => { const b = (Math.atan2(d.ex, d.ny) * 180) / Math.PI; return L(...COMPASS[((Math.round(b / 45) % 8) + 8) % 8]); };
+  const metersTo = (a, p) => Math.hypot((p.lon - a.lon) * 111320 * Math.cos((a.lat * Math.PI) / 180), (p.lat - a.lat) * 110574);
+
+  function buildMap() {
+    const halfM = rM * 1.12;
+    const local = data.karten.karten[mapKey];
+    // lokale Kacheln, wenn sie den ganzen Umkreis abdecken, sonst live von swisstopo (gleiche graue Karte)
+    const tiles = anchor.hb && tilesCover(local, anchor.lon, anchor.lat, halfM * 1.08) ? local : liveTiles(anchor.lon, anchor.lat, halfM * 1.6, local.z);
+    map = createMap(mapEl, {
+      key: mapKey, tiles, focus: { center: [anchor.lon, anchor.lat], halfM }, fit: 0.96,
+      places: anchor.hb ? zh.filter((p) => p.main || p === goalPlace || p.d < rM * 1.3) : [{ name: anchor.name.length > 30 ? `${anchor.name.slice(0, 29)}…` : anchor.name, lon: anchor.lon, lat: anchor.lat, main: true }],
+      route: { from: anchor, to: goalPlace, dir, total: rM, marks, turned: everTurned },
+      onTurn: (d) => { dir = { ex: d.ex, ny: d.ny }; everTurned = true; readout(d.done); },
+    });
+    map.setRoute(routeS, routeYear);
+    mapEl.setAttribute('aria-label', L(`Karte: eine Strecke von ${len(real)} ab ${anchor.name}`, `Map: a distance of ${len(real)} from ${anchor.name}`));
+    readout(true);
+  }
+
+  /** Was liegt an der Spitze? Start, Richtung, nächster bekannter Ort (nur um den HB) und PLZ-Ort (swisstopo) */
+  function readout(done) {
+    if (!ex || !map) return;
+    const e = map.end(), d = map.dir();
+    const near = anchor.hb ? zh.filter((p) => !p.main).map((p) => ({ p, m: metersTo(e, p) })).sort((a, b) => a.m - b.m)[0] : null;
+    const nearTxt = near && near.m < Math.max(250, rM * 0.15) ? esc(near.p.name) : '';
+    ex.start.innerHTML = `<b>${esc(anchor.name)}</b>`;
+    ex.dir.textContent = compass(d);
+    if (!done) { ex.tip.textContent = nearTxt ? near.p.name : '…'; return; }
+    ex.tip.innerHTML = nearTxt ? `<b>${nearTxt}</b>` : '…';
+    const n = ++lookup;
+    const u = `${GEO}/all/MapServer/identify?geometry=${e.lon.toFixed(5)},${e.lat.toFixed(5)}&geometryType=esriGeometryPoint&layers=all:ch.swisstopo-vd.ortschaftenverzeichnis_plz&tolerance=0&sr=4326&returnGeometry=false`;
+    fetch(u).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (n !== lookup) return;
+      const a = j?.results?.[0]?.attributes;
+      const place = a ? `${a.plz} ${a.langtext}` : L('ausserhalb der Schweiz', 'outside Switzerland');
+      ex.tip.innerHTML = nearTxt ? `<b>${nearTxt}</b>, ${esc(place)}` : `<b>${esc(place)}</b>`;
+    }).catch(() => { if (n === lookup && !nearTxt) ex.tip.textContent = '–'; });
+  }
+
+  function setAnchor(p) {
+    anchor = p;
+    if (map) dir = map.dir();
+    ex.back.hidden = !!p.hb;
+    mapTexts();
+    if (map) buildMap();
+  }
+  /** Titel und Text des Kartenschritts: beim HB wie in V12, bei einem eigenen Start mit dessen Namen */
+  function mapTexts() {
+    if (!api) return;
+    if (anchor.hb) { api.setTitle(MAP, steps[MAP].title); api.setText(MAP, steps[MAP].text); return; }
+    const n = esc(anchor.name);
+    const short = anchor.name.length <= 18;
+    api.setTitle(MAP, short ? L(`${len(real)} ab ${anchor.name}.`, `${len(real)} from ${anchor.name}.`) : L(`${len(real)} ab deinem Ort.`, `${len(real)} from your place.`));
+    api.setText(MAP, L(
+      `Stell dir vor, meine Zunge hätte ${y0} bei <b>${n}</b> geendet. ${oldOnly ? `${last}, bei der letzten Messung, endete sie` : `${last} endet sie`} <b>${len(real)} weiter</b>, Luftlinie. Zu Fuss wären das rund <b>${walk} Minuten</b>. Jeder Strich ist ${decade === 10 ? 'ein Jahrzehnt' : 'fünf Jahre'}.`,
+      `Imagine my tongue had ended at <b>${n}</b> in ${y0}. ${oldOnly ? `In ${last}, at the last measurement, it ended` : `In ${last} it ends`} <b>${len(real)} further</b>, as the crow flies. On foot that would take about <b>${walk} minutes</b>. Each tick is ${decade === 10 ? 'a decade' : 'five years'}.`,
+    ));
+  }
+
+  async function searchPlaces(q) {
+    const u = `${GEO}/api/SearchServer?type=locations&sr=4326&limit=6&lang=${L('de', 'en')}&searchText=${encodeURIComponent(q)}`;
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(String(r.status));
+    const j = await r.json();
+    const plain = (html) => new DOMParser().parseFromString(html, 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+    // Bezirke, Kantone und Parzellen sind kein Startpunkt; « - Gemeinden» hinter Ortsnamen weglassen
+    const rows = (j.results || []).filter((x) => x.attrs && Number.isFinite(x.attrs.lat) && !['parcel', 'district', 'kantone'].includes(x.attrs.origin))
+      .map((x) => {
+        const name = plain(x.attrs.label).replace(/ - .*$/, '');
+        return { name, base: name.replace(/\s*\(.*$/, '').trim(), origin: x.attrs.origin, cls: x.attrs.objectclass, lon: x.attrs.lon, lat: x.attrs.lat };
+      });
+    // Gemeinde: Mitte der Fläche liegt oft im Wald (Chur). Besser der Siedlungspunkt mit gleichem Namen (Ortsmitte).
+    for (const r of rows) {
+      if (r.origin !== 'gg25') continue;
+      const s2 = rows.find((q) => q.cls === 'TLM_SIEDLUNGSNAME' && q.base === r.base);
+      if (s2) { r.lon = s2.lon; r.lat = s2.lat; r.merged = true; }
+    }
+    const seen = new Set();
+    return rows.filter((r) => {
+      if (rows.some((q) => q.merged && q !== r && q.base === r.base && r.cls === 'TLM_SIEDLUNGSNAME')) return false;
+      if (seen.has(r.name)) return false;
+      seen.add(r.name);
+      return true;
+    }).map(({ name, lon, lat }) => ({ name, lon, lat }));
+  }
+
+  function mountExplore(c) {
+    if (!c) return;
+    c.replaceChildren();
+    const id = `len-q-${slug}`;
+    const wrap = h('div', { class: 'len-explore' });
+    const facts = h('dl', { class: 'len-facts' });
+    const row = (k) => { const dt = h('dt', {}, k), dd = h('dd', {}); facts.append(dt, dd); return dd; };
+    const start = row(L('Start', 'Start')), dirEl = row(L('Richtung', 'Direction')), tip = row(L('Spitze bei', 'Tip near'));
+    const form = h('form', { class: 'len-search', role: 'search' });
+    const head = h('div', { class: 'len-search-head' });
+    const lab = h('label', { class: 'len-search-lab', for: id }, L('Starte bei dir:', 'Start where you are:'));
+    const field = h('div', { class: 'len-search-row' });
+    const input = h('input', { id, type: 'search', placeholder: L('Ort oder Adresse in der Schweiz', 'Place or address in Switzerland'), autocomplete: 'off', spellcheck: 'false', 'aria-autocomplete': 'list', 'aria-controls': `${id}-list` });
+    const go = h('button', { type: 'submit', class: 'btn-line btn-line--solid' }, L('Suchen', 'Search'));
+    const list = h('ul', { class: 'len-results', id: `${id}-list`, role: 'listbox' });
+    list.hidden = true;
+    const msg = h('p', { class: 'len-msg', 'aria-live': 'polite' });
+    const back = h('button', { type: 'button', class: 'len-back' }, L('← Zürich HB', '← Zurich HB'));
+    back.setAttribute('aria-label', L('Zurück zum Zürich HB', 'Back to Zurich HB'));
+    back.hidden = true;
+    const src = h('p', { class: 'len-src' }, L('Suche und Karte: swisstopo. Deine Eingabe geht nur dorthin.', 'Search and map: swisstopo. What you type goes only there.'));
+    field.append(input, go, list);
+    head.append(lab, back);
+    form.append(head, field, msg, src);
+    wrap.append(facts, form);
+    c.append(wrap);
+    ex = { start, dir: dirEl, tip, back };
+
+    let found = [], q0 = '', t = 0, seq = 0;
+    const show = (items) => {
+      found = items;
+      list.replaceChildren(...items.map((p, i) => {
+        const b = h('button', { type: 'button', class: 'len-result', role: 'option' }, p.name);
+        b.addEventListener('click', () => pick(i));
+        const li = h('li', { role: 'presentation' });
+        li.append(b);
+        return li;
+      }));
+      list.hidden = !items.length;
+    };
+    const pick = (i) => {
+      const p = found[i];
+      if (!p) return;
+      show([]);
+      input.value = p.name;
+      msg.textContent = '';
+      setAnchor({ ...p, hb: false });
+    };
+    const run = async (q) => {
+      const n = ++seq;
+      try {
+        const items = await searchPlaces(q);
+        if (n !== seq) return null;
+        show(items);
+        msg.textContent = items.length ? '' : L('Nichts gefunden. Versuch einen Ort oder eine Adresse in der Schweiz.', 'Nothing found. Try a place or address in Switzerland.');
+        return items;
+      } catch {
+        if (n === seq) msg.textContent = L('Die Suche ist gerade nicht erreichbar.', 'The search is not reachable right now.');
+        return null;
+      }
+    };
+    input.addEventListener('input', () => {
+      const q = input.value.trim();
+      clearTimeout(t);
+      if (q.length < 2) { show([]); msg.textContent = ''; return; }
+      if (q === q0) return;
+      t = setTimeout(() => { q0 = q; run(q); }, 260);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' && !list.hidden) { list.querySelector('button')?.focus(); e.preventDefault(); }
+      if (e.key === 'Escape') show([]);
+    });
+    list.addEventListener('keydown', (e) => {
+      const bs = [...list.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { bs[Math.min(bs.length - 1, i + 1)]?.focus(); e.preventDefault(); }
+      if (e.key === 'ArrowUp') { (i <= 0 ? input : bs[i - 1]).focus(); e.preventDefault(); }
+      if (e.key === 'Escape') { show([]); input.focus(); }
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = input.value.trim();
+      if (q.length < 2) return;
+      clearTimeout(t);
+      const items = q === q0 && found.length ? found : (q0 = q, await run(q));
+      if (items?.length) { found = items; pick(0); }
+    });
+    back.addEventListener('click', () => { input.value = ''; show([]); msg.textContent = ''; setAnchor(HB); });
+    readout(true);
   }
   function update() {
     if (!els.uis) return;
@@ -521,7 +698,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
       box.classList.add('len-box');
       stageEl = box.closest('.stage');
       chartEl = h('div', { class: 'len-chart' });
-      mapEl = h('div', { class: 'len-map', role: 'img', 'aria-label': L(`Karte: eine Strecke von ${len(real)} ab dem Zürich HB Richtung ${goalPlace.name}`, `Map: a distance of ${len(real)} from Zurich HB towards ${goalPlace.name}`) });
+      mapEl = h('div', { class: 'len-map', role: 'group', 'aria-label': L(`Karte: eine Strecke von ${len(real)} ab dem Zürich HB Richtung ${goalPlace.name}`, `Map: a distance of ${len(real)} from Zurich HB towards ${goalPlace.name}`) });
       box.append(chartEl, mapEl);
       F = mountFrame(chartEl, () => layout());
       hsb = hotspotButtons(F.layer, list, { label: (hs) => String(hs.year), aria: ariaFor('length'), onClick: (hs, btn) => onHotspot('length', hs.id, btn) });
@@ -548,13 +725,7 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
       curP = p; curI = i;
       // Wer ohne «Prüfen» weiterscrollt, bekommt die Auflösung trotzdem (sonst bleibt die Story hängen)
       if (i >= MEAS && lastI <= DRAW && lastI >= 0 && !store.lrevealed) reveal();
-      if (i === MAP && !map) {
-        map = createMap(mapEl, {
-          key: mapKey, tiles: data.karten.karten[mapKey], focus: { rect: ends }, fit: 0.86,
-          places: zh.filter((p) => p.main || p === goalPlace || p.d < rM * 1.3),
-          route: { from: hb, to: goalPlace, total: rM, marks },
-        });
-      }
+      if (i === MAP && !map) buildMap();
       if (i >= MAP && !store.lrevealed) reveal();
       lastI = i;
       box.classList.toggle('is-map', i === MAP);
@@ -564,7 +735,8 @@ export function lengthChapter({ data, G, slug, store, ariaFor, onHotspot }) {
         // V12: das Jahr läuft mit dem Scrollen von der ersten bis zur letzten Messung
         const t = clamp((p - until[MEAS]) / ((1 - until[MEAS]) * 0.78));
         const yr = y0 + (last - y0) * (reduce ? 1 : ease(t) * 0.25 + t * 0.75);
-        map.setRoute(sAt(yr), String(Math.round(yr)));
+        routeS = sAt(yr); routeYear = String(Math.round(yr));
+        map.setRoute(routeS, routeYear);
       }
       goal = target(p, i);
       kick();

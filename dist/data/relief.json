@@ -6,7 +6,15 @@
  "w": 3315,
  "h": 2130,
  "files": {
-  "gross": "assets/relief/schweiz.jpg",
-  "klein": "assets/relief/schweiz-klein.jpg"
+  "gross": "assets/relief/schweiz.jpg?v=13",
+  "klein": "assets/relief/schweiz-klein.jpg?v=13"
+ },
+ "detail": {
+  "z": 11,
+  "x0": 273139,
+  "y0": 184085,
+  "w": 4223,
+  "h": 1805,
+  "file": "assets/relief/schweiz-detail.jpg?v=13"
  }
 }

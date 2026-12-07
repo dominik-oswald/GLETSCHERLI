@@ -1,8 +1,32 @@
-# tales (V10)
+# tales (V13)
 
-V10 baut auf V9 auf und setzt die dritte Feedback-Runde um. V2 bis V9 bleiben unverändert.
+V13 baut auf V12 auf. V2 bis V12 bleiben unverändert.
 
-## Was neu ist in V10
+## Was neu ist in V13
+
+- **Hero-Karte schärfer** (`scripts/relief.py`, `js/hero-map.js`): Über dem ganzen Relief liegt um die vier Gletscher ein Detailbild in doppelter Auflösung (Zoom 11), mit weichem Rand. Welches Bild lädt, hängt vom Bedarf ab (Kamera × Pixeldichte), nicht mehr von der Fenstergrösse. Ortsnamen stehen auf kleinen weissen Schildern.
+- **Massstab mit Bühne** (`js/charts/scene.js`): Boden mit Tiefe und Meter-Raster («1 Feld = …»), Schatten unter den Objekten, dahinter die echte Silhouette der Berner Alpen vom Niederhorn mit Eiger, Mönch und Jungfrau (`scripts/panorama.py` → `js/charts/panorama.js`).
+- **Plus/Minus:** Die drei grössten Plus-Jahre haben eigene Punkte. Das Panel erklärt sie aus Winter- und Sommerbilanz im Vergleich zum Mittel. Die Jahreszahlen sind kleine Knöpfe mit Pfeil, der Puls-Ring liegt über der Zahl, ein Hinweis «Klick auf die Punkte für weitere Infos» zeigt bis zum ersten Klick auf einen Punkt.
+- **Zunge als Strecke:** Die Strecke lässt sich um den Start drehen (am blauen Punkt ziehen). Über ein Suchfeld wählt man einen eigenen Startort in der Schweiz (swisstopo-Suche). Die Karte lädt dann die graue Landeskarte live. Links stehen Start, Richtung und wo die Spitze liegt (PLZ-Ort von swisstopo).
+- **Schrift:** Inter statt Inter Tight, alle Laufweiten normal.
+
+## Auf Netlify
+
+Die Seite ist rein statisch. Netlify liefert den Ordner `dist/` aus, gebaut wird dort nichts (`netlify.toml`).
+
+```
+npm run dist      # baut dist/ neu (nach jeder Änderung)
+```
+
+Dann eine der zwei Arten:
+- **Netlify Drop:** den Ordner `dist/` auf https://app.netlify.com/drop ziehen. Für ein Update dasselbe in den «Deploys» der bestehenden Site.
+- **Über Git:** den Ordner V13 als Repository mit Netlify verbinden. `dist/` muss mit eingecheckt sein, Base directory leer bzw. der Ordner mit `netlify.toml`.
+
+Was die Seite von aussen lädt (alles ohne Schlüssel, im Browser erlaubt): Schriften von Google Fonts, und nur im Kapitel «Zunge» die swisstopo-Dienste auf `api3.geo.admin.ch` (Suche, PLZ-Ort an der Spitze) und `wmts.geo.admin.ch` (Kacheln für einen eigenen Startort). Ohne Internet funktioniert alles ausser diesen beiden Dingen.
+
+`dist/_headers` lässt Netlify `/assets/*` ein Jahr lang cachen. Ändert sich ein Bild in `assets/`, braucht es darum eine neue Adresse: Die Relief-Bilder hängen `?v=13` an (in `data/relief.json`, von `scripts/relief.py` geschrieben). Bei einer neuen Version die Zahl erhöhen.
+
+## Was neu war in V10
 
 - **Hero: unter dem Ticker durch auf eine Relief-Karte** (`js/hero-map.js`, `js/main.js`)
   - Beim Scrollen fliegt man unter dem Liveticker durch. Er wird gross (um die grosse Zahl) und zieht oben aus dem Bild.
@@ -53,7 +77,9 @@ python3 scripts/icons.py        # Persona-Icons aus V7/Icons → js/persona-icon
 python scripts/szenarien.py     # GloGEM-Szenarien, braucht h5py und numpy (z. B. venv mit Python 3.13)
 ```
 
-Die Seite läuft offline. Einzige Ausnahme sind die Schriften von Google Fonts.
+npm run relief schreibt seit V13 auch das Detailbild `schweiz-detail.jpg`. Die Bergsilhouette der Massstab-Bühne: `python3 scripts/panorama.py` (Höhen aus den Terrain Tiles, AWS Open Data, etwa eine Minute).
+
+Die Seite läuft offline, ausser Google Fonts und der Ortssuche im Kapitel «Zunge» (siehe «Auf Netlify»).
 
 ## Aufbau
 
@@ -136,7 +162,10 @@ Die Seite läuft offline. Einzige Ausnahme sind die Schriften von Google Fonts.
   - swissALTI3D Reliefschattierung monodirektional (swisstopo WMTS, EPSG:3857, Zoom 10), 83 Kacheln.
   - Die PNG haben einen Alphakanal. Das Skript liest sie ohne Bibliothek und legt sie auf Weiss.
   - Flaches Land wird auf Grauwert 244 gehoben, damit die Karte hell bleibt. Ausserhalb der Landesgrenze ist alles weiss.
-  - Ausgabe: grosses Bild etwa 3300 × 2130 px (1.4 MB), dazu eine kleine Variante fürs Handy.
+  - Ausgabe: grosses Bild etwa 3300 × 2130 px (1.8 MB), dazu eine kleine Variante fürs Handy.
+  - V13: Detailbild um die vier Gletscher in Zoom 11 (4223 × 1805 px, 3.2 MB), gleiche Tonkurve. JPEG-Qualität 80.
+- **Bergsilhouette** (`scripts/panorama.py` → `js/charts/panorama.js`): Sichtlinien vom Niederhorn (1963 m) über 80–148° Blickfeld, Höhen aus Terrain Tiles (Mapzen, AWS Open Data; bis 20 km Zoom 12, weiter weg Zoom 11), Erdkrümmung mit Refraktion 0.13. Vier Distanzbänder, das nächste (der eigene Grat) wird nicht gezeigt.
+- **Ortssuche, Zunge** (im Browser, live): swisstopo SearchServer (`type=locations`). Bei Gemeinden nimmt die Seite den Siedlungspunkt statt der Flächenmitte. Der Ort an der Spitze kommt vom PLZ-Verzeichnis (`ch.swisstopo-vd.ortschaftenverzeichnis_plz`).
 
 Satzvarianten aus den Daten, wie in V6:
 - Pizol: kein einziges Plus, erloschen, statt Szenarien die gemessene Fläche
@@ -151,10 +180,10 @@ Satzvarianten aus den Daten, wie in V6:
 
 ## Stil
 
-#fff, Ink #2b2b2b, Akzent Blau #009BF4 (kleiner Text #0079C2), Inter Tight und Instrument Serif. Dazu kommen:
+#fff, Ink #2b2b2b, Akzent Blau #009BF4 (kleiner Text #0079C2), Inter (seit V13, vorher Inter Tight) und Instrument Serif, Laufweite überall normal. Dazu kommen:
 
 - Ampel für Szenarien: grün #2f8f5b, orange #e08a1e, rot #e41613. An jeder Linie steht der Name, damit sie auch ohne Farbe lesbar ist.
-- Massstab nach Figma: Zeit in Inter Tight 700 riesig, Verlust in Instrument Serif in Akzentfarbe.
+- Massstab nach Figma: Zeit in Inter 700 riesig, Verlust in Instrument Serif in Akzentfarbe.
 - Plus/Minus: Verlust im Rot, Zuwachs im Grün der Ampel.
 
 `api/` und `prompts/` liegen noch im Ordner (Chat aus V5), die Seite benutzt sie nicht.

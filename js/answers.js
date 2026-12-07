@@ -34,6 +34,7 @@ export function tag(data, slug, view, hs) {
     case 'first': return L(`${y}: Messbeginn`, `${y}: first year`);
     case 'best': return G.mbByYear.get(y).annual_mm > 0 ? L(`${y}: bestes Jahr`, `${y}: best year`) : L(`${y}: bestes Jahr, trotzdem Minus`, `${y}: best year, still a loss`);
     case 'lastplus': return L(`${y}: letztes Plus`, `${y}: last gain`);
+    case 'plus': return hs.rank === 1 ? L(`${y}: grösstes Plus`, `${y}: biggest gain`) : L(`${y}: ${hs.rank}. grösstes Plus`, `${y}: ${ordinalEn(hs.rank)} biggest gain`);
     case 'last': return L(`${y}: letztes Messjahr`, `${y}: last measured year`);
     case 'worst': return G.rank.get(y) === 1 ? L(`${y}: grösster Verlust`, `${y}: biggest loss`) : L(`${y}: ${G.rank.get(y)}. grösster Verlust`, `${y}: ${ordinalEn(G.rank.get(y))} biggest loss`);
     case 'record': return L(`${y}: neuer Rekord`, `${y}: new record`);
@@ -198,6 +199,7 @@ function mbDetail(data, slug, hs, G) {
     case 'snowwinter': lead = L(`${y} brachte so viel Schnee wie kein anderes Jahr: ${fmt(x.winter_mm)} mm. Der Sommer nahm trotzdem ${fmt(abs(x.summer_mm))} mm.`, `${y} brought more snow than any other year: ${fmt(x.winter_mm)} mm. Summer still took ${fmt(abs(x.summer_mm))} mm.`); break;
     case 'hotsummer': lead = L(`${y} schmolz im Sommer so viel wie nie: ${fmt(abs(x.summer_mm))} mm.`, `In ${y} summer melted more than ever: ${fmt(abs(x.summer_mm))} mm.`); break;
     case 'step': lead = L(`${y} war der grösste Schritt nach unten in meiner Summe.`, `${y} was the biggest step down in my running total.`); break;
+    case 'plus': lead = plusWhy(G, x, hs.rank); break;
     default: lead = '';
   }
   // Steht der Jahreswert schon im ersten Satz, nur noch die Wasserschicht nennen
@@ -223,6 +225,27 @@ function mbDetail(data, slug, hs, G) {
     bg: bgFor(slug, y),
     ask: { point: { glacier: slug, series: 'massenbilanz', year: y }, q: L(`Was war ${y} los?`, `What happened in ${y}?`), to: slug },
   };
+}
+
+/**
+ * V13: Warum ein Plus-Jahr? Nur aus den Messwerten: Schnee im Winter und Schmelze im Sommer, verglichen mit dem
+ * Mittel der ganzen Reihe, dazu der Rang. Ein Plus braucht beides oder sehr viel von einem.
+ */
+function plusWhy(G, x, rank) {
+  const s = G.stats, n = s.n, y = x.year;
+  const dW = x.winter_mm - s.wMean, dS = x.summer_mm - s.sMean;           // dS > 0: weniger Schmelze als im Mittel
+  const wR = n + 1 - G.winterRank.get(y), sR = n + 1 - G.summerRank.get(y);  // 1 = meister Schnee / wenigste Schmelze
+  const best = [L('bestes', 'best'), L('zweitbestes', 'second-best'), L('drittbestes', 'third-best')][rank - 1];
+  let t = L(`${y} war mein ${best} Jahr seit ${s.first}.`, `${y} was my ${best} year since ${s.first}.`);
+  const snow = L(`Im Winter fielen ${fmt(x.winter_mm)} mm Schnee, ${fmt(abs(dW))} mm ${dW >= 0 ? 'mehr' : 'weniger'} als im Mittel (Rang ${wR} von ${n} Wintern).`,
+    `In winter ${fmt(x.winter_mm)} mm of snow fell, ${fmt(abs(dW))} mm ${dW >= 0 ? 'more' : 'less'} than average (rank ${wR} of ${n} winters).`);
+  const melt = L(`Im Sommer schmolzen nur ${fmt(abs(x.summer_mm))} mm, ${fmt(abs(dS))} mm ${dS >= 0 ? 'weniger' : 'mehr'} als im Mittel (Rang ${sR} von ${n}, gezählt ab der geringsten Schmelze).`,
+    `In summer only ${fmt(abs(x.summer_mm))} mm melted, ${fmt(abs(dS))} mm ${dS >= 0 ? 'less' : 'more'} than average (rank ${sR} of ${n}, counting from the least melt).`);
+  if (dW > 0 && dS > 0) t += L(` Warum? Zwei Dinge kamen zusammen. ${snow} ${melt}`, ` Why? Two things came together. ${snow} ${melt}`);
+  else if (dS > 0) t += L(` Warum? Vor allem ein kühler Sommer. ${melt} ${snow}`, ` Why? Above all, a cool summer. ${melt} ${snow}`);
+  else t += L(` Warum? Vor allem viel Schnee. ${snow} ${melt}`, ` Why? Above all, lots of snow. ${snow} ${melt}`);
+  t += L(' So blieb mehr Schnee liegen, als wegschmolz.', ' So more snow stayed than melted away.');
+  return t;
 }
 
 /** «Warum?» als Wasserfall: Jahr = Mittel + Abweichung Winter + Abweichung Sommer (exakt bis auf Rundung des Mittels). */

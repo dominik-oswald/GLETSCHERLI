@@ -25,14 +25,16 @@ export const worldPx = (lon, lat, z) => {
 /** Meter pro Kachelpixel auf dieser Breite */
 export const metersPerPx = (lat, z) => (2 * Math.PI * R * Math.cos((lat * Math.PI) / 180)) / (TILE * 2 ** z);
 
-export function createMap(box, { key, tiles, focus, outline = null, places = [], circle = null, route = null, label = null, fit = 1 }) {
+export function createMap(box, { key, tiles, focus, outline = null, places = [], circle = null, route = null, label = null, fit = 1, onTurn = null }) {
   const z = tiles.z;
   box.classList.add('map');
   const wrap = h('div', { class: 'map-tiles', 'aria-hidden': 'true' });
   const layer = h('div', { class: 'map-layer' });
   for (let x = tiles.x0; x <= tiles.x1; x++) {
     for (let y = tiles.y0; y <= tiles.y1; y++) {
-      const img = h('img', { src: `assets/tiles/${key}/${z}_${x}_${y}.${tiles.ext}`, alt: '', width: TILE, height: TILE, decoding: 'async', loading: 'lazy', draggable: 'false' });
+      // V13: tiles.url(z, x, y) = Kacheln live von swisstopo (eigener Standort), sonst die lokalen
+      const src = tiles.url ? tiles.url(z, x, y) : `assets/tiles/${key}/${z}_${x}_${y}.${tiles.ext}`;
+      const img = h('img', { src, alt: '', width: TILE, height: TILE, decoding: 'async', loading: 'lazy', draggable: 'false' });
       img.style.transform = `translate(${(x - tiles.x0) * TILE}px, ${(y - tiles.y0) * TILE}px)`;
       layer.append(img);
     }
@@ -62,9 +64,12 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
   let circ = null, circR = 0;
   // V12: Strecke statt Kreis. route = { from: {lon, lat}, to: {lon, lat}, marks: [{ s, year, label }] }: eine Linie
   // vom Start Richtung Ziel, s Meter lang (setRoute). Die Striche sind Jahre, beschriftet nur die mit label.
-  let rt = null, rtS = 0, rtYear = '';
+  // V13: Die Richtung lässt sich drehen (am Ende der Strecke ziehen), der Start bleibt fest. route.dir = { ex, ny }
+  // (Einheitsvektor Ost, Nord) setzt eine Richtung von Anfang an, sonst zeigt die Strecke zu route.to.
+  let rt = null, rtS = 0, rtYear = '', turned = !!route?.turned;
   const rtDir = route ? (() => {
     const c = Math.cos((route.from.lat * Math.PI) / 180);
+    if (route.dir) return { ex: route.dir.ex, ny: route.dir.ny, c };
     const dx = (route.to.lon - route.from.lon) * 111320 * c, dy = (route.to.lat - route.from.lat) * 110574, d = Math.hypot(dx, dy);
     return { ex: dx / d, ny: dy / d, c };
   })() : null;
@@ -114,8 +119,9 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
     for (const p of places) {
       const [x, y] = toScreen(p.lon, p.lat);
       if (x < 12 || x > W - 12 || y < 14 || y > H - 22) continue;
-      if (nearRoute && !p.main && p.name !== route.to.name && nearRoute(x, y)) continue;
-      const right = x < W - 120;
+      if (nearRoute && !p.main && (turned || p.name !== route.to?.name) && nearRoute(x, y)) continue;
+      // V13: den Start auf die Seite gegenüber der Strecke schreiben, sonst liegen die Striche darauf
+      const right = p.main && rtDir && Math.abs(rtDir.ex) > 0.35 ? rtDir.ex < 0 : x < W - 120;
       // zwei Beschriftungen nicht übereinander
       if (placed.some((q) => Math.abs(q[1] - y) < 16 && Math.abs(q[0] - x) < 110)) continue;
       placed.push([x, y]);
@@ -138,13 +144,21 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
       const g = svgEl('g', { class: 'map-route' }, svg);
       rt = {
         g,
+        orbit: svgEl('circle', { class: 'map-route-orbit' }, g),
         ghost: svgEl('line', { class: 'map-route-ghost' }, g),
         line: svgEl('line', { class: 'map-route-line' }, g),
         ticks: svgEl('g', { class: 'map-route-ticks' }, g),
         start: svgEl('circle', { class: 'map-route-start', r: 5 }, g),
+        // V13: breite, unsichtbare Linie und ein Griff am Ende: dort kann man die Strecke drehen
+        hit: svgEl('line', { class: 'map-route-hit' }, g),
+        turn: svgEl('path', { class: 'map-route-turn' }, g),
+        handle: svgEl('circle', { class: 'map-route-handle map-route-hit', r: 13 }, g),
         tip: svgEl('circle', { class: 'map-route-tip', r: 7 }, g),
         year: svgText(g, { class: 'map-route-year' }, ''),
+        hint: svgText(g, { class: 'map-route-hint' }, L('Zieh mich, um zu drehen', 'Drag me to turn')),
       };
+      g.classList.toggle('was-turned', turned);
+      if (onTurn) g.classList.add('is-turnable');
       setRoute(rtS, rtYear);
     }
     scaleBar();
@@ -192,6 +206,21 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
     rt.line.setAttribute('x1', x0); rt.line.setAttribute('y1', y0); rt.line.setAttribute('x2', x1); rt.line.setAttribute('y2', y1);
     rt.start.setAttribute('cx', x0); rt.start.setAttribute('cy', y0);
     rt.tip.setAttribute('cx', x1); rt.tip.setAttribute('cy', y1);
+    rt.hit.setAttribute('x1', x0); rt.hit.setAttribute('y1', y0); rt.hit.setAttribute('x2', xe); rt.hit.setAttribute('y2', ye);
+    rt.handle.setAttribute('cx', xe); rt.handle.setAttribute('cy', ye);
+    rt.orbit.setAttribute('cx', x0); rt.orbit.setAttribute('cy', y0); rt.orbit.setAttribute('r', Math.hypot(xe - x0, ye - y0).toFixed(1));
+    {
+      // Dreh-Pfeil am Ende: kurzer Bogen auf dem Umkreis, an beiden Enden eine Spitze
+      const r = Math.hypot(xe - x0, ye - y0), a = Math.atan2(ye - y0, xe - x0), da = Math.min(0.6, 30 / (r || 1));
+      const p = (t) => [x0 + Math.cos(a + t) * r, y0 + Math.sin(a + t) * r];
+      const head = (t, sgn) => {
+        const [x, y] = p(t), tx = -Math.sin(a + t) * sgn, ty = Math.cos(a + t) * sgn, nx = Math.cos(a + t), ny = Math.sin(a + t);
+        const bx = x - tx * 6, by = y - ty * 6;
+        return `M${(bx + nx * 4).toFixed(1)},${(by + ny * 4).toFixed(1)}L${x.toFixed(1)},${y.toFixed(1)}L${(bx - nx * 4).toFixed(1)},${(by - ny * 4).toFixed(1)}`;
+      };
+      const [ax, ay] = p(-da), [bx, by] = p(da);
+      rt.turn.setAttribute('d', `M${ax.toFixed(1)},${ay.toFixed(1)}A${r.toFixed(1)},${r.toFixed(1)} 0 0 1 ${bx.toFixed(1)},${by.toFixed(1)}${head(da, 1)}${head(-da, -1)}`);
+    }
     // Normale zur Linie (Bildschirm): Striche quer, Beschriftung links bzw. rechts davon
     const L0 = Math.hypot(xe - x0, ye - y0) || 1;
     const nx = -(ye - y0) / L0, ny = (xe - x0) / L0;
@@ -206,7 +235,44 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
     rt.year.setAttribute('x', x1 - side * nx * 16); rt.year.setAttribute('y', y1 - side * ny * 16 + 6);
     rt.year.setAttribute('text-anchor', side * nx >= 0 ? 'end' : 'start');
     rt.year.textContent = yearText;
+    // V13: Hinweis am Griff, quer zur Strecke auf der Seite gegenüber der Jahreszahl (bis zum ersten Drehen)
+    const hx = xe + side * nx * 20, hy = ye + side * ny * 20 + 4;
+    rt.hint.setAttribute('x', hx.toFixed(1)); rt.hint.setAttribute('y', hy.toFixed(1));
+    rt.hint.setAttribute('text-anchor', Math.abs(side * nx) < 0.3 ? 'middle' : side * nx > 0 ? 'start' : 'end');
     rt.g.style.opacity = sM > 0 || yearText ? 1 : 0;
+  }
+
+  // V13: Strecke drehen. Ziehen am Griff oder an der Linie setzt die Richtung vom Start zum Zeiger; der Start bleibt.
+  let dragging = false;
+  function turnTo(e) {
+    const r = svg.getBoundingClientRect(), [ax, ay] = along(0);
+    const dx = e.clientX - r.left - ax, dy = e.clientY - r.top - ay, d = Math.hypot(dx, dy);
+    if (d < 6) return;
+    rtDir.ex = dx / d; rtDir.ny = -dy / d;   // Mercator ist winkeltreu: Richtung am Bildschirm = Richtung im Gelände
+    turned = true;
+    rt?.g.classList.add('was-turned');
+    setRoute(rtS, rtYear);
+    onTurn?.({ ex: rtDir.ex, ny: rtDir.ny, done: false });
+  }
+  if (route && onTurn) {
+    svg.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest?.('.map-route-hit')) return;
+      dragging = true;
+      svg.setPointerCapture(e.pointerId);
+      box.classList.add('is-turning');
+      turnTo(e);
+      e.preventDefault();
+    });
+    svg.addEventListener('pointermove', (e) => { if (dragging) turnTo(e); });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      box.classList.remove('is-turning');
+      draw();   // Orte neben der neuen Richtung neu setzen
+      onTurn?.({ ex: rtDir.ex, ny: rtDir.ny, done: true });
+    };
+    svg.addEventListener('pointerup', end);
+    svg.addEventListener('pointercancel', end);
   }
 
   layout();
@@ -218,7 +284,30 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(layout);
   }).observe(box);
-  return { resize: layout, setCircle, setRoute, metersPerScreenPx: () => metersPerPx(midLat, z) / k };
+  return {
+    resize: layout, setCircle, setRoute, metersPerScreenPx: () => metersPerPx(midLat, z) / k,
+    /** V13: Ende der ganzen Strecke (lon, lat) und Richtung */
+    end: () => (route ? { lon: route.from.lon + (rtDir.ex * route.total) / (111320 * rtDir.c), lat: route.from.lat + (rtDir.ny * route.total) / 110574 } : null),
+    dir: () => (route ? { ex: rtDir.ex, ny: rtDir.ny } : null),
+  };
+}
+
+/**
+ * V13: Kachelbereich live von swisstopo (graue Landeskarte swissTLM3D, wie die lokalen Kacheln) um einen Ort,
+ * halfM Meter in jede Richtung. Für den eigenen Standort im Zungen-Kapitel.
+ */
+export function liveTiles(lon, lat, halfM, z) {
+  const [x, y] = worldPx(lon, lat, z), hh = halfM / metersPerPx(lat, z);
+  return {
+    z, ext: 'png',
+    x0: Math.floor((x - hh) / TILE), x1: Math.floor((x + hh) / TILE), y0: Math.floor((y - hh) / TILE), y1: Math.floor((y + hh) / TILE),
+    url: (zz, xx, yy) => `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swisstlm3d-karte-grau/default/current/3857/${zz}/${xx}/${yy}.png`,
+  };
+}
+/** Deckt der Kachelbereich den Ort mit halfM Meter Rand ganz ab? */
+export function tilesCover(t, lon, lat, halfM) {
+  const [x, y] = worldPx(lon, lat, t.z), hh = halfM / metersPerPx(lat, t.z);
+  return x - hh >= t.x0 * TILE && x + hh <= (t.x1 + 1) * TILE && y - hh >= t.y0 * TILE && y + hh <= (t.y1 + 1) * TILE;
 }
 
 /** Rechteck um die Umriss-Ringe, mit Rand (Anteil) */

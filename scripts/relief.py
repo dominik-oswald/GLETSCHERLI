@@ -8,6 +8,7 @@
   liegt das Bild mit mix-blend-mode: multiply über der Karte: Weiss verschwindet, nur die Schattierung bleibt.
 - Ausgabe: assets/relief/schweiz.jpg (gross) und schweiz-klein.jpg (halbe Grösse, Handy), data/relief.json mit der
   Lage in Weltpixeln (Web Mercator, Zoomstufe 10).
+- V13: dazu schweiz-detail.jpg, der Ausschnitt um die vier Gletscher in Zoomstufe 11 (für die Fokus-Ansicht scharf).
 
 Nur Python-Standardbibliothek und «sips» (macOS). Aufruf: python3 scripts/relief.py  (etwa eine Minute)
 """
@@ -34,7 +35,9 @@ BOX = (5.956, 45.818, 10.492, 47.808)   # lon0 lat0 lon1 lat1, wie js/hero-map.j
 PAD = 6                                  # Rand in Pixeln um die Schweiz
 FLAT_TO = 244                            # Grauwert für flaches Land (hell wie die Seite)
 CONTRAST = 1.05                          # Schatten: Abstand zum flachen Land × Faktor
-QUALITY = '66'                           # JPEG-Qualität
+QUALITY = '80'                           # JPEG-Qualität (V13: 80 statt 66, weniger Blockartefakte)
+DZ = 11                                  # V13: Detailbild um die Gletscher, doppelte Auflösung
+DBOX = (7.55, 46.30, 10.45, 47.15)       # lon0 lat0 lon1 lat1, etwas grösser als GBOX in js/hero-map.js
 
 
 def get(url, tries=3):
@@ -145,27 +148,17 @@ def png_write(path, w, h, gray):
         f.write(chunk(b'IEND', b''))
 
 
-def main():
-    if '--probe' in sys.argv:
-        # eine Kachel mitten in den Alpen: Werte ansehen
-        x, y = (int(v // TILE) for v in world_px(8.2, 46.6))
-        w, h, g = png_gray(get(URL.format(z=Z, x=x, y=y)))
-        print('Kachel', x, y, w, h, 'min', min(g), 'max', max(g), 'Mittel', sum(g) // len(g))
-        return
-
-    with open(os.path.join(ROOT, 'data', 'schweiz.json'), encoding='utf-8') as f:
-        rings = json.load(f)['grenze']
-
-    # Ausschnitt in Weltpixeln: Schweiz-Box mit Rand
-    ax, ay = world_px(BOX[0], BOX[3])
-    bx, by = world_px(BOX[2], BOX[1])
-    X0, Y0 = int(ax) - PAD, int(ay) - PAD
-    W, H = int(bx) + PAD - X0, int(by) + PAD - Y0
+def area(z, box, pad, rings):
+    """Kacheln der Zoomstufe z im Ausschnitt box (lon0 lat0 lon1 lat1) holen; ausserhalb der Grenze weiss."""
+    ax, ay = world_px(box[0], box[3], z)
+    bx, by = world_px(box[2], box[1], z)
+    X0, Y0 = int(ax) - pad, int(ay) - pad
+    W, H = int(bx) + pad - X0, int(by) + pad - Y0
     tx0, ty0, tx1, ty1 = X0 // TILE, Y0 // TILE, (X0 + W) // TILE, (Y0 + H) // TILE
-    print(f'Ausschnitt {W} × {H} px, Kacheln x {tx0}–{tx1}, y {ty0}–{ty1}')
+    print(f'Zoom {z}: Ausschnitt {W} × {H} px, Kacheln x {tx0}–{tx1}, y {ty0}–{ty1}')
 
     # Grenze in Bildpixeln; Kacheln ganz ausserhalb werden gar nicht geladen
-    poly = [[(world_px(lon, lat)[0] - X0, world_px(lon, lat)[1] - Y0) for lon, lat in r] for r in rings]
+    poly = [[(world_px(lon, lat, z)[0] - X0, world_px(lon, lat, z)[1] - Y0) for lon, lat in r] for r in rings]
     edges = []
     for r in poly:
         for k in range(len(r)):
@@ -191,7 +184,7 @@ def main():
         for tx in range(tx0, tx1 + 1):
             if not touches(tx, ty):
                 continue
-            tw, th, g = png_gray(get(URL.format(z=Z, x=tx, y=ty)))
+            tw, th, g = png_gray(get(URL.format(z=z, x=tx, y=ty)))
             ox, oy = tx * TILE - X0, ty * TILE - Y0
             for yy in range(th):
                 Y = oy + yy
@@ -205,19 +198,11 @@ def main():
             n += 1
             print(f'  Kachel {n}: {tx}/{ty}', end='\r')
     print(f'\n{n} Kacheln gelesen')
+    return X0, Y0, W, H, img, spans
 
-    # Hell machen: Flaches Land (häufigster Grauwert) wird fast weiss, Schatten bleiben, Sonnenhänge werden weiss.
-    # So bleibt die Karte so hell wie die Seite und wirkt trotzdem plastisch.
-    hist = [0] * 256
-    for v in img[::7]:
-        hist[v] += 1
-    hist[255] = 0
-    flat = max(range(256), key=lambda v: hist[v])
-    lut = bytes(max(0, min(255, round(FLAT_TO + (v - flat) * CONTRAST))) for v in range(256))
-    img = bytearray(img.translate(lut))
-    print(f'flaches Land: Grauwert {flat} → {FLAT_TO}')
 
-    # ausserhalb der Grenze weiss (Scanline, gerade-ungerade-Regel)
+def whiten_outside(img, W, H, spans):
+    """ausserhalb der Grenze weiss (Scanline, gerade-ungerade-Regel)"""
     white = b'\xff' * W
     for y in range(H):
         row = y * W
@@ -230,23 +215,61 @@ def main():
         if last < W:
             img[row + last:row + W] = white[:W - last]
 
+
+def main():
+    if '--probe' in sys.argv:
+        # eine Kachel mitten in den Alpen: Werte ansehen
+        x, y = (int(v // TILE) for v in world_px(8.2, 46.6))
+        w, h, g = png_gray(get(URL.format(z=Z, x=x, y=y)))
+        print('Kachel', x, y, w, h, 'min', min(g), 'max', max(g), 'Mittel', sum(g) // len(g))
+        return
+
+    with open(os.path.join(ROOT, 'data', 'schweiz.json'), encoding='utf-8') as f:
+        rings = json.load(f)['grenze']
+
+    X0, Y0, W, H, img, spans = area(Z, BOX, PAD, rings)
+
+    # Hell machen: Flaches Land (häufigster Grauwert) wird fast weiss, Schatten bleiben, Sonnenhänge werden weiss.
+    # So bleibt die Karte so hell wie die Seite und wirkt trotzdem plastisch.
+    hist = [0] * 256
+    for v in img[::7]:
+        hist[v] += 1
+    hist[255] = 0
+    flat = max(range(256), key=lambda v: hist[v])
+    lut = bytes(max(0, min(255, round(FLAT_TO + (v - flat) * CONTRAST))) for v in range(256))
+    img = bytearray(img.translate(lut))
+    print(f'flaches Land: Grauwert {flat} → {FLAT_TO}')
+    whiten_outside(img, W, H, spans)
+
+    # V13: Detail um die vier Gletscher in Zoomstufe 11 (doppelte Auflösung), gleiche Tonkurve wie das Ganze.
+    # Auf der Seite liegt es genau über dem grossen Bild, mit weichem Rand (CSS-Maske), damit keine Kante sichtbar ist.
+    DX0, DY0, DW, DH, dimg, dspans = area(DZ, DBOX, 0, rings)
+    dimg = bytearray(dimg.translate(lut))
+    whiten_outside(dimg, DW, DH, dspans)
+
     out_dir = os.path.join(ROOT, 'assets', 'relief')
     os.makedirs(out_dir, exist_ok=True)
+    big = os.path.join(out_dir, 'schweiz.jpg')
+    small = os.path.join(out_dir, 'schweiz-klein.jpg')
+    detail = os.path.join(out_dir, 'schweiz-detail.jpg')
     with tempfile.TemporaryDirectory() as tmp:
         png = os.path.join(tmp, 'schweiz.png')
         png_write(png, W, H, img)
-        big = os.path.join(out_dir, 'schweiz.jpg')
-        small = os.path.join(out_dir, 'schweiz-klein.jpg')
         subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', QUALITY, png, '--out', big], check=True, capture_output=True)
         subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', QUALITY, '-Z', str(max(W, H) // 2), png, '--out', small], check=True, capture_output=True)
+        dpng = os.path.join(tmp, 'detail.png')
+        png_write(dpng, DW, DH, dimg)
+        subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', QUALITY, dpng, '--out', detail], check=True, capture_output=True)
     meta = {
         '_quelle': 'swissALTI3D Reliefschattierung monodirektional, © swisstopo (WMTS, EPSG:3857). Ausserhalb der Landesgrenze weiss. scripts/relief.py',
         'z': Z, 'x0': X0, 'y0': Y0, 'w': W, 'h': H,
-        'files': {'gross': 'assets/relief/schweiz.jpg', 'klein': 'assets/relief/schweiz-klein.jpg'},
+        # ?v=13: /assets/* wird ein Jahr lang gecacht (dist/_headers), neue Bilder brauchen eine neue Adresse
+        'files': {'gross': 'assets/relief/schweiz.jpg?v=13', 'klein': 'assets/relief/schweiz-klein.jpg?v=13'},
+        'detail': {'z': DZ, 'x0': DX0, 'y0': DY0, 'w': DW, 'h': DH, 'file': 'assets/relief/schweiz-detail.jpg?v=13'},
     }
     with open(os.path.join(ROOT, 'data', 'relief.json'), 'w', encoding='utf-8') as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
-    for p in (big, small):
+    for p in (big, small, detail):
         print(p, os.path.getsize(p) // 1024, 'KB')
 
 

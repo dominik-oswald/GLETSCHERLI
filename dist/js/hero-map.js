@@ -106,11 +106,17 @@ export function initHeroMap(scene, glaciers, data, { scroll }) {
   mapWrap.className = 'hm';
   const under = svgEl('svg', { class: 'hm-svg hm-under', 'aria-hidden': 'true' });
   const gUnder = svgEl('g', {}, under);
-  const relief = document.createElement('img');
+  // V13: Relief als Gruppe (multiply als Ganzes): darin das ganze Land und darüber, mit weichem Rand, ein
+  // Detailbild um die vier Gletscher in doppelter Auflösung. Beide liegen deckend übereinander, erst die Gruppe
+  // wird mit der Karte multipliziert, so wird nichts doppelt dunkel.
+  const relief = document.createElement('div');
   relief.className = 'hm-relief';
-  relief.alt = ''; relief.decoding = 'async'; relief.draggable = false;
+  const reliefImg = document.createElement('img');
+  reliefImg.className = 'hm-relief-img';
+  reliefImg.alt = ''; reliefImg.decoding = 'async'; reliefImg.draggable = false;
   // Masse immer in voller Auflösung (Weltpixel), auch für das kleine Bild: die Kamera rechnet nur damit
   relief.style.width = `${R.w}px`; relief.style.height = `${R.h}px`;
+  relief.append(reliefImg);
   const over = svgEl('svg', { class: 'hm-svg hm-over', 'aria-hidden': 'true' });
   const gOver = svgEl('g', {}, over);
   const labels = svgEl('g', { class: 'hm-labels' }, over);
@@ -122,11 +128,40 @@ export function initHeroMap(scene, glaciers, data, { scroll }) {
   // Die vorderen Wolken liegen über dem Ticker: eigener Container hinter dem Ticker im DOM
   document.querySelector('[data-hero-ticker]').after(front);
 
-  // Relief: grosses Bild nur, wenn der Bildschirm es braucht (Fokus-Ansicht mit Pixeldichte)
-  const big = Math.max(window.innerWidth, window.innerHeight) * Math.min(2, window.devicePixelRatio || 1) > 1700;
-  relief.src = big ? R.files.gross : R.files.klein;
+  // Relief: V13 nach Bedarf statt nach Fenstergrösse (vorher bekamen Fenster bis 1700 px ohne Retina nur das halbe Bild).
+  // Bedarf = Bildpixel pro Weltpixel in der Fokus-Ansicht (Kamera × Pixeldichte). Stufe 0: klein (0.5), 1: gross (1),
+  // 2: gross und Detail um die Gletscher (2). Es wird nur hochgestuft, nie zurück.
+  let res = -1;
   const ready = () => { relief.classList.add('is-in'); document.documentElement.dataset.hero = 'ready'; };
-  (relief.decode ? relief.decode() : Promise.resolve()).then(ready, ready);
+  function ensureRes(focusS) {
+    const need = focusS * Math.min(2, window.devicePixelRatio || 1);
+    const want = need > 0.45 ? 2 : need > 0.25 ? 1 : 0;
+    if (want <= res) return;
+    const was = res;
+    res = want;
+    const src = want >= 1 ? R.files.gross : R.files.klein;
+    if (was < 0) {
+      reliefImg.src = src;
+      (reliefImg.decode ? reliefImg.decode() : Promise.resolve()).then(ready, ready);
+    } else if (was === 0) {
+      // grosses Bild erst vorladen, dann tauschen (kein Aufblitzen)
+      const pre = new Image();
+      pre.src = src;
+      (pre.decode ? pre.decode() : Promise.resolve()).then(() => { reliefImg.src = src; }, () => {});
+    }
+    if (want === 2 && R.detail && !relief.querySelector('.hm-relief-detail')) loadDetail();
+  }
+  // Detail (Zoomstufe 11) erst nach dem Ganzen laden
+  function loadDetail() {
+    const D = R.detail, f = 2 ** (Z - D.z);
+    const det = document.createElement('img');
+    det.className = 'hm-relief-detail';
+    det.alt = ''; det.decoding = 'async'; det.draggable = false;
+    Object.assign(det.style, { left: `${D.x0 * f - R.x0}px`, top: `${D.y0 * f - R.y0}px`, width: `${D.w * f}px`, height: `${D.h * f}px` });
+    const show = () => { relief.append(det); requestAnimationFrame(() => det.classList.add('is-in')); };
+    const load = () => { det.src = D.file; (det.decode ? det.decode() : Promise.resolve()).then(show, () => {}); };
+    reliefImg.complete && reliefImg.naturalWidth ? load() : reliefImg.addEventListener('load', load, { once: true });
+  }
 
   // ---------- Wolken: 4 Texturen, 10 Stück
   const tex = [11, 23, 37, 51].map((k) => makeCloud(rng(k * 977)));
@@ -171,9 +206,11 @@ export function initHeroMap(scene, glaciers, data, { scroll }) {
   for (const g of glac) {
     for (const o of S.orte[g.slug] || []) {
       const grp = svgEl('g', { class: 'hm-place' }, labels);
-      svgEl('circle', { cx: 0, cy: 0, r: 2.6 }, grp);
-      const t = svgText(grp, { x: 7, y: 4 }, o.name);
-      places.push({ g, o, grp, t, ax: 0, ay: 0, dx: 7, dy: 4 });
+      // V13: Name auf einem kleinen weissen Schild statt mit weissem Rand (der Rand wirkte auf dem Relief wie ausgeschnitten)
+      const tag = svgEl('rect', { class: 'hm-place-tag', rx: 4 }, grp);
+      svgEl('circle', { cx: 0, cy: 0, r: 3 }, grp);
+      const t = svgText(grp, { x: 10, y: 5 }, o.name);
+      places.push({ g, o, grp, t, tag, ax: 0, ay: 0 });
     }
   }
   const note = svgText(over, { class: 'hm-note', 'text-anchor': 'end' }, '');
@@ -201,6 +238,7 @@ export function initHeroMap(scene, glaciers, data, { scroll }) {
     const padX = wide ? 70 : 26, padY = wide ? 70 : 30;
     const sFoc = Math.min(sF * 2.6, (rect.x1 - rect.x0 - 2 * padX) / (gx1 - gx0), (rect.y1 - rect.y0 - 2 * padY) / (gy1 - gy0));
     focus = { s: sFoc, ox: (rect.x0 + rect.x1) / 2 - ((gx0 + gx1) / 2) * sFoc, oy: (rect.y0 + rect.y1) / 2 - ((gy0 + gy1) / 2) * sFoc };
+    ensureRes(sFoc);
 
     // Gletscher in Weltpixeln vergrössern: Zielgrösse in der Fokus-Ansicht
     const k = clamp(Math.min(W, H * 1.4) / 1250, 0.55, 1);
@@ -222,7 +260,7 @@ export function initHeroMap(scene, glaciers, data, { scroll }) {
       p.ax = x; p.ay = y;
       const [sx, sy] = cs(focus, x, y);
       p.grp.setAttribute('transform', `translate(${sx.toFixed(1)},${sy.toFixed(1)})`);
-      const cands = [[7, 4, 'start'], [-7, 4, 'end'], [0, 17, 'middle'], [0, -8, 'middle']];
+      const cands = [[11, 5, 'start'], [-11, 5, 'end'], [0, 22, 'middle'], [0, -11, 'middle']];
       if (dx < 0) [cands[0], cands[1]] = [cands[1], cands[0]];
       let best = null;
       for (const [ox, oy, a] of cands) {
@@ -232,6 +270,9 @@ export function initHeroMap(scene, glaciers, data, { scroll }) {
         if (o === 0) break;
       }
       p.t.setAttribute('x', best.ox); p.t.setAttribute('y', best.oy); p.t.setAttribute('text-anchor', best.a);
+      const tb = p.t.getBBox();
+      p.tag.setAttribute('x', (tb.x - 6).toFixed(1)); p.tag.setAttribute('y', (tb.y - 2.5).toFixed(1));
+      p.tag.setAttribute('width', (tb.width + 12).toFixed(1)); p.tag.setAttribute('height', (tb.height + 5).toFixed(1));
       boxes.push(best.b);
     }
     note.setAttribute('x', W - 16);
@@ -258,10 +299,15 @@ export function initHeroMap(scene, glaciers, data, { scroll }) {
     return cam;
   }
 
-  let camNow = null;
+  let camNow = null, stillT = 0;
   /** Kamera anwenden: Bild, zwei Gruppen, Ortsnamen, Knöpfe */
   function apply(cam) {
     camNow = cam;
+    // V13: während der Bewegung ist das Relief eine eigene Ebene (flüssig), steht die Kamera 250 ms still,
+    // fällt der Hinweis weg und der Browser zeichnet es in der echten Grösse neu: scharf statt hochgezogen
+    relief.classList.remove('is-still');
+    clearTimeout(stillT);
+    stillT = setTimeout(() => relief.classList.add('is-still'), 250);
     const m = `matrix(${cam.s.toFixed(5)},0,0,${cam.s.toFixed(5)},${cam.ox.toFixed(1)},${cam.oy.toFixed(1)})`;
     gUnder.setAttribute('transform', m);
     gOver.setAttribute('transform', m);
@@ -321,6 +367,7 @@ export function initHeroMap(scene, glaciers, data, { scroll }) {
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 120); });
   onLang(() => { note.textContent = noteText(); });
   layout();
+  document.fonts?.ready.then(() => { if (!flying) layout(); });
 
   /** Gletscher i hervorheben (Fläche leicht ausgemalt), -1 = keiner */
   function highlight(i) { glac.forEach((g, k) => g.grp.classList.toggle('is-on', k === i)); }

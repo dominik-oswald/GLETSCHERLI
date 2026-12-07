@@ -1,4 +1,5 @@
-# Netlify über Git: kein Build nötig, ausgeliefert wird dist/ (npm run dist vorher laufen lassen und dist/ mit einchecken)
+# tales V13 auf Netlify: kein Build nötig, ausgeliefert wird dist/ (npm run dist vorher laufen lassen und dist/ mit einchecken,
+# oder dist/ auf https://app.netlify.com/drop ziehen). Header stehen in dist/_headers (von scripts/dist.mjs geschrieben).
 [build]
   publish = "dist"
   command = ""

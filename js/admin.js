@@ -34,8 +34,8 @@ const COLORS = [
   ['--bg', 'Hintergrund'],
 ];
 const TEXT_FONTS = [
-  ['Inter Tight', null],   // lädt die Seite schon
-  ['Inter', 'Inter:wght@400;500;600;700'],
+  ['Inter', null],   // lädt die Seite schon (V13: Standard statt Inter Tight)
+  ['Inter Tight', 'Inter+Tight:wght@400;500;600;700'],
   ['DM Sans', 'DM+Sans:wght@400;500;600;700'],
   ['Work Sans', 'Work+Sans:wght@400;500;600;700'],
   ['IBM Plex Sans', 'IBM+Plex+Sans:wght@400;500;600;700'],
@@ -128,7 +128,7 @@ function applyFonts(text, num) {
     l.rel = 'stylesheet'; l.href = href; l.setAttribute('data-admin-font', '');
     document.head.append(l);
   }
-  if (text === 'Inter Tight') { root.style.removeProperty('--font-text'); delete theme.vars['--font-text']; }
+  if (text === 'Inter') { root.style.removeProperty('--font-text'); delete theme.vars['--font-text']; }
   else setVar('--font-text', `"${text}", "Helvetica Neue", Arial, sans-serif`);
   if (num === 'Instrument Serif') { root.style.removeProperty('--font-num'); delete theme.vars['--font-num']; }
   else setVar('--font-num', num === 'wie Text' ? 'var(--font-text)' : `"${num}", Georgia, serif`);
@@ -246,7 +246,7 @@ function build() {
   }, () => COLORS.map((c) => c[0])));
 
   body.append(group('Schriften und Grössen', false, (b) => {
-    const curText = () => theme.fonts.text || 'Inter Tight';
+    const curText = () => theme.fonts.text || 'Inter';
     const curNum = () => theme.fonts.num || 'Instrument Serif';
     const t = selectRow('Textschrift', TEXT_FONTS, curText(), (v) => applyFonts(v, curNum()));
     t.row.read = () => { t.sel.value = curText(); };
@@ -286,7 +286,7 @@ function build() {
       Object.keys(theme.vars).forEach((k) => root.style.removeProperty(k));
       theme = { vars, fonts: {}, raw: typeof t.raw === 'object' && t.raw ? t.raw : {} };
       for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
-      const tf = TEXT_FONTS.find((x) => x[0] === t.fonts?.text)?.[0] || 'Inter Tight';
+      const tf = TEXT_FONTS.find((x) => x[0] === t.fonts?.text)?.[0] || 'Inter';
       const nf = NUM_FONTS.find((x) => x[0] === t.fonts?.num)?.[0] || 'Instrument Serif';
       applyFonts(tf, nf);
       save(); changed(true); refresh();
