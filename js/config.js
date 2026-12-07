@@ -53,3 +53,48 @@ export const TICKER = {
     { label: 'Uni Freiburg, Gletscherjahr 2026', labelEn: 'University of Fribourg, glacier year 2026', url: 'https://www.unifr.ch/unicom/de/news-events/news/35266/die-schweizer-gletscher-verlieren-weitere-funf-prozent-ihres-volumens' },
   ],
 };
+
+// ---------- V7
+
+// Steckbrief: Ort und Region (Gletscherliste GLAMOS, Lage auf der Landeskarte swisstopo). wappen = Kantonskürzel.
+export const PLACES = {
+  aletsch: { wappen: ['VS'], ort: 'Wallis, Berner Alpen', ortEn: 'Valais, Bernese Alps', near: 'Riederalp, Bettmeralp, Fiesch' },
+  silvretta: { wappen: ['GR'], ort: 'Graubünden, Silvretta', ortEn: 'Grisons, Silvretta range', near: 'Klosters' },
+  clariden: { wappen: ['GL', 'UR'], ort: 'Glarus und Uri, Glarner Alpen', ortEn: 'Glarus and Uri, Glarus Alps', near: 'Klausenpass, Linthal' },
+  pizol: { wappen: ['SG'], ort: 'St. Gallen, Pizolgebiet', ortEn: 'St. Gallen, Pizol area', near: 'Bad Ragaz, Wangs' },
+};
+export const CANTON = { VS: ['Wallis', 'Valais'], GR: ['Graubünden', 'Grisons'], GL: ['Glarus', 'Glarus'], UR: ['Uri', 'Uri'], SG: ['St. Gallen', 'St. Gallen'] };
+
+export const MAP_SOURCES = [
+  { label: 'Landeskarte swissTLM3D grau, © swisstopo', labelEn: 'National map swissTLM3D grey, © swisstopo', url: 'https://www.swisstopo.admin.ch/de/landeskarten-swisstlm3d' },
+  { label: 'Gletscherumrisse: Schweizer Gletscherinventar SGI2016 (GLAMOS), Linsbauer et al. (2021)', labelEn: 'Glacier outlines: Swiss Glacier Inventory SGI2016 (GLAMOS), Linsbauer et al. (2021)', url: 'https://doi.org/10.3389/feart.2021.704189' },
+  { label: 'Kantonswappen: Wikimedia Commons (gemeinfrei)', labelEn: 'Cantonal coats of arms: Wikimedia Commons (public domain)', url: 'https://commons.wikimedia.org/wiki/Category:SVG_coats_of_arms_of_cantons_of_Switzerland' },
+];
+
+// Lebenserwartung: GloGEM pro Gletscher (scripts/szenarien.py → data/szenarien.json). Ampel nach IPCC-Szenario.
+export const SSP = [
+  { key: 'ssp126', color: 'var(--ssp-green)', name: 'Pariser Ziele', nameEn: 'Paris targets', ipcc: 'SSP1-2.6', what: 'Starker Klimaschutz, rund 1.8 °C Erwärmung bis Ende Jahrhundert, nahe am Ziel von Paris (deutlich unter 2 °C).', whatEn: 'Strong climate action, about 1.8 °C of warming by the end of the century, close to the Paris goal (well below 2 °C).' },
+  { key: 'ssp245', color: 'var(--ssp-orange)', name: 'Mittel', nameEn: 'Middle road', ipcc: 'SSP2-4.5', what: 'Klimaschutz etwa wie heute, rund 2.7 °C Erwärmung bis Ende Jahrhundert.', whatEn: 'Climate policy roughly as today, about 2.7 °C of warming by the end of the century.' },
+  { key: 'ssp585', color: 'var(--ssp-red)', name: 'Worst Case', nameEn: 'Worst case', ipcc: 'SSP5-8.5', what: 'Sehr hohe Emissionen, rund 4.4 °C Erwärmung bis Ende Jahrhundert.', whatEn: 'Very high emissions, about 4.4 °C of warming by the end of the century.' },
+];
+export const SSP_SOURCES = [
+  { label: 'Zekollari et al. (2024): Gletscher unter CMIP6-Szenarien, The Cryosphere 18', labelEn: 'Zekollari et al. (2024): glaciers under CMIP6 scenarios, The Cryosphere 18', url: 'https://doi.org/10.5194/tc-18-5045-2024' },
+  { label: 'GloGEM CMIP6, Projektionen pro Gletscher (Zenodo)', labelEn: 'GloGEM CMIP6, per-glacier projections (Zenodo)', url: 'https://doi.org/10.5281/zenodo.17632573' },
+  { label: 'IPCC AR6, Szenarien SSP (Zusammenfassung)', labelEn: 'IPCC AR6, SSP scenarios (summary)', url: 'https://www.ipcc.ch/report/ar6/wg1/chapter/summary-for-policymakers/' },
+];
+// Erwärmung je Szenario: IPCC AR6 WG1 SPM, Tabelle SPM.1 (beste Schätzung 2081–2100 gegenüber 1850–1900):
+// SSP1-2.6 1.8 °C, SSP2-4.5 2.7 °C, SSP5-8.5 4.4 °C.
+
+// Ticker-Unterseite: Wasser statt Eis (× 0.85) und Vergleiche. Grössen gerundet, mit Quelle.
+export const WATER = {
+  iceToWater: 0.85,          // 1 m³ Eis → 0.85 m³ Wasser (Dichte 850 kg/m³, Huss 2013)
+  bathtub: 0.15,             // m³, volle Badewanne (rund 150 Liter)
+  pool: 2500,                // m³, Olympiabecken 50 × 25 × 2 m (FINA-Mindestmass)
+  zurichsee: 3.83e9,         // m³, Zürichsee mit Obersee: 3.364 km³ (Kanton Zürich) + 0.47 km³ (Kanton St. Gallen)
+  bodensee: 48e9,            // m³, Bodensee (IGKB)
+  sources: [
+    { label: 'Zürichsee: 3.36 km³ (Kanton Zürich, Seen-Jahresbericht)', labelEn: 'Lake Zurich: 3.36 km³ (Canton of Zurich, lake report)', url: 'https://hydroproweb.zh.ch/Karten/JB%20Chemie%20Seen/Dokumente/01_Be.pdf' },
+    { label: 'Zürich-Obersee: 0.47 km³ (Kanton St. Gallen)', labelEn: 'Upper Lake Zurich: 0.47 km³ (Canton of St. Gallen)', url: 'https://www.sg.ch/umwelt-natur/wasser/seen---weiher/gewaesserqualitaet/zuerich-obersee.html' },
+    { label: 'Bodensee: 48 km³ (Bodensee, Zahlen und Fakten)', labelEn: 'Lake Constance: 48 km³ (facts and figures)', url: 'https://www.bodensee.de/region/facts-figures' },
+  ],
+};

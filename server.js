@@ -15,7 +15,7 @@ const TYPES = {
   '.woff2': 'font/woff2', '.csv': 'text/csv; charset=utf-8',
 };
 // Nur diese Ordner und Dateien werden ausgeliefert (kein server.js, keine .env, kein node_modules)
-const PUBLIC = ['index.html', 'css/', 'js/', 'data/', 'assets/'];
+const PUBLIC = ['index.html', 'ticker.html', 'css/', 'js/', 'data/', 'assets/'];
 
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -44,6 +44,5 @@ createServer(async (req, res) => {
     res.writeHead(404).end('Nicht gefunden');
   }
 }).listen(PORT, () => {
-  console.log(`Gletscherli V6 läuft auf http://localhost:${PORT}`);
-  if (!process.env.ANTHROPIC_API_KEY) console.log('Hinweis: ANTHROPIC_API_KEY fehlt. Die Seite läuft, der Chat nicht. Siehe README.');
+  console.log(`tales V7 läuft auf http://localhost:${PORT}`);
 });

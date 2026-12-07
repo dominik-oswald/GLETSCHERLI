@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tales: Liveticker, geschmolzenes Eis seit 2000</title>
+  <meta name="description" content="Wie viel Eis die Schweizer Gletscher seit 2000 verloren haben, hochgerechnet bis jetzt: als Eis, als Wasser, seit du hier bist. Mit Rechenweg und Quellen.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 27 12 9l5 8 4-5 9 15Z' fill='%232b2b2b'/%3E%3Cpath d='M12 9l3 5-3 2-2-3Z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/ticker-page.css">
+  <script type="module" src="js/ticker-page.js"></script>
+</head>
+<body class="tp-body">
+  <header class="head is-solid">
+    <a class="logo" href="index.html">tales</a>
+    <a class="tp-back" href="index.html" data-i18n="tpBack">← Zurück zu den Gletschern</a>
+    <div class="lang" role="group" aria-label="Sprache" data-i18n-attr="aria-label:langLabel">
+      <button type="button" data-lang="de" aria-pressed="true">DE</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <main class="tp">
+    <!-- 1 Die Zahl -->
+    <section class="tp-sec tp-sec--hero" aria-labelledby="tp-title">
+      <h1 class="tp-kicker" id="tp-title"><span class="hot" data-i18n="tpKickerHot">Geschmolzenes Eis</span> <span data-i18n="tpKicker">seit 2000</span></h1>
+      <p class="tp-num"><span data-tp-num></span><span class="tp-unit">m³</span></p>
+      <p class="tp-lead" data-tp-lead></p>
+      <p class="tp-cue" aria-hidden="true" data-i18n="scroll">Scroll</p>
+    </section>
+
+    <!-- 2 Seit du hier bist (Figma) -->
+    <section class="tp-sec" aria-labelledby="tp-here">
+      <p class="tp-label" id="tp-here" data-i18n="tpHere">Seit du hier bist</p>
+      <p class="tp-big" data-tp-here></p>
+      <div class="tp-scene"><svg aria-hidden="true" data-tp-scene></svg></div>
+      <p class="tp-text" data-tp-here-text></p>
+    </section>
+
+    <!-- 3 Als Wasser -->
+    <section class="tp-sec" aria-labelledby="tp-water">
+      <p class="tp-label" id="tp-water" data-i18n="tpWaterLabel">Geschmolzen ergibt das</p>
+      <p class="tp-big tp-big--water" data-tp-water></p>
+      <div class="tp-tanks" data-tp-tanks aria-hidden="true"></div>
+      <p class="tp-text" data-tp-water-text></p>
+    </section>
+
+    <!-- 4 Im Takt -->
+    <section class="tp-sec" aria-labelledby="tp-pace">
+      <p class="tp-label" id="tp-pace" data-i18n="tpPace">Im Takt</p>
+      <div class="tp-pace" data-tp-pace></div>
+    </section>
+
+    <!-- 5 So ist gerechnet -->
+    <section class="tp-sec" aria-labelledby="tp-how">
+      <p class="tp-label" id="tp-how" data-i18n="tpHowTitle">So ist gerechnet</p>
+      <ol class="tp-steps" data-tp-steps></ol>
+      <p class="tp-note" data-tp-note></p>
+      <details class="tp-sources">
+        <summary data-i18n="tpSources">Quellen</summary>
+        <ul data-tp-sources></ul>
+      </details>
+      <a class="tp-home" href="index.html" data-i18n="tpHome">Zu den vier Gletschern →</a>
+    </section>
+  </main>
+</body>
+</html>

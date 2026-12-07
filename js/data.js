@@ -52,10 +52,10 @@ export async function loadData() {
     if (!r.ok) throw new Error(`data/${f}.json: ${r.status}`);
     return r.json();
   });
-  const [aletsch, silvretta, clariden, pizol, vergleich, kontext, extern] = await Promise.all(
-    [...SLUGS, 'vergleich', 'llm_kontext', 'extern'].map(get),
+  const [aletsch, silvretta, clariden, pizol, vergleich, kontext, extern, karten, szenarien] = await Promise.all(
+    [...SLUGS, 'vergleich', 'llm_kontext', 'extern', 'karten', 'szenarien'].map(get),
   );
-  const data = { aletsch, silvretta, clariden, pizol, vergleich, hintergrund: kontext.hintergrund, extern };
+  const data = { aletsch, silvretta, clariden, pizol, vergleich, hintergrund: kontext.hintergrund, extern, karten, szenarien };
   for (const slug of SLUGS) {
     const g = data[slug];
     const mb = g.massbalance;
@@ -67,8 +67,12 @@ export async function loadData() {
     const s = g.summary;
     g.stats = { n: s.n, first: s.first, last: s.last, wMean: s.mean.winter_mm, sMean: s.mean.summer_mm, aMean: s.mean.annual_mm, elaMean: s.mean.ela_m };
     g.lenByYear = new Map(g.length.map((o) => [o.year, o]));
+    // V7 «Lebenserwartung»: ein Punkt pro Klimaszenario (GloGEM). Der Pizol gilt als erloschen: dort bleiben
+    // die Punkte der gemessenen Fläche (analyse.py).
+    if (slug !== 'pizol') g.hotspots.future = ['ssp126', 'ssp245', 'ssp585'].map((id) => ({ id, kind: 'ssp', year: null }));
   }
   data.scenarios = extern.fakten.find((f) => f.id === 'aletsch_szenarien');
+  data.extinct = extern.fakten.find((f) => f.id === 'pizol_erloschen');
   return data;
 }
 

@@ -74,7 +74,7 @@ export function createScene(svg, { minViewM = 4, center = false } = {}) {
       gT = Math.min(baseY, Math.round((H + tallest) / 2));
     }
     // weich nachführen (Massstab im Log-Raum), Zeitkonstante 0.22 s
-    const f = dt > 0 && view.k > 0 ? 1 - Math.exp(-dt / 0.22) : 1;
+    const f = dt > 0 && view.k > 0 ? 1 - Math.exp(-dt / 0.12) : 1;
     view.k = view.k > 0 ? Math.exp(Math.log(view.k) + (Math.log(kT) - Math.log(view.k)) * f) : kT;
     view.g += (gT - view.g) * f;
     const settled = Math.abs(Math.log(view.k / kT)) < 0.002 && Math.abs(view.g - gT) < 0.3;

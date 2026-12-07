@@ -1,5 +1,8 @@
-// Hero: Berge und Wolken als Kulissen in three.js, nach dem Style Sheet «Berg Hero nach Tres Mares»
+// Hero (V7): Berge und Wolken als Kulissen in three.js, nach dem Style Sheet «Berg Hero nach Tres Mares»
 // und der «Berg Hero Studie». Kein 3D-Modell: flache Bilder stehen hintereinander im Raum.
+// V7: Der Himmel ist durchsichtig (DOM dahinter, mit dem Liveticker). Beim Scrollen zoomt die Kamera heraus,
+// die Kette steigt auf. Unter jedem der vier Gipfel liegt ein Gletscher (Firnbecken und Zunge), so gross wie
+// seine Fläche (log), der Pizol nur als grauer Rest. Hover hebt einen Gletscher mit rotem Umriss hervor.
 //
 //   Tiefe 0.20  Himmel und ferne Kette        0.65  Wolken Mitte
 //         0.35  Wolken hinten                 0.80  Hauptkette mit Höhenkarte (eigener Shader)
@@ -19,7 +22,7 @@ const ASPECT = 0.4;              // Höhe ÷ Breite jeder Kulisse, wie im Origin
 const CAM_Z = 2800;
 const P = {                      // Farbwelt «Gletscher» aus der Studie
   sky0: '#c9d9e6', sky1: '#eef4f8', far: '#b6c9d7', mid: '#93abbd',
-  dark: [58, 70, 84], lit: [170, 186, 198], mist: '#f3f7fa', snow: 1, snowCol: [244, 248, 252],
+  dark: [52, 53, 57], lit: [152, 150, 148], mist: '#f3f7fa', snow: 1, snowCol: [244, 248, 252],
 };
 
 // ---------- Zufall und Rauschen
@@ -55,16 +58,45 @@ function ridgeLine(N, o, peaks, W) {
   return r;
 }
 // Gratlinien der hinteren Kulissen (wie in der Studie). Das Bild rechnet BAKE_FS, mit mehr Dunst.
-const BACK_RIDGE = { base: 0.15, freq: 3, off: 40, amp: 0.12, peak: 0.3, width: 0.25, peakH: 0.06, jag: 0.1, jf: 9 };
-const MID_RIDGE = { base: 0.08, freq: 4, off: 90, amp: 0.18, peak: 0.7, width: 0.16, peakH: 0.1, jag: 0.08, jf: 12 };
+const BACK_RIDGE = { base: 0.13, freq: 3, off: 40, amp: 0.11, peak: 0.3, width: 0.25, peakH: 0.05, jag: 0.09, jf: 9 };
+const MID_RIDGE = { base: 0.05, freq: 4, off: 90, amp: 0.14, peak: 0.7, width: 0.16, peakH: 0.05, jag: 0.07, jf: 12 };
 
-/** Grat der Hauptkette (eine Höhe pro Spalte) und die genauen Gipfelpunkte. Das Bild rechnet BAKE_FS. */
+/**
+ * Vorderste Kette (V7): vier einzelne Berge statt einer durchgehenden Kette. Jeder Berg ist ein Kegel mit
+ * gezacktem Grat und einer Schulter, dazwischen liegen tiefe Täler. So steht jeder Gletscher auf seinem eigenen
+ * Berg. peaks: [{ u Mitte, h Höhe, w halbe Breite }]. Gibt Grat (eine Höhe pro Spalte) und Gipfelpunkte zurück.
+ */
 function makeFrontRidge(N, peaks, W) {
-  const r = ridgeLine(N, { base: 0.1, freq: 3.5, off: 3, amp: 0.17 }, peaks, W);
+  const r = new Float32Array(W);
+  const sides = peaks.map((pk, i) => ({
+    l: pk.w * (0.85 + 0.3 * N.n1(i * 7.3 + 1)), r: pk.w * (0.85 + 0.3 * N.n1(i * 5.1 + 9)), sh: i % 2 ? -1 : 1,
+    pl: 0.9 + 0.5 * N.n1(i * 3.7 + 4), pr: 0.9 + 0.5 * N.n1(i * 2.9 + 12),    // Flanke gewölbt (0.9) bis hohl (1.4)
+  }));
+  for (let x = 0; x < W; x++) {
+    const u = x / W;
+    // Talboden: tief und ruhig
+    let v = 0.06 + N.fbm1(u * 3 + 11, 4) * 0.06;
+    for (let i = 0; i < peaks.length; i++) {
+      const pk = peaks[i], sd = sides[i], d = u - pk.u, w = d < 0 ? sd.l : sd.r;
+      const t = Math.abs(d) / w;
+      if (t >= 1) continue;
+      // Berg: jede Flanke anders gewölbt; auf einer Seite ein Nebengipfel, auf der anderen eine Kerbe
+      let shape = Math.pow(1 - t, d < 0 ? sd.pl : sd.pr);
+      if (Math.sign(d) === sd.sh) shape += 0.17 * Math.exp(-(((t - 0.42) / 0.11) ** 2));
+      else shape += 0.07 * Math.exp(-(((t - 0.2) / 0.05) ** 2)) - 0.07 * Math.exp(-(((t - 0.33) / 0.07) ** 2));   // Nebengipfel, dann Kerbe
+      shape *= 1 + (N.fbm1(u * 11 + i * 9, 4) - 0.5) * 0.4 * t;      // unregelmässige Flanken
+      // gezackter Grat, oben mehr Zacken
+      const crest = (N.fbm1(u * 24 + i * 13, 5) - 0.5) * 0.09 * (0.3 + shape) + (1 - Math.abs(2 * N.n1(u * 70 + i * 3) - 1)) * 0.016 * shape;
+      v = Math.max(v, 0.06 + pk.h * shape + crest);
+    }
+    r[x] = v;
+  }
   // genaue Gipfel: höchste Spalte in der Nähe der gewünschten Stelle
+  // Suchbereich nie bis zum Nachbarberg (sonst findet ein kleiner Berg den Hang des grossen daneben)
+  const gapU = peaks.length > 1 ? Math.abs(peaks[1].u - peaks[0].u) : 1;
   const tops = peaks.map((pk) => {
     let best = Math.round(pk.u * W);
-    const span = Math.round(pk.w * W * 0.6);
+    const span = Math.round(Math.min(pk.w * 0.6, gapU * 0.3) * W);
     for (let x = Math.max(0, best - span); x < Math.min(W, best + span); x++) if (r[x] > r[best]) best = x;
     return { u: best / W, r: r[best] };
   });
@@ -78,9 +110,10 @@ function makeFrontRidge(N, peaks, W) {
 //  - Dunst: hintere Ketten verblassen zum Himmel, unten liegt Nebel
 // uMode 0 = Farbe + Maske (Alpha), uMode 1 = Höhenkarte für die Maus-Parallaxe (nur Hauptkette).
 const BAKE_FS = `
-uniform sampler2D uRidge; uniform float uRW; uniform vec2 uRes; uniform vec4 uPk; uniform int uMode;
+uniform sampler2D uRidge; uniform float uRW; uniform vec2 uRes; uniform vec4 uPk, uPw; uniform int uMode;
 uniform vec3 uDark, uLit, uSnow, uShade, uMist, uSky0, uSky1;
-uniform float uHaze, uScale, uSeed, uSky, uSnowLine, uMistOn;
+uniform float uHaze, uScale, uSeed, uSky, uSnowLine, uMistOn, uMistY;
+uniform vec4 uGa[4], uGb[4]; uniform int uGN;
 varying vec2 vUv;
 float hash(vec2 p){
   uvec2 q = uvec2(ivec2(p) + ivec2(8192));
@@ -112,6 +145,27 @@ float ridgeAt(float u){
   float b = texelFetch(uRidge, ivec2(int(clamp(i + 1., 0., uRW - 1.)), 0), 0).r;
   return mix(a, b, fract(x));
 }
+// Gletscher (V7): uGa = (u oben, yf oben, Breite oben in u, Länge in yf), uGb = (Krümmung, Seed, Schutt, Mittelmoräne)
+// Rückgabe: x = Deckung 0..1, y = Lage entlang (0 Firn oben … 1 Zungenende), z = quer (-1..1), w = Nummer 1..4
+vec4 glacier(vec2 q, out vec4 B){
+  vec4 best = vec4(0.); B = vec4(0.);
+  for (int i = 0; i < 4; i++) {
+    if (i >= uGN) break;
+    vec4 A = uGa[i], b = uGb[i];
+    float t = (q.y - A.y) / A.w;
+    if (t < -.35 || t > 1.15) continue;
+    float tc = clamp(t, 0., 1.);
+    float cx = A.x + b.x * sin(tc * 2.4 + b.y) * tc;
+    float w = A.z * mix(.55, 1., smoothstep(0., .28, tc)) * mix(1., .32, smoothstep(.35, .88, tc));   // Kar oben, Zunge unten
+    w *= 1. + (fbm(vec2(q.x * 46. + b.y * 3., q.y * 22.), 3) - .5) * .5;
+    float s = (q.x - cx) / w;
+    float top = smoothstep(-.3, .06, t);    // oben weich auslaufen (keine Kante, wo der Grat höher liegt)
+    float snout = 1. - smoothstep(.9, 1., t + s * s * .2);
+    float m = (1. - smoothstep(.9, 1., abs(s))) * top * snout;   // scharfer Eisrand
+    if (m > best.x) { best = vec4(m, tc, s, float(i + 1)); B = b; }
+  }
+  return best;
+}
 // Felsoberfläche: x = Höhe (zum Betrachter), y = Rippe (1) oder Rinne (0), z = Feinkorn
 vec3 rock(vec2 q){
   float d = ridgeAt(q.x) - (1. - q.y);                                       // Tiefe unter dem Grat
@@ -129,10 +183,13 @@ vec3 rock(vec2 q){
 void main(){
   float u = vUv.x, yf = 1. - vUv.y;
   vec3 R = rock(vec2(u, yf));
+  vec4 GB;
+  vec4 Gl = uGN > 0 ? glacier(vec2(u, yf), GB) : vec4(0.);
   if (uMode == 1) {
     float near = 0.;
     for (int i = 0; i < 4; i++) { float t = (u - uPk[i]) / .09; near = max(near, exp(-t * t)); }
-    gl_FragColor = vec4(vec3(clamp(.2 + yf * .65 + (R.x - .45) * .3 + near * .15, 0., 1.)), 1.);
+    // R: Höhe für die Maus-Parallaxe, G: Gletschernummer / 8 (für den Umriss beim Hover)
+    gl_FragColor = vec4(clamp(.2 + yf * .65 + (R.x - .45) * .3 + near * .15, 0., 1.), Gl.x > .5 ? Gl.w / 8. : 0., 0., 1.);
     return;
   }
   float r = ridgeAt(u);
@@ -147,17 +204,61 @@ void main(){
   vec3 Ld = normalize(vec3(-.62, .5, .6));
   float lam = clamp(dot(n, Ld) * .8 + .32 + clamp(sl * .05, -.18, .18), 0., 1.);
   float ao = mix(.62, 1., smoothstep(.08, .42, R.y));
-  vec3 c = mix(uDark, uLit, lam * ao);
+  // Licht pro Berg (nur vorderste Kette): Sonne von links. Linke Flanke im Licht, rechte im Schatten, dazwischen
+  // ein Grat, der sich vom Gipfel nach unten schlängelt. An den Sätteln mischen sich die Nachbarn weich.
+  float flank = 1.;
+  if (uGN > 0) {
+    float sw = 0., sf = 0.;
+    for (int i = 0; i < 4; i++) {
+      float t = (u - uPk[i]) / uPw[i];
+      float wt = pow(max(0., 1. - abs(t)), 2.);
+      if (wt <= 0.) continue;
+      float depth = max(0., yf - (1. - ridgeAt(uPk[i])));
+      float ar = (fbm(vec2(yf * 8. + float(i) * 5., 1.3 + float(i)), 3) - .5) * .5 * clamp(depth * 5., 0., 1.);
+      float side = smoothstep(-.025, .025, t - ar);
+      float Lf = mix(1.1 - .1 * clamp(-t, 0., 1.), .6 + .14 * clamp(t, 0., 1.), side);
+      sw += wt; sf += wt * Lf;
+    }
+    flank = sw > 0. ? sf / sw : 1.;
+  }
+  vec3 c = mix(uDark, uLit, lam * ao) * flank;
   // Schnee: oben mehr, auf nach oben zeigenden Stellen (Stufen, Bänder), in hohen Rinnen
   float alt = clamp((uSnowLine - yf) * 3.2 + .5, 0., 1.);
   float snow = smoothstep(.42, .62, n.y * 1.6 + alt * .55 + (R.z - .5) * .35 + (1. - smoothstep(.1, .45, R.y)) * .25 * alt - (1. - alt) * .5);
-  vec3 sc = mix(uShade, uSnow, clamp(dot(n, Ld) * .9 + .45, 0., 1.));
+  vec3 sc = mix(uShade * mix(.82, 1., clamp(flank, 0., 1.)), uSnow, clamp(dot(n, Ld) * .9 + .45 - (1. - flank) * 1.4, 0., 1.));
   c = mix(c, sc, snow);
+  // Gletschereis: glatt, weiss bis eisblau, Querspalten, dunkle Seitenmoränen, beim Aletsch Mittelmoränen
+  if (Gl.x > 0.) {
+    float ice = fbm(vec2(u * 70., yf * 34.) + Gl.w * 7., 4);
+    float ice2 = fbm(vec2(u * 170., yf * 64.) + Gl.w * 3., 3);
+    // Helligkeit: Licht pro Berg, das Eis wölbt sich quer, dazu Wellen und die Form darunter
+    float l2 = clamp(.66 + (ice - .5) * .4 + (ice2 - .5) * .18 - Gl.z * .12 + (lam - .5) * .3 + (flank - 1.) * .95, 0., 1.);
+    // aus der Ferne grauweiss; nur im Schatten und in Spalten bläulich
+    vec3 ic = mix(vec3(.56, .6, .65), vec3(.92, .94, .955), l2);
+    ic *= mix(vec3(1.), vec3(.97, .99, 1.01), smoothstep(.35, .8, Gl.y));   // Zehrzone: Eis kaum merklich kühl
+    // Fliesslinien längs der Zunge (Schichten, Schmutzbänder), sehr fein
+    ic += (fbm(vec2(Gl.z * 10. + Gl.w * 4., Gl.y * 2.5), 3) - .5) * .07 * smoothstep(.3, .6, Gl.y);
+    // Spalten: kurze, unregelmässige Risse quer zur Fliessrichtung, vor allem im Bruch (Mitte)
+    float ph = Gl.y * 44. + fbm(vec2(u * 30., yf * 12.), 3) * 10. + Gl.z * Gl.z * 5.;
+    float brk = smoothstep(.45, .65, fbm(vec2(u * 110., yf * 12.) + 3., 3));
+    float crev = smoothstep(.95, .995, sin(ph)) * brk * smoothstep(.3, .45, Gl.y) * (1. - smoothstep(.75, .95, Gl.y)) * (1. - smoothstep(.45, .8, abs(Gl.z)));
+    ic = mix(ic, vec3(.4, .43, .47), crev * .35);   // Spalten: dunkle, feine Schatten, kaum blau
+    // Nährgebiet oben: Schnee (mit dem Licht des Bergs)
+    float firn = 1. - smoothstep(.12, .5, Gl.y);
+    ic = mix(ic, sc, firn * .9);
+    // Zunge unten: graues, schmutziges Eis
+    ic = mix(ic, vec3(.56, .57, .58) + (R.z - .5) * .1, smoothstep(.72, 1., Gl.y) * .45);
+    float mor = smoothstep(.72, .97, abs(Gl.z)) * smoothstep(.2, .45, Gl.y);
+    float med = GB.w * (1. - smoothstep(0., .05, abs(abs(Gl.z) - .32))) * smoothstep(.3, .55, Gl.y) * (.6 + ice2 * .5);
+    ic = mix(ic, vec3(.4, .39, .38) * mix(.75, 1., flank) + (R.z - .5) * .12, clamp(mor * .7 + med * .6, 0., 1.));
+    ic = mix(ic, vec3(.5, .5, .5) + (R.z - .5) * .18, GB.z * .65);
+    c = mix(c, ic, Gl.x * mix(.6, 1., smoothstep(.1, .35, Gl.y)));
+  }
   // Dunst: hintere Ketten zum Himmel hin, unten heller
   // Luftperspektive: hintere Ketten nur am Grat klar, nach unten verschwinden sie im Dunst
   vec3 sky = mix(uSky0, uSky1, yf);
   c = mix(c, sky, uHaze > 0. ? clamp(uHaze + below * (1. - uHaze) * 3.2, 0., .96) : 0.);
-  float m = uMistOn * (pow(clamp((yf - .55) / .45, 0., 1.), 1.4) * .9 + clamp(1. - below * 40., 0., 1.) * .1);
+  float m = uMistOn * (pow(clamp((yf - uMistY) / (1. - uMistY), 0., 1.), 1.4) * .9 + clamp(1. - below * 40., 0., 1.) * .1);
   c = mix(c, uMist, m);
   if (uSky > .5) { gl_FragColor = vec4(mix(sky, c, a), 1.); return; }
   gl_FragColor = vec4(c, a);
@@ -196,16 +297,16 @@ function makeCloud(r) {
  * glaciers: [{ slug, hMax, button }] in der Reihenfolge West → Ost. button = fertiger Knopf (wird positioniert).
  * Gibt { flyTo(slug) → Promise, ok } zurück. ok = false, wenn WebGL fehlt (dann bleiben die Knöpfe eine Liste).
  */
-export function initHero(canvas, layer, glaciers) {
+export function initHero(canvas, layer, glaciers, opts = {}) {
   const reduce = prefersReducedMotion();
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
   } catch {
     return { ok: false, flyTo: () => Promise.resolve() };
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setClearColor(P.sky0);
+  renderer.setClearColor(0x000000, 0);   // Himmel ist durchsichtig: dahinter liegt der Ticker
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 10, 8000);
   camera.position.set(0, 0, CAM_Z);
@@ -221,10 +322,11 @@ export function initHero(canvas, layer, glaciers) {
   const col3 = (rgb) => new THREE.Vector3(...rgb.map((v) => v / 255));
   const bakeMat = new THREE.ShaderMaterial({
     uniforms: {
-      uRidge: { value: null }, uRW: { value: 1 }, uRes: { value: new THREE.Vector2() }, uPk: { value: new THREE.Vector4() }, uMode: { value: 0 },
+      uRidge: { value: null }, uRW: { value: 1 }, uRes: { value: new THREE.Vector2() }, uPk: { value: new THREE.Vector4() }, uPw: { value: new THREE.Vector4(1, 1, 1, 1) }, uMode: { value: 0 },
       uDark: { value: col3(P.dark) }, uLit: { value: col3(P.lit) }, uSnow: { value: col3(P.snowCol) }, uShade: { value: col3([196, 210, 224]) },
       uMist: { value: col3(hex(P.mist)) }, uSky0: { value: col3(hex(P.sky0)) }, uSky1: { value: col3(hex(P.sky1)) },
-      uHaze: { value: 0 }, uScale: { value: 1 }, uSeed: { value: 0 }, uSky: { value: 0 }, uSnowLine: { value: 0.5 }, uMistOn: { value: 1 },
+      uHaze: { value: 0 }, uScale: { value: 1 }, uSeed: { value: 0 }, uSky: { value: 0 }, uSnowLine: { value: 0.5 }, uMistOn: { value: 1 }, uMistY: { value: 0.55 },
+      uGa: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uGb: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uGN: { value: 0 },
     },
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: BAKE_FS, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
@@ -282,13 +384,23 @@ export function initHero(canvas, layer, glaciers) {
 
   const frontMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uTexture: { value: null }, uHeightMap: { value: null }, uMouse: { value: new THREE.Vector2() } },
+    uniforms: { uTexture: { value: null }, uHeightMap: { value: null }, uMouse: { value: new THREE.Vector2() }, uHover: { value: 0 }, uTexel: { value: new THREE.Vector2(0.001, 0.001) }, uAccent: { value: new THREE.Vector3(0.894, 0.086, 0.075) } },
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     // Die Höhe bestimmt, wie weit sich ein Pixel mit der Maus verschiebt: nahe Teile stärker. Maske im Alpha.
-    fragmentShader: `uniform sampler2D uTexture,uHeightMap;uniform vec2 uMouse;varying vec2 vUv;
+    // Hover: der gewählte Gletscher wird heller, sein Rand rot (Gletschernummer im G-Kanal der Höhenkarte)
+    fragmentShader: `uniform sampler2D uTexture,uHeightMap;uniform vec2 uMouse,uTexel;uniform float uHover;uniform vec3 uAccent;varying vec2 vUv;
       vec2 mirrored(vec2 v){vec2 m=mod(v,2.);return mix(m,2.-m,step(1.,m));}
+      float gid(vec2 p){return floor(texelFetch(uHeightMap,ivec2(clamp(p,0.,.9999)/uTexel),0).g*8.+.5);}
       void main(){float h=texture2D(uHeightMap,vUv).r;vec2 uv=vUv+(h-.5)*uMouse/20.;
-        gl_FragColor=texture2D(uTexture,mirrored(uv));}`,
+        vec4 col=texture2D(uTexture,mirrored(uv));
+        if(uHover>.5){
+          float on=step(abs(gid(uv)-uHover),.1);
+          float n=step(.1,abs(gid(uv+vec2(uTexel.x,0.))-uHover))+step(.1,abs(gid(uv-vec2(uTexel.x,0.))-uHover))
+                 +step(.1,abs(gid(uv+vec2(0.,uTexel.y))-uHover))+step(.1,abs(gid(uv-vec2(0.,uTexel.y))-uHover));
+          col.rgb=mix(col.rgb,min(col.rgb*1.07+vec3(.02,.03,.05),1.),on*.7);
+          col.rgb=mix(col.rgb,uAccent,on*step(.5,n));
+        }
+        gl_FragColor=col;}`,
   });
   // hintere Kulissen: gebackenes Bild unverändert zeigen (gleiche Farbwerte wie die Hauptkette)
   function plainMat(transparent) {
@@ -299,14 +411,14 @@ export function initHero(canvas, layer, glaciers) {
     });
   }
   const LY = {
-    back: { d: 0.2, mat: plainMat(false), minH: 1.25, drop: 0.02 },
+    back: { d: 0.2, mat: plainMat(true), minH: 1.25, drop: 0.02 },
     mid: { d: 0.5, mat: plainMat(true), minH: 0.72, drop: 0.03 },
     front: { d: 0.8, mat: frontMat, minH: 0.75, drop: 0.05 },
   };
   Object.values(LY).forEach((l) => { l.g = new THREE.Group(); l.mesh = new THREE.Mesh(quad, l.mat); l.g.add(l.mesh); zoom.add(l.g); });
 
   const cloudTex = [1, 2, 3].map((k) => tex(makeCloud(rng(k * 977)), true));
-  const CL = [{ d: 1.2, n: 14, row: true }, { d: 1, n: 6 }, { d: 0.9, n: 6 }, { d: 0.65, n: 14 }, { d: 0.35, n: 18 }];
+  const CL = [{ d: 1.2, n: 14, row: true }, { d: 1, n: 4 }, { d: 0.9, n: 4 }, { d: 0.65, n: 12 }, { d: 0.35, n: 18 }];
   const mistLin = new THREE.Color(P.mist);
   CL.forEach((l) => {
     l.g = new THREE.Group(); zoom.add(l.g); l.items = [];
@@ -321,26 +433,46 @@ export function initHero(canvas, layer, glaciers) {
   const r0 = rng(SEED + 5);
   CL.forEach((l) => l.items.forEach((c, i) => {
     if (l.row) { c.u = mix(-0.62, 0.62, i / (l.n - 1)); c.v = -0.4 + (r0() - 0.5) * 0.02; c.s = 0.5; }
-    else { c.u = (r0() - 0.5) * 1.25; c.v = mix(0.12, -0.3, l.d) + (r0() - 0.5) * 0.06; c.s = (0.05 + 0.38 * l.d) * (0.85 + r0() * 0.3); }
+    else { c.u = (r0() - 0.5) * 1.25; c.v = (l.d >= 0.9 ? -0.42 : mix(0.12, -0.3, l.d)) + (r0() - 0.5) * 0.06; c.s = (0.05 + 0.38 * l.d) * (0.85 + r0() * 0.3); }
     c.vx = 0.004 + 0.012 * l.d + (r0() - 0.5) * 0.003; c.m.rotation.y = r0() < 0.5 ? Math.PI : 0;
   }));
 
   // ---------- Gipfel: Lage hängt vom Seitenverhältnis ab (Hochformat: enger zusammen)
   const hs = glaciers.map((g) => g.hMax);
   const hLo = Math.min(...hs) - 600, hHi = Math.max(...hs);
-  let tops = [], portrait = null, baked = null, bakedW = 0;
+  let tops = [], glac = [], portrait = null, baked = null, bakedW = 0;
+  const maxArea = Math.max(...glaciers.map((g) => g.area));
+  /** Gletscher unter den Gipfeln: Grösse aus der Fläche (log), Mitte für Knopf und Flug bei t = 0.45 */
+  function glacierParams(peaks, gap) {
+    return glaciers.map((g, i) => {
+      const sz = clamp((Math.log10(g.area) + 2) / (Math.log10(maxArea) + 2));
+      const t = tops[i];
+      const yTop = 1 - t.r + 0.04;      // unter dem Gipfel: oben bleibt Fels
+      const w0 = Math.min(peaks[i].w * 0.5, 0.016 + 0.05 * sz);
+      const len = Math.min(0.09 + 0.34 * sz, 0.86 - yTop);
+      const curv = (0.005 + 0.014 * sz) * (i % 2 ? -1 : 1), seed = i * 1.7 + 0.4;
+      const cx = (tc) => t.u + curv * Math.sin(tc * 2.4 + seed) * tc;
+      return {
+        a: [t.u, yTop, w0, len], b: [curv, seed, g.slug === 'pizol' ? 1 : 0.08, g.slug === 'aletsch' ? 1 : 0],
+        cu: cx(0.32), cy: yTop + 0.32 * len, w: w0,
+      };
+    });
+  }
   function paint() {
     const N = noise(rng(SEED));
     portrait = camera.aspect < 1;
     // sichtbarer Anteil der Hauptkette (siehe layout): quer ~1/1.12, hoch W / (H · 0.75 / 0.4)
     // Quer: Gipfel in der rechten Bildhälfte, links bleibt Platz für den Text (unten links)
     const vis = portrait ? camera.aspect * ASPECT / 0.75 : 1 / 1.12;
-    const u0 = portrait ? 0.5 - vis * 0.375 : 0.36, u1 = portrait ? 0.5 + vis * 0.375 : 0.84;
-    const peaks = glaciers.map((g, i) => ({
-      u: lerpU(u0, u1, i / (glaciers.length - 1)),
-      h: 0.1 + 0.42 * clamp((g.hMax - hLo) / (hHi - hLo)),
-      w: portrait ? (u1 - u0) / (glaciers.length - 1) * 0.42 : 0.085,
-    }));
+    const u0 = portrait ? 0.5 - vis * 0.39 : 0.3, u1 = portrait ? 0.5 + vis * 0.39 : 0.84;
+    const gap = (u1 - u0) / (glaciers.length - 1);
+    const peaks = glaciers.map((g, i) => {
+      const hn = clamp((g.hMax - hLo) / (hHi - hLo));
+      // Hochformat: nur ein schmaler Streifen der Kette ist zu sehen, darum niedriger und breiter (sonst Nadeln)
+      return portrait
+        ? { u: lerpU(u0, u1, i / (glaciers.length - 1)), h: 0.34 + 0.3 * hn, w: gap * (1.35 + 0.2 * hn) }
+        : { u: lerpU(u0, u1, i / (glaciers.length - 1)), h: 0.38 + 0.34 * hn, w: gap * (0.8 + 0.2 * hn) };
+    });
     const W = needWidth();
     // ferne Ketten sind dunstig und feiner: weniger Pixel reichen
     const wFar = clamp(Math.round(W * 0.6 / 256) * 256, 1024, 2560);
@@ -348,11 +480,15 @@ export function initHero(canvas, layer, glaciers) {
     tops = F.tops;
     // Hochformat: nur ein Teil der Kulisse ist zu sehen, darum feinere Strukturen (gleiche Dichte wie quer)
     const fine = portrait ? clamp(1 / (vis * 1.12), 1, 2.6) : 1;
-    const back = bakeJobs(ridgeLine(N, BACK_RIDGE, [], wFar), wFar, { uSky: 1, uHaze: 0.66, uScale: 1.05 * fine, uSeed: 31, uSnowLine: 0.62, uMistOn: 0, uPk: [0, 0, 0, 0] }, [[0, 1]]);
-    const mid = bakeJobs(ridgeLine(N, MID_RIDGE, [], wFar), wFar, { uSky: 0, uHaze: 0.4, uScale: 1.2 * fine, uSeed: 57, uSnowLine: 0.62, uMistOn: 0.5, uPk: [0, 0, 0, 0] }, [[0, 1]]);
-    const front = bakeJobs(F.r, W, { uSky: 0, uHaze: 0, uScale: fine, uSeed: 0, uSnowLine: 0.56, uMistOn: 1, uPk: peaks.map((pk) => pk.u) }, [[0, 1], [1, 0.5]]);
+    glac = glacierParams(peaks, gap);
+    const v4 = (arr) => arr.map((q) => new THREE.Vector4(...q));
+    const none = { uGN: 0, uGa: v4([[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]), uGb: v4([[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]) };
+    const back = bakeJobs(ridgeLine(N, BACK_RIDGE, [], wFar), wFar, { uSky: 0, uHaze: 0.66, uScale: 1.05 * fine, uSeed: 31, uSnowLine: 0.66, uMistOn: 0, uMistY: 0.55, uPk: [0, 0, 0, 0], uPw: [1, 1, 1, 1], ...none }, [[0, 1]]);
+    const mid = bakeJobs(ridgeLine(N, MID_RIDGE, [], wFar), wFar, { uSky: 0, uHaze: 0.4, uScale: 1.2 * fine, uSeed: 57, uSnowLine: 0.66, uMistOn: 0.5, uMistY: 0.55, uPk: [0, 0, 0, 0], uPw: [1, 1, 1, 1], ...none }, [[0, 1]]);
+    const front = bakeJobs(F.r, W, { uSky: 0, uHaze: 0, uScale: fine, uSeed: 0, uSnowLine: 0.42, uMistOn: 1, uMistY: 0.72, uPk: peaks.map((pk) => pk.u), uPw: peaks.map((pk) => pk.w), uGN: glac.length, uGa: v4(glac.map((q) => q.a)), uGb: v4(glac.map((q) => q.b)) }, [[0, 1], [1, 0.5]]);
     const W0 = W;
     runBake([...front, ...mid, ...back], () => {
+      frontMat.uniforms.uTexel.value.set(1 / front[1].w, 1 / front[1].h);
       const old = baked;
       baked = { back: back[0].rt, mid: mid[0].rt, col: front[0].rt, hm: front[1].rt };
       bakedW = W0;
@@ -407,14 +543,19 @@ export function initHero(canvas, layer, glaciers) {
     const front = LY.front.mesh;
     front.updateWorldMatrix(true, false);
     glaciers.forEach((g, i) => {
-      const t = tops[i];
-      if (!t) return;
-      local.set(t.u - 0.5, -0.2 + t.r * 0.4, 0);
+      const q = glac[i];
+      if (!q) return;
+      local.set(q.cu - 0.5, 0.2 - q.cy * ASPECT, 0);
       front.localToWorld(local).project(camera);
       const x = (local.x + 1) / 2 * window.innerWidth, y = (1 - local.y) / 2 * window.innerHeight;
-      g.button.classList.toggle('peak--flip', x > window.innerWidth * 0.78);
+      // Trefferfläche: so breit wie der Gletscher auf dem Bildschirm
+      local.set(q.cu - 0.5 + q.w, 0.2 - q.cy * ASPECT, 0);
+      front.localToWorld(local).project(camera);
+      const r = Math.abs((local.x + 1) / 2 * window.innerWidth - x);
+      g.button.classList.toggle('peak--flip', x > window.innerWidth * 0.62);
       g.button.style.setProperty('--x', `${x.toFixed(1)}px`);
       g.button.style.setProperty('--y', `${y.toFixed(1)}px`);
+      g.button.style.setProperty('--r', `${Math.max(26, Math.min(r * 1.15, 140)).toFixed(0)}px`);
     });
   }
 
@@ -423,9 +564,9 @@ export function initHero(canvas, layer, glaciers) {
   let fly = null;
   function flyTo(slug) {
     const i = glaciers.findIndex((g) => g.slug === slug);
-    if (i < 0 || reduce || window.scrollY > window.innerHeight * 0.6) return Promise.resolve();
+    if (i < 0 || reduce) return Promise.resolve();
     const front = LY.front.mesh;
-    const target = front.localToWorld(new THREE.Vector3(tops[i].u - 0.5, -0.2 + tops[i].r * 0.4, 0));
+    const target = front.localToWorld(new THREE.Vector3(glac[i].cu - 0.5, 0.2 - glac[i].cy * ASPECT, 0));
     return new Promise((done) => {
       fly = { t0: performance.now(), dur: 1200, from: camera.position.clone(), to: new THREE.Vector3(target.x * 0.85, target.y * 0.85, target.z + 650), target, done };
       lookFrom.set(0, 0, 0); lookTo.copy(target);
@@ -436,20 +577,28 @@ export function initHero(canvas, layer, glaciers) {
 
   // ---------- Schleife: nur rechnen, solange der Hero zu sehen ist
   const clock = new THREE.Clock();
-  let dirty = true, started = false, blown = false;
+  let dirty = true, started = false, blown = false, lastOp = -1, layerOff = false;
   const easeOut = (t) => 1 - Math.pow(1 - t, 4);
   function tick() {
     requestAnimationFrame(tick);
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-    const S = clamp(window.scrollY / window.innerHeight, 0, 1.2);
-    if (S >= 1.1 && !fly) { layer.classList.add('is-off'); return; }
-    layer.classList.remove('is-off');
+    const sc = opts.scroll ? opts.scroll() : { z: 1, leave: clamp(window.scrollY / window.innerHeight, 0, 1.2) };
+    const S = sc.leave;
+    // Klasse nur bei Wechsel setzen (classList.add setzt sonst in jedem Bild das Attribut neu)
+    const off = S >= 1.1 && !fly;
+    if (off !== layerOff) { layerOff = off; layer.classList.toggle('is-off', off); }
+    if (off) return;
+    const zt = sc.z * sc.z * (3 - 2 * sc.z);
+    const op = clamp((sc.z - 0.04) / 0.4);
+    if (op !== lastOp) { canvas.style.opacity = op.toFixed(3); lastOp = op; dirty = true; }
+    if (op <= 0 && !fly) return;
     if (reduce && !dirty) return;
     if (!reduce && performance.now() - M.last > 4000 && !fly) { M.tx = Math.sin(t * 0.25) * 0.35; M.ty = Math.sin(t * 0.17) * 0.15; }
     const k = reduce ? 1 : 0.05; M.x += (M.tx - M.x) * k; M.y += (M.ty - M.y) * k;
     const H0 = visH(0), W0 = visW(0);
-    zoom.scale.set(1.1 + 0.3 * S, 1.1 + 0.3 * S, 1);
-    world.position.y = S * 0.3 * H0;
+    const zs = 2.3 + (1.1 - 2.3) * zt + 0.3 * S;
+    zoom.scale.set(zs, zs, 1);
+    world.position.y = -0.36 * H0 * (1 - zt) + S * 0.3 * H0;
     const par = (l) => { l.g.position.x = -M.x * 0.02 * W0 * l.d; l.g.position.y = (-M.y * 0.03 * H0 + S * 0.25 * H0) * l.d; };
     Object.values(LY).forEach(par);
     frontMat.uniforms.uMouse.value.set(M.x, M.y);
@@ -490,5 +639,7 @@ export function initHero(canvas, layer, glaciers) {
   paint();
   layout();
   tick();
-  return { ok: true, flyTo, resetCamera };
+  /** Gletscher i hervorheben (roter Umriss), -1 = keiner */
+  function highlight(i) { frontMat.uniforms.uHover.value = i + 1; dirty = true; }
+  return { ok: true, flyTo, resetCamera, highlight };
 }

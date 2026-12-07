@@ -12,6 +12,8 @@
 import { L } from './i18n.js';
 import { fmt, signed, fmtDate } from './util.js';
 import { NAME, FULLNAME, COLOR, WIN, bgFor, layer, SLUGS } from './data.js';
+import { SSP } from './config.js';
+import { fate } from './charts/future.js';
 
 const abs = Math.abs;
 const km2 = (v) => `${fmt(v, v < 1 ? 3 : 1)} km²`;
@@ -65,6 +67,7 @@ export function tag(data, slug, view, hs) {
     case 'areafast': return L(`${y}: schnellster Schwund`, `${y}: fastest shrinking`);
     case 'arealast': return L(`${y}: letzte Vermessung`, `${y}: latest survey`);
     case 'scenario': return SCEN_NAME[hs.id]();
+    case 'ssp': { const s = SSP.find((q) => q.key === hs.id); return `${L(s.name, s.nameEn)} (${s.ipcc}): ${fate(data.szenarien.gletscher[slug].szenarien[hs.id])}`; }
     default: return String(y ?? hs.id);
   }
 }
@@ -90,6 +93,7 @@ export function detail(data, slug, view, hs) {
     case 'cmpbetter': case 'cmpworse': case 'cmplastplus': case 'cmprecord': case 'cmpworst': case 'cmplast': return { ...base, ...cmpDetail(data, slug, hs) };
     case 'areafirst': case 'area2000': case 'areafast': case 'arealast': return { ...base, ...areaDetail(data, slug, hs) };
     case 'scenario': return { ...base, pick: null, ...scenarioDetail(data, hs) };
+    case 'ssp': return { ...base, pick: null, ...sspDetail(data, slug, hs) };
     default: return { ...base, ...mbDetail(data, slug, hs, G) };
   }
 }
@@ -450,17 +454,50 @@ function scenarioDetail(data, hs) {
   };
 }
 
+// ---------- V7 «Lebenserwartung»: ein Szenario pro Punkt (GloGEM pro Gletscher)
+function sspDetail(data, slug, hs) {
+  const Z = data.szenarien, g = Z.gletscher[slug], s = SSP.find((q) => q.key === hs.id), d = g.szenarien[hs.id];
+  const at = (yr) => d.median[Z.jahre.indexOf(yr)];
+  const i2100 = Z.jahre.length - 1;
+  const lead = L('Das steht nicht in meinen Messdaten, sondern in einer Modellrechnung (GloGEM, Zekollari et al. 2024) mit 12 Klimamodellen. ', 'This is not in my measurements but in a model calculation (GloGEM, Zekollari et al. 2024) with 12 climate models. ');
+  const body = d.tot
+    ? L(`${s.what} In diesem Szenario sind ${fmt(at(2050))} % meines heutigen Eises im Jahr 2050 noch da. Um ${Math.round(d.tot / 5) * 5} fällt es unter ${Z.schwelle * 100} %: Dann bin ich praktisch verschwunden.`, `${s.whatEn} In this scenario ${fmt(at(2050))} % of my ice today is still there in 2050. Around ${Math.round(d.tot / 5) * 5} it drops below ${Z.schwelle * 100} %: then I am practically gone.`)
+    : L(`${s.what} In diesem Szenario sind ${fmt(at(2050))} % meines heutigen Eises im Jahr 2050 noch da, und 2100 noch ${fmt(d.rest_2100)} %.`, `${s.whatEn} In this scenario ${fmt(at(2050))} % of my ice today is still there in 2050, and ${fmt(d.rest_2100)} % in 2100.`);
+  let text = lead + body;
+  if (slug === 'aletsch') {
+    const v = data.scenarios.werte;
+    text += L(` Eine ältere Rechnung nur für mich (Jouvet & Huss 2019) kam auf ähnliche Werte: mit den Pariser Zielen rund ${100 - v.paris} % übrig, mit sehr hohen Emissionen nur kleine Reste.`, ` An older calculation just for me (Jouvet & Huss 2019) found similar values: about ${100 - v.paris} % left with the Paris targets, only small remnants with very high emissions.`);
+  }
+  return {
+    title: `${L(s.name, s.nameEn)} (${s.ipcc})`, text,
+    figures: [
+      { label: L('2050 übrig', 'Left in 2050'), value: `${fmt(at(2050))} %` },
+      { label: L('2100 übrig', 'Left in 2100'), value: `${fmt(d.rest_2100)} %` },
+      { label: L(`unter ${Z.schwelle * 100} % ab`, `below ${Z.schwelle * 100} % from`), value: d.tot ? `~${Math.round(d.tot / 5) * 5}` : L('nach 2100', 'after 2100') },
+    ],
+    why: {
+      kind: 'bars',
+      verdict: d.hi[i2100] - d.lo[i2100] >= 1
+        ? L(`Die Klimamodelle sind sich nicht ganz einig: 2100 bleiben je nach Modell ${fmt(d.lo[i2100])} bis ${fmt(d.hi[i2100])} % (mittlere zwei Drittel). Das Szenario macht den grösseren Unterschied.`, `The climate models do not fully agree: in 2100, ${fmt(d.lo[i2100])} to ${fmt(d.hi[i2100])} % remains depending on the model (middle two thirds). The scenario makes the bigger difference.`)
+        : L(`Die Klimamodelle unterscheiden sich vor allem im Tempo: 2050 bleiben je nach Modell ${fmt(d.lo[Z.jahre.indexOf(2050)])} bis ${fmt(d.hi[Z.jahre.indexOf(2050)])} %. Bis 2100 ist in allen fast nichts mehr übrig.`, `The climate models differ mainly in pace: in 2050, ${fmt(d.lo[Z.jahre.indexOf(2050)])} to ${fmt(d.hi[Z.jahre.indexOf(2050)])} % remains depending on the model. By 2100 almost nothing is left in all of them.`),
+      rows: SSP.map((q) => ({ label: `${L(q.name, q.nameEn)} (${q.ipcc})`, value: Math.max(1, g.szenarien[q.key].rest_2100), text: L(`2100: ${fmt(g.szenarien[q.key].rest_2100)} % übrig`, `2100: ${fmt(g.szenarien[q.key].rest_2100)} % left`), color: q.color })),
+      note: L('Quelle: Zekollari et al. (2024), The Cryosphere 18; Daten GloGEM CMIP6 (Zenodo). 100 % = Eis im Jahr 2025.', 'Source: Zekollari et al. (2024), The Cryosphere 18; data GloGEM CMIP6 (Zenodo). 100 % = ice in 2025.'),
+    },
+    bg: null, ask: null,
+  };
+}
+
 // =====================================================================================
 // «Wie lese ich dieses Diagramm?»
 // =====================================================================================
 export const GUIDE = {
   areas: ['Jedes Quadrat ist die Fläche eines Gletschers, im selben Massstab. Die Seitenlänge wächst mit der Wurzel der Fläche: ein viermal grösserer Gletscher hat eine doppelt so lange Seite.', 'Each square is the area of one glacier, at the same scale. The side grows with the square root of the area: a glacier four times larger has a side twice as long.'],
   grid: ['Ein Quadrat ist ein Jahr, eine Zeile ein Jahrzehnt. Die Farbe zeigt den Verlust in Stufen zu 500 mm Wasser: je dunkler, desto mehr. Hohl heisst: In diesem Jahr kam mehr Schnee dazu, als wegschmolz.', 'One square is one year, one row a decade. The colour shows the loss in steps of 500 mm of water: the darker, the more. Hollow means: that year more snow was added than melted.'],
-  bars: ['Ein Balken pro Jahr. Nach unten: Verlust, nach oben: Zuwachs, gemessen als Wasserschicht über den ganzen Gletscher. −1 m heisst: Es fehlt überall ein Meter Wasser, als Eis rund 1.1 m.', 'One bar per year. Down: loss, up: gain, measured as a layer of water across the whole glacier. −1 m means: one metre of water is missing everywhere, about 1.1 m as ice.'],
+  bars: ['Ein Balken pro Jahr. Nach oben: Zuwachs, nach unten: Verlust, gemessen als Wasserschicht über den ganzen Gletscher. −1 m heisst: Es fehlt überall ein Meter Wasser, als Eis rund 1.2 m.', 'One bar per year. Up: gain, down: loss, measured as a layer of water across the whole glacier. −1 m means: one metre of water is missing everywhere, about 1.2 m as ice.'],
   split: ['Jeder Balken teilt sich: Oben steht der Schnee, der im Winter dazukam, unten die Schmelze im Sommer. Der schwarze Strich ist die Summe der beiden, also das Jahr. Die waagrechten Linien sind Mittelwerte über 30 Jahre.', 'Each bar splits: up is the snow added in winter, down is the melt in summer. The black tick is the sum of both, that is, the year. The horizontal lines are 30-year means.'],
   cum: ['Die Linie zählt die Jahre zusammen. Sie beginnt bei null im Jahr vor der ersten Messung. Je steiler sie fällt, desto schneller der Verlust.', 'The line adds up the years. It starts at zero in the year before the first measurement. The steeper it falls, the faster the loss.'],
   snow: ['Ein Punkt pro Jahr: die Höhe der Schneegrenze am Ende des Sommers. Die Fläche dahinter zeigt, von wo bis wo der Gletscher reicht. Hohle Punkte liegen über dem höchsten Punkt des Gletschers.', 'One dot per year: the altitude of the snow line at the end of summer. The shape behind it shows from where to where the glacier reaches. Hollow dots are above the glacier’s highest point.'],
-  length: ['Die Linie zeigt, wie viel länger oder kürzer die Zunge ist als bei der ersten Messung. Ein Punkt ist eine Messung; manche fassen mehrere Jahre zusammen. Hohle Punkte sind Messungen mit einem Vorstoss.', 'The line shows how much longer or shorter the tongue is than at the first measurement. A dot is one measurement; some cover several years. Hollow dots are measurements with an advance.'],
+  length: ['Die Linie zeigt, wie viel kürzer die Zunge ist als bei der ersten Messung. Oben bei null liegt das Zungenende der ersten Messung; je tiefer die Linie, desto weiter oben im Tal endet der Gletscher heute. Jeder Knick ist eine Messung, manche fassen mehrere Jahre zusammen.', 'The line shows how much shorter the tongue is than at the first measurement. At the top, at zero, is where the tongue ended at the first measurement; the lower the line, the further up the valley the glacier ends today. Each bend is a measurement; some cover several years.'],
   compare: ['Zwei Linien, dieselben Jahre, pro Quadratmeter gerechnet. Beide beginnen bei null. Wo die Linien auseinanderlaufen, hat einer mehr verloren als der andere.', 'Two lines, the same years, calculated per square metre. Both start at zero. Where the lines drift apart, one lost more than the other.'],
-  future: ['Beim Aletsch: 100 Quadrate sind sein Eis zu Beginn der Modellrechnung (2017). Gefüllt bleibt bis 2100, schraffiert geht verloren. Bei den anderen: die gemessene Fläche bei jeder Vermessung, die Linie beginnt bei der ersten.', 'For the Aletsch: 100 squares are its ice at the start of the model calculation (2017). Filled remains until 2100, hatched is lost. For the others: the measured area at each survey, starting with the first.'],
+  future: ['100 % ist das Eis des Gletschers im Jahr 2025. Jede Linie ist ein Klimaszenario des Weltklimarats (IPCC): grün SSP1-2.6 (Pariser Ziele), orange SSP2-4.5 (Mittel), rot SSP5-8.5 (Worst Case). Die Linie ist der Median von 12 Klimamodellen, der helle Streifen die Spanne der mittleren zwei Drittel. Unter 10 % gilt er als praktisch verschwunden (†). Modell GloGEM, Zekollari et al. (2024).', '100 % is the glacier’s ice in 2025. Each line is a climate scenario of the IPCC: green SSP1-2.6 (Paris targets), orange SSP2-4.5 (middle road), red SSP5-8.5 (worst case). The line is the median of 12 climate models, the light band the range of the middle two thirds. Below 10 % it counts as practically gone (†). GloGEM model, Zekollari et al. (2024).'],
 };

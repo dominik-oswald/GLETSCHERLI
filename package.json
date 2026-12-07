@@ -1,11 +1,12 @@
 {
-  "name": "gletscherli-v6",
+  "name": "tales-v7",
   "private": true,
   "type": "module",
-  "description": "Gletscherli V6: Berg-Hero nach Tres Mares (vier Gipfel), ein Gletscher pro Story, schlichte Scroll-Diagramme, eigene Prognose, Detail-Panel",
+  "description": "tales V7: Liveticker zuerst, Zoom-out auf vier Gletscher (three.js), Übersicht mit Karte, Massstab, Plus/Minus, Zunge zum Weiterzeichnen mit Umkreis, Lebenserwartung nach IPCC-Szenarien",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
-    "data": "python3 scripts/analyse.py"
+    "data": "python3 scripts/analyse.py",
+    "karten": "python3 scripts/karten.py"
   },
   "engines": {
     "node": ">=22"

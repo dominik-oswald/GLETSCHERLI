@@ -1,14 +1,59 @@
-// Live-Ticker, klein (Tres Mares): im Hero unten rechts eine Karte mit Haarlinie; in der Story (und auf dem
-// Handy immer) eine Zeile in der Kopfzeile, damit er keine Diagramme verdeckt.
-//   Zeile 1  Eisverlust aller Schweizer Gletscher seit 2000, hochgerechnet bis jetzt (TICKER in config.js)
-//   Zeile 2  «Seit du hier bist»: vor der Wahl für die ganze Schweiz, danach für den gewählten Gletscher
-//            (Mittel seiner letzten zehn Messjahre, data/<slug>.json → v6.scale.rate_m3_s)
-// Ein Klick klappt auf, wie gerechnet ist, mit Quellen. Die Zahl wird 10× pro Sekunde gesetzt, nicht pro Bild.
+// Live-Ticker (V7). Drei Orte, dieselbe Rechnung:
+//   - gross im Hero: zuerst allein, beim Scrollen rückt er in den Himmel hinter die Berge (initHeroTicker)
+//   - als Zeile in der Kopfzeile während der Story (initTicker, aus V6)
+//   - als eigene Unterseite ticker.html (js/ticker-page.js)
+// Zahl: Eisverlust aller Schweizer Gletscher seit 2000, hochgerechnet bis jetzt (TICKER in config.js).
+// «Seit du hier bist» zählt ab der Ankunft auf der Seite; die Zeit steht in sessionStorage, damit sie auf der
+// Unterseite weiterläuft. Die Zahl wird 10× pro Sekunde gesetzt, nicht pro Bild.
 
 import { TICKER } from './config.js';
 import { fmt, fmtVolume, sourceItems, prefersReducedMotion } from './util.js';
 import { L, onLang } from './i18n.js';
+import { compare } from './charts/scale.js';
 
+const KEY = 'tales-v7-arrival';
+const startMs = new Date(TICKER.startDate).getTime();
+let arrival = Date.now();
+try {
+  const saved = Number(sessionStorage.getItem(KEY));
+  if (saved && Date.now() - saved < 6 * 3600 * 1000) arrival = saved; else sessionStorage.setItem(KEY, String(arrival));
+} catch { /* ohne Speicher: ab jetzt */ }
+
+/** Eisverlust aller Schweizer Gletscher seit 2000 bis jetzt, m³ */
+export const tickerTotal = () => TICKER.startLossM3 + TICKER.rateM3PerSecond * Math.max(0, (Date.now() - startMs) / 1000);
+/** Sekunden seit der Ankunft */
+export const secondsHere = () => (Date.now() - arrival) / 1000;
+export const tickEvery = () => (prefersReducedMotion() ? 1000 : 100);
+
+/** Satz «Seit du hier bist: 245 m³ Eis. So viel passt in 20 Autos.» */
+export function visitLine(v) {
+  return L(`Seit du hier bist: <b>${fmtVolume(v)}</b> Eis. ${compare(v).text}`, `Since you arrived: <b>${fmtVolume(v)}</b> of ice. ${compare(v).text}`);
+}
+
+export function tickerNote(extra = '') {
+  return L(
+    `Hochrechnung, keine Messung. Ende 2025 fehlten den Schweizer Gletschern rund 30 km³ Eis gegenüber dem Jahr 2000, im Jahr 2026 kamen rund 2.5 km³ dazu. Seither zählt der Ticker mit dem Jahresmittel weiter: ${TICKER.rateM3PerSecond} m³ pro Sekunde.${extra}`,
+    `An estimate, not a measurement. By the end of 2025 Swiss glaciers had lost about 30 km³ of ice since 2000, and 2026 added about 2.5 km³. Since then the ticker counts on at the annual mean: ${TICKER.rateM3PerSecond} m³ per second.${extra}`,
+  );
+}
+
+/** Grosser Ticker im Hero */
+export function initHeroTicker(root) {
+  const num = root.querySelector('[data-ht-num]');
+  const visit = root.querySelector('[data-ht-visit]');
+  let lastNum = '', lastVisit = '';
+  function tick() {
+    const n = fmt(tickerTotal());
+    if (n !== lastNum) { num.textContent = n; lastNum = n; }
+    const html = visitLine(TICKER.rateM3PerSecond * secondsHere());
+    if (html !== lastVisit) { visit.innerHTML = html; lastVisit = html; }
+  }
+  tick();
+  setInterval(tick, tickEvery());
+  onLang(() => { lastNum = ''; lastVisit = ''; tick(); });
+}
+
+/** Zeile in der Kopfzeile (V6): current() = gewählter Gletscher oder null */
 export function initTicker(root, { current }) {
   const num = root.querySelector('[data-ticker-num]');
   const visit = root.querySelector('[data-ticker-visit]');
@@ -16,9 +61,6 @@ export function initTicker(root, { current }) {
   const btn = root.querySelector('[data-ticker-toggle]');
   const more = root.querySelector('[data-ticker-more]');
   const note = root.querySelector('[data-ticker-note]');
-  const t0 = performance.now();
-  const startMs = new Date(TICKER.startDate).getTime();
-  const total = () => TICKER.startLossM3 + TICKER.rateM3PerSecond * Math.max(0, (Date.now() - startMs) / 1000);
 
   btn.addEventListener('click', () => {
     const open = more.hidden;
@@ -29,13 +71,9 @@ export function initTicker(root, { current }) {
 
   function renderNote() {
     const g = current();
-    const extra = g
+    note.textContent = tickerNote(g
       ? L(` «Seit du hier bist» rechnet mit dem mittleren Verlust des ${g.name} in den Messjahren ${g.from} bis ${g.to}.`, ` “Since you arrived” uses the ${g.name}’s mean loss in the measured years ${g.from} to ${g.to}.`)
-      : '';
-    note.textContent = L(
-      `Hochrechnung, keine Messung. Ende 2025 fehlten den Schweizer Gletschern rund 30 km³ Eis gegenüber dem Jahr 2000, im Jahr 2026 kamen rund 2.5 km³ dazu. Seither zählt der Ticker mit dem Jahresmittel weiter: ${TICKER.rateM3PerSecond} m³ pro Sekunde.${extra}`,
-      `An estimate, not a measurement. By the end of 2025 Swiss glaciers had lost about 30 km³ of ice since 2000, and 2026 added about 2.5 km³. Since then the ticker counts on at the annual mean: ${TICKER.rateM3PerSecond} m³ per second.${extra}`,
-    );
+      : '');
     root.querySelector('[data-ticker-sources]').innerHTML = sourceItems(TICKER.sources);
   }
   renderNote();
@@ -43,9 +81,9 @@ export function initTicker(root, { current }) {
 
   let lastNum = '', lastVisit = '', lastSr = 0, lastSlug = null;
   function tick() {
-    const n = fmt(total());
+    const n = fmt(tickerTotal());
     if (n !== lastNum) { num.textContent = n; lastNum = n; }
-    const s = (performance.now() - t0) / 1000;
+    const s = secondsHere();
     const g = current();
     const html = g
       ? L(`Seit du hier bist, verlor der ${g.name} <b>${fmtVolume(g.rate * s)}</b>`, `Since you arrived, the ${g.name} lost <b>${fmtVolume(g.rate * s)}</b>`)
@@ -59,7 +97,7 @@ export function initTicker(root, { current }) {
     }
   }
   tick();
-  setInterval(tick, prefersReducedMotion() ? 1000 : 100);
+  setInterval(tick, tickEvery());
   onLang(() => { lastNum = ''; lastVisit = ''; lastSr = 0; tick(); });
 
   const close = () => { if (!more.hidden) { more.hidden = true; btn.setAttribute('aria-expanded', 'false'); } };

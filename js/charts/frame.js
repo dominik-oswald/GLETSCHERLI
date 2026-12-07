@@ -24,13 +24,19 @@ export function ticks(lo, hi, n = 4) {
 export const niceFloor = (v, step) => Math.floor(v / step) * step;
 export const niceCeil = (v, step) => Math.ceil(v / step) * step;
 
-/** SVG und Ebene für die Knöpfe in eine leere Box setzen */
+/**
+ * SVG und Ebene für die Knöpfe in eine leere Box setzen. Breite und Höhe werden nur gemessen, wenn sich die Box
+ * ändert (ResizeObserver), nie beim Zeichnen: Ein Lesen der Masse mitten im Scrollen erzwingt sonst ein neues
+ * Layout der ganzen Seite, pro Diagramm und Bild (das liess die Diagramme ruckeln).
+ */
 export function mountFrame(box) {
   box.replaceChildren();
   const svg = svgEl('svg', { 'aria-hidden': 'true', focusable: 'false' });
   const layer = h('div', { class: 'hs-layer' });
   box.append(svg, layer);
-  return { svg, layer, W: () => box.clientWidth || 600, H: () => box.clientHeight || 400 };
+  let w = box.clientWidth || 600, hh = box.clientHeight || 400;
+  new ResizeObserver(([e]) => { w = e.contentRect.width || w; hh = e.contentRect.height || hh; }).observe(box);
+  return { svg, layer, W: () => w, H: () => hh, measure: () => { w = box.clientWidth || w; hh = box.clientHeight || hh; } };
 }
 
 /** Polyline als Pfad, Punkte [[x, y], …] */

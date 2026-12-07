@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gletscherli: Vier Gletscher, hundert Jahre Messung</title>
-  <meta name="description" content="Vier Schweizer Gletscher, wähl einen: Wie viel Eis er verliert, im Massstab, Jahr für Jahr, mit deiner eigenen Prognose. Daten: GLAMOS.">
+  <title>tales: Vier Gletscher, hundert Jahre Messung</title>
+  <meta name="description" content="Vier Schweizer Gletscher, vier Charaktere. Wähl einen: wie viel Eis er verliert, im Massstab, Jahr für Jahr, und wie lange er noch lebt. Daten: GLAMOS.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 27 12 9l5 8 4-5 9 15Z' fill='%232b2b2b'/%3E%3Cpath d='M12 9l3 5-3 2-2-3Z' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/style.css">
   <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
@@ -16,7 +16,7 @@
 </head>
 <body>
   <header class="head" data-head>
-    <a class="logo" href="#top">Gletscherli</a>
+    <a class="logo" href="#top" aria-label="tales, zum Anfang" data-i18n-attr="aria-label:logoLabel">tales</a>
     <nav class="head-nav" aria-label="Gletscher wählen" data-i18n-attr="aria-label:navLabel" data-head-nav></nav>
     <div class="lang" role="group" aria-label="Sprache" data-i18n-attr="aria-label:langLabel">
       <button type="button" data-lang="de" aria-pressed="true">DE</button>
@@ -24,16 +24,27 @@
     </div>
   </header>
 
+  <!-- hinter den Bergen: Himmel und der grosse Ticker (der Canvas darüber ist im Himmel durchsichtig) -->
+  <div class="sky" aria-hidden="true"></div>
+  <div class="hero-ticker" data-hero-ticker>
+    <p class="ht-kicker"><span class="hot" data-i18n="htKickerHot">Geschmolzenes Eis</span> <span data-i18n="htKicker">seit 2000</span></p>
+    <p class="ht-num"><span data-ht-num></span><span class="ht-unit">m³</span></p>
+    <p class="ht-cap" data-i18n="htCap">Alle Schweizer Gletscher, hochgerechnet aus den Messungen. Jede Sekunde kommen rund <b>79&nbsp;m³</b> dazu.</p>
+    <p class="ht-visit" data-ht-visit></p>
+    <a class="ht-link" href="ticker.html"><i aria-hidden="true">+</i><span data-i18n="htLink">Woher kommt diese Zahl?</span></a>
+  </div>
   <canvas class="hero-gl" id="gl" aria-hidden="true"></canvas>
   <div class="veil" data-veil aria-hidden="true"></div>
 
-  <section class="hero" id="top" aria-labelledby="claim">
-    <div class="peaks" data-peaks></div>
-    <div class="claim">
-      <h1 class="claim-text" id="claim" data-claim data-i18n="claim">Vier Gletscher. Hundert Jahre Messung. Wähl einen.</h1>
-      <p class="small" data-i18n="claimNote">Jeder Gipfel steht für den höchsten Punkt eines Gletschers, von West nach Ost. Die Zahl ist sein Verlust seit Messbeginn, als Wasserschicht.</p>
+  <section class="hero" id="top" aria-labelledby="claim" data-hero-section>
+    <div class="hero-pin">
+      <div class="peaks" data-peaks></div>
+      <div class="claim" data-claim-box>
+        <h1 class="claim-text" id="claim" data-claim data-i18n="claim">Vier Gletscher. Vier Charaktere. Wähl einen.</h1>
+        <p class="small" data-i18n="claimNote">Fahr mit der Maus über einen Gletscher, um ihn kennenzulernen. Ein Klick öffnet seine Geschichte.</p>
+      </div>
+      <p class="scroll-cue" aria-hidden="true" data-scroll-cue data-i18n="scroll">Scroll</p>
     </div>
-    <p class="scroll-cue" aria-hidden="true" data-i18n="scroll">Scroll</p>
   </section>
 
   <main class="story" id="story" data-story aria-live="off"></main>
@@ -45,19 +56,20 @@
     </div>
     <div>
       <h2 data-i18n="fMethod">So ist gerechnet</h2>
-      <p data-i18n="fMethodText">Massenbilanz: Schnee im Winter minus Schmelze im Sommer, als Wasserschicht über die ganze Gletscherfläche. Für Volumen in Eis teilen wir durch die Eisdichte 850&nbsp;kg/m³. Jahr heisst hydrologisches Jahr (2022 = Oktober 2021 bis September 2022).</p>
+      <p data-i18n="fMethodText">Massenbilanz: Schnee im Winter minus Schmelze im Sommer, als Wasserschicht über die ganze Gletscherfläche. Für Volumen in Eis teilen wir durch die Eisdichte 850&nbsp;kg/m³. Jahr heisst hydrologisches Jahr (2022 = Oktober 2021 bis September 2022). Die Lebenserwartung ist eine Modellrechnung (GloGEM), keine Messung.</p>
     </div>
     <div>
       <h2 data-i18n="fCredits">Bilder und Stil</h2>
-      <p data-i18n="fCreditsText">Die Berge sind aus Rauschen gerechnet, keine Fotos. Stil nach dem Hero von tresmarescapital.com. ZHdK, Data Visualization, 3. Semester, 2026.</p>
+      <p data-i18n="fCreditsText">Die Berge sind aus Rauschen gerechnet, keine Fotos. Karten: swisstopo, Umrisse: GLAMOS. Stil nach dem Hero von tresmarescapital.com. tales, ZHdK, Data Visualization, 3. Semester, 2026.</p>
     </div>
   </footer>
 
-  <!-- Live-Ticker: klein, unten rechts (Handy: in der Kopfzeile) -->
+  <!-- Live-Ticker in der Kopfzeile (während der Story) -->
   <aside class="ticker" data-ticker aria-label="Live-Ticker" data-i18n-attr="aria-label:tickerLabel">
     <div class="ticker-more" id="ticker-more" data-ticker-more hidden>
       <p data-ticker-note></p>
       <ul class="ticker-sources" data-ticker-sources></ul>
+      <a class="ticker-page-link" href="ticker.html" data-i18n="tickerPage">Alles zum Ticker, mit Wasser →</a>
     </div>
     <button type="button" class="ticker-main" data-ticker-toggle aria-expanded="false" aria-controls="ticker-more">
       <span class="ticker-row"><span class="ticker-dot" aria-hidden="true"></span><span class="ticker-num" data-ticker-num aria-hidden="true"></span><span class="ticker-unit" aria-hidden="true">m³</span><span class="ticker-short" aria-hidden="true" data-i18n="tickerShort">Eis seit 2000</span></span>

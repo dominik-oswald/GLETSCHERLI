@@ -1,13 +1,13 @@
 """
-Gletscherli V6 (Basis V5): Daten für vier Gletscher (Aletsch, Silvretta, Clariden, Pizol).
+tales V7 (Basis V5/V6): Daten für vier Gletscher (Aletsch, Silvretta, Clariden, Pizol).
 
-Liest die Original-CSVs aus V2/data/GLAMOS und schreibt nach V6/data:
+Liest die Original-CSVs aus V2/data/GLAMOS und schreibt nach V7/data:
 
   <slug>.json        Faktenblatt pro Gletscher: Reihen, Eckwerte, Hotspots pro Diagramm
   vergleich.json     Flächen der vier, Paare für das Kapitel «Gleiche Sommer»
   llm_kontext.json   kompakter Kontext für das Gespräch (alle vier + Hintergrund + extern)
 
-Nur Python Standardbibliothek. Aufruf aus dem Ordner V6:
+Nur Python Standardbibliothek. Aufruf aus dem Ordner V7:
 
     python3 scripts/analyse.py
 
@@ -400,6 +400,24 @@ def v6(mb, s):
     }
 
 
+# ---------------------------------------------------------------- V7: Zunge zum Weiterzeichnen, Messstand
+
+def v7(mb, ln, vol, s):
+    """Stichjahr für «Zeichne die Zunge weiter»: 2000 (letzte Messung bis dahin), wenn die Reihe vor 1985
+    beginnt und bis mindestens 2015 läuft; sonst die Messung in der Mitte der Reihe (Clariden: 1894–1942)."""
+    first, last = ln[0]["year"], ln[-1]["year"]
+    if first <= 1985 and last >= 2015:
+        cut_x = [x for x in ln if x["year"] <= 2000][-1]
+    else:
+        cut_x = ln[len(ln) // 2]
+    return {
+        "length_cut": {"year": cut_x["year"], "cum_m": cut_x["cumulative_m"], "first_from": ln[0]["from"][:4],
+                       "last": last, "last_m": ln[-1]["cumulative_m"]},
+        "status": {"mb_last": mb[-1]["year"], "mb_last_mm": mb[-1]["annual_mm"], "length_last": last,
+                   "length_last_dl": ln[-1]["dL_m"], "volume_last": vol[-1]["to"][:4] if vol else None},
+    }
+
+
 # ---------------------------------------------------------------- Ausgabe
 
 def main():
@@ -421,6 +439,7 @@ def main():
             "hotspots": hotspots(slug, r["mb"], r["ln"], r["vol"], s, pr),
             "sources": CITATIONS,
             "v6": v6(r["mb"], s),
+            "v7": v7(r["mb"], r["ln"], r["vol"], s),
         }
         sheets[slug] = sheet
         (OUT / f"{slug}.json").write_text(json.dumps(sheet, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -458,6 +477,7 @@ def main():
         print("  records", [(r["year"], r["annual_mm"], r["held_years"]) for r in sh["summary"]["records"]][-4:])
         print("  pause", sh["summary"]["pause"], "half", sh["summary"]["half_year"], "sd", sh["summary"]["sd_annual_mm"], "mean", sh["summary"]["mean"])
         print("  v6", sh["v6"])
+        print("  v7", sh["v7"])
         print("  partner", sh["compare"]["other"], "r", sh["compare"]["correlation"], "lastplus", sh["compare"]["last_plus"])
     print(f"\nllm_kontext.json: {len(json.dumps(ctx, ensure_ascii=False))} Zeichen")
 

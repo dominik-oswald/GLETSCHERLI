@@ -1,41 +1,99 @@
-// Gletscherli V6: Berg-Hero nach Tres Mares (vier Gipfel = vier Gletscher), Klick wählt EINEN Gletscher,
-// dann eine ruhige Scroll-Story mit wenigen, schlichten Diagrammen (V2), eigener Prognose (V4) und
-// Detail-Panel auf Klick (V5). Deep Links: ?g=aletsch&punkt=cum-2022&lang=en
+// tales V7: Zuerst steht der Liveticker allein. Beim Scrollen zoomt die Kamera heraus, die Gletscherkette
+// (vier Gletscher, three.js) kommt hervor, der Ticker rückt in den Himmel hinter die Berge. Hover auf einem
+// Gletscher zeigt Name, Persona-Icon und einen Satz; ein Klick wählt ihn. Danach die Story (Übersicht,
+// Massstab, Plus/Minus, Zunge mit Zeichnen und Umkreis, Lebenserwartung) und das Detail-Panel (V5).
+// Deep Links: ?g=aletsch&punkt=bars-2022&lang=en
 
 import { initLang, L, onLang, getLang } from './i18n.js';
 import { loadData, SLUGS, NAME, ROLE, hotspotsFor } from './data.js';
 import { buildStory, VIEWS } from './story.js';
 import { createDetail } from './detail.js';
 import { initHero } from './hero.js';
-import { SCALE_SOURCES, SCENARIO_SOURCE, GLAMOS_SOURCE, TICKER } from './config.js';
-import { initTicker } from './ticker.js';
-import { h, signed, fmt, sourceItems, paragraphs, prefersReducedMotion, splitWords, requestUpdate } from './util.js';
+import { SCALE_SOURCES, SCENARIO_SOURCE, GLAMOS_SOURCE, TICKER, MAP_SOURCES, SSP_SOURCES, WATER } from './config.js';
+import { initTicker, initHeroTicker } from './ticker.js';
+import { personaIcon, personaLine } from './personas.js';
+import { h, signed, fmt, sourceItems, paragraphs, prefersReducedMotion, splitWords, requestUpdate, clamp } from './util.js';
 import { HINTERGRUND_EN, BG_TITLES } from './hintergrund_en.js';
 
-const WEST_EAST = ['aletsch', 'clariden', 'pizol', 'silvretta'];   // Reihenfolge der Gipfel im Hero
+const WEST_EAST = ['aletsch', 'clariden', 'pizol', 'silvretta'];   // Reihenfolge im Hero
 const reduce = prefersReducedMotion();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Touch: kein Hover, darum ein anderer Hinweis im Hero (vor initLang, damit beide Sprachen stimmen)
+if (window.matchMedia('(hover: none)').matches) {
+  const note = document.querySelector('[data-i18n="claimNote"]');
+  note.textContent = 'Tippe auf einen Gletscher, um ihn kennenzulernen. Ein zweiter Tipp öffnet seine Geschichte.';
+  note.dataset.i18n = 'claimNoteTouch';
+}
 initLang();
 const veil = document.querySelector('[data-veil]');
 const head = document.querySelector('[data-head]');
 const claim = document.querySelector('[data-claim]');
+const claimBox = document.querySelector('[data-claim-box]');
+const cue = document.querySelector('[data-scroll-cue]');
 const main = document.querySelector('[data-story]');
 const peaksEl = document.querySelector('[data-peaks]');
+const heroEl = document.querySelector('[data-hero-section]');
+const heroTicker = document.querySelector('[data-hero-ticker]');
+const canvas = document.querySelector('#gl');
 
-const splitClaim = () => { splitWords(claim, claim.textContent); requestAnimationFrame(() => requestAnimationFrame(() => claim.classList.add('in'))); };
+const splitClaim = () => { splitWords(claim, claim.textContent); };
 splitClaim();
-onLang(splitClaim);
+onLang(() => { splitClaim(); if (claimBox.classList.contains('in')) requestAnimationFrame(() => claim.classList.add('in')); });
 renderSources();
 onLang(renderSources);
-window.addEventListener('scroll', () => head.classList.toggle('is-solid', window.scrollY > window.innerHeight * 0.8), { passive: true });
+initHeroTicker(heroTicker);
 document.fonts?.ready.then(() => window.dispatchEvent(new Event('resize')));
 
 function renderSources() {
   const el = document.querySelector('[data-sources]');
-  el.innerHTML = sourceItems([GLAMOS_SOURCE, ...SCALE_SOURCES, ...TICKER.sources]);
+  el.innerHTML = sourceItems([GLAMOS_SOURCE, ...SSP_SOURCES, ...MAP_SOURCES, ...SCALE_SOURCES, ...TICKER.sources, ...WATER.sources]);
   el.append(h('li', {}, SCENARIO_SOURCE));
 }
+
+// ---------- Scroll im Hero: z = Zoom-out (0 Ticker allein … 1 Kette da), leave = Hero verlassen (0 … 1)
+let heroOk = true;
+// Höhe des Hero nur bei resize messen: heroScroll() läuft in jedem Bild (auch in hero.js), ein Lesen von
+// offsetHeight dort würde nach den Änderungen der Kapitel jedes Mal ein Layout der ganzen Seite erzwingen.
+let heroH = heroEl.offsetHeight, vh0 = window.innerHeight;
+window.addEventListener('resize', () => { heroH = heroEl.offsetHeight; vh0 = window.innerHeight; });
+function heroScroll() {
+  const vh = vh0;
+  const travel = Math.max(1, heroH - vh);
+  const y = window.scrollY;
+  if (reduce || !heroOk) return { z: 1, leave: clamp((y - travel) / vh, 0, 1.2) };
+  return { z: clamp(y / (travel * 0.55)), leave: clamp((y - travel) / vh, 0, 1.2) };
+}
+let lastZ = -1, lastLeave = -1;
+let heroQueued = false;
+function heroFrame() {
+  heroQueued = false;
+  const { z, leave } = heroScroll();
+  if (Math.abs(z - lastZ) < 0.0005 && Math.abs(leave - lastLeave) < 0.0005) return;
+  lastZ = z; lastLeave = leave;
+  const e = z * z * (3 - 2 * z);
+  // Ticker: gross in der Mitte → klein im Himmel, hinter den Bergen
+  const vh = vh0;
+  // ohne Zoom-out («weniger Bewegung», kein WebGL): kleiner, fest im Himmel (Lage per CSS)
+  const still = reduce || !heroOk;
+  const sc = still ? 0.62 : 1 - (window.innerWidth < 700 ? 0.3 : 0.56) * e;
+  const dy = still ? 0 : -0.3 * vh * e;
+  heroTicker.style.transform = `translate(-50%, calc(-50% + ${dy.toFixed(1)}px)) scale(${sc.toFixed(3)})`;
+  heroTicker.style.opacity = String((1 - 0.4 * e) * (1 - clamp(leave * 1.6)));
+  heroTicker.classList.toggle('is-back', z > 0.5);
+  heroTicker.style.visibility = leave > 0.95 ? 'hidden' : '';
+  // Claim und Gletscher erst, wenn die Kette steht
+  const on = z > 0.82;
+  if (on !== claimBox.classList.contains('in')) {
+    claimBox.classList.toggle('in', on);
+    claim.classList.toggle('in', on);
+    peaksEl.classList.toggle('is-ready', on);
+  }
+  cue.style.opacity = String(1 - clamp(z * 3));
+  head.classList.toggle('is-solid', leave > 0.8);
+}
+window.addEventListener('scroll', () => { if (!heroQueued) { heroQueued = true; requestAnimationFrame(heroFrame); } }, { passive: true });
+window.addEventListener('resize', () => { lastZ = -1; requestAnimationFrame(heroFrame); });
 
 // ---------- Hintergrund-Dialog (Texte aus V3, nur Aletsch und Pizol)
 function initBackground(hintergrund) {
@@ -61,40 +119,67 @@ try {
   let story = null;
   const openBg = initBackground(data.hintergrund);
 
-  // ---------- Knöpfe über den Gipfeln
-  const peakButtons = WEST_EAST.map((s, k) => {
-    const b = h('button', { type: 'button', class: 'peak', 'data-pick': s });
+  // ---------- Gletscher im Hero: Trefferfläche, Punkt, Karte mit Persona (Hover, Fokus, erster Tipp)
+  let hero = null;
+  let touchOpen = null;
+  const glacButtons = WEST_EAST.map((s, k) => {
+    const b = h('button', { type: 'button', class: 'glac', 'data-pick': s });
     b.style.setProperty('--k', k);
-    const inner = h('span', { class: 'peak-in' });
-    const label = h('span', { class: 'peak-label' });
-    label.append(h('span', { class: 'peak-name' }), h('span', { class: 'peak-meta' }));
-    inner.append(label, h('span', { class: 'peak-stem', 'aria-hidden': 'true' }), h('span', { class: 'peak-dot', 'aria-hidden': 'true' }));
-    // Stiele abwechselnd lang, damit sich die Schilder auf schmalen Bildschirmen nicht decken
-    if (k % 2) inner.querySelector('.peak-stem').style.height = 'clamp(40px, 9vh, 80px)';
-    b.append(inner);
-    b.addEventListener('click', () => pick(s, 'hero'));
+    b.innerHTML = `<span class="glac-hit" aria-hidden="true"></span><span class="glac-dot" aria-hidden="true"></span>
+      <span class="glac-card"><span class="glac-top">${personaIcon(s)}<span><span class="glac-name"></span><span class="glac-role"></span></span></span>
+      <span class="glac-text"></span><span class="glac-meta"></span><span class="glac-go"></span></span>`;
+    let lastPointer = 'mouse';
+    b.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType; });
+    b.addEventListener('click', (e) => {
+      // Touch: erster Tipp zeigt die Karte, der zweite öffnet die Geschichte
+      if (lastPointer === 'touch' && touchOpen !== b) {
+        e.preventDefault();
+        glacButtons.forEach((o) => o.classList.toggle('is-open', o === b));
+        touchOpen = b;
+        hero?.highlight(k);
+        return;
+      }
+      pick(s, 'hero');
+    });
+    const on = () => { hero?.highlight(WEST_EAST.indexOf(s)); b.classList.add('is-hover'); };
+    const off = () => { if (touchOpen !== b) hero?.highlight(-1); b.classList.remove('is-hover'); };
+    b.addEventListener('pointerenter', on);
+    b.addEventListener('pointerleave', off);
+    b.addEventListener('focus', on);
+    b.addEventListener('blur', off);
     peaksEl.append(b);
     return b;
   });
-  const renderPeaks = () => peakButtons.forEach((b) => {
+  document.addEventListener('pointerdown', (e) => {
+    if (touchOpen && !e.target.closest('.glac')) { touchOpen.classList.remove('is-open'); touchOpen = null; hero?.highlight(-1); }
+  });
+  const renderPeaks = () => glacButtons.forEach((b) => {
     const s = b.dataset.pick, S = data[s].summary;
-    b.querySelector('.peak-name').textContent = NAME[s];
-    const meta = b.querySelector('.peak-meta');
-    meta.replaceChildren(h('b', {}, `${signed(S.cumulative_m_we, 1)} m`), document.createTextNode(L(` seit ${S.first}, ${fmt(S.h_range.h_max_m)} m ü. M.`, ` since ${S.first}, ${fmt(S.h_range.h_max_m)} m a.s.l.`)));
+    b.querySelector('.glac-name').textContent = NAME[s];
+    b.querySelector('.glac-role').textContent = ROLE[s]();
+    b.querySelector('.glac-text').textContent = personaLine(data, s);
+    const meta = b.querySelector('.glac-meta');
+    meta.replaceChildren(h('b', {}, `${signed(S.cumulative_m_we, 1)} m`), document.createTextNode(L(` Wasser seit ${S.first}`, ` of water since ${S.first}`)));
+    b.querySelector('.glac-go').textContent = L('Geschichte öffnen →', 'Open the story →');
     b.setAttribute('aria-label', L(
-      `${NAME[s]}, ${ROLE[s]()}: ${fmt(Math.abs(S.cumulative_m_we), 1)} Meter Wasser verloren seit ${S.first}. Geschichte öffnen.`,
-      `${NAME[s]}, ${ROLE[s]()}: lost ${fmt(Math.abs(S.cumulative_m_we), 1)} metres of water since ${S.first}. Open the story.`,
+      `${NAME[s]}, ${ROLE[s]()}: ${personaLine(data, s)} ${fmt(Math.abs(S.cumulative_m_we), 1)} Meter Wasser verloren seit ${S.first}. Geschichte öffnen.`,
+      `${NAME[s]}, ${ROLE[s]()}: ${personaLine(data, s)} Lost ${fmt(Math.abs(S.cumulative_m_we), 1)} metres of water since ${S.first}. Open the story.`,
     ));
   });
   renderPeaks();
   onLang(renderPeaks);
 
-  const hero = initHero(document.querySelector('#gl'), peaksEl, WEST_EAST.map((s, i) => ({ slug: s, hMax: data[s].v6.hero.h_max_m, button: peakButtons[i] })));
+  hero = initHero(canvas, peaksEl, WEST_EAST.map((s, i) => ({ slug: s, hMax: data[s].v6.hero.h_max_m, area: data[s].summary.inventory.area_km2, button: glacButtons[i] })), { scroll: heroScroll });
   if (!hero.ok) {
+    heroOk = false;
     document.documentElement.classList.add('no-gl');
-    claim.parentElement.append(peaksEl);
+    claimBox.append(peaksEl);
+    hero = null;
   }
-  // Intro: weisse Fläche über dem Hero blendet in 3 s aus
+  if (reduce) document.documentElement.classList.add('reduce');
+  heroH = heroEl.offsetHeight;   // Höhe hängt von .reduce / .no-gl ab
+  heroFrame();
+  // Intro: weisse Fläche blendet aus
   requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.add('off')));
 
   // ---------- Kopf: Gletscher wählen
@@ -121,21 +206,22 @@ try {
     story = buildStory(main, data, s, {
       onHotspot: (view, id, btn) => detail.open(slug, view, id, btn),
       onPick: (x) => pick(x, 'outro'),
-      onTop: () => window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }),
+      onTop: () => window.scrollTo({ top: heroH - vh0, behavior: reduce ? 'auto' : 'smooth' }),
     });
     updateNav();
     requestUpdate(true);
   }
   const introTop = () => document.querySelector('#intro').getBoundingClientRect().top + window.scrollY;
+  const revealIntro = () => main.querySelectorAll('.overview .reveal, .overview .rise').forEach((el) => el.classList.add('in'));
 
-  // ---------- Gletscher wählen. Vom Hero aus: Kamera fliegt zum Gipfel, Nebel deckt zu, Story erscheint.
+  // ---------- Gletscher wählen. Vom Hero aus: Kamera fliegt hin, Nebel deckt zu, Story erscheint.
   let busy = false;
   async function pick(s, from) {
     if (busy) return;
     busy = true;
     chosen = true;
     if (detail.isOpen) detail.close();
-    const fromHero = from === 'hero' && hero.ok && !reduce && window.scrollY < window.innerHeight * 0.5;
+    const fromHero = from === 'hero' && hero && !reduce && heroScroll().leave < 0.4;
     if (fromHero) {
       peaksEl.classList.add('is-leaving');
       const flight = hero.flyTo(s);
@@ -146,11 +232,14 @@ try {
       render(s);
       window.scrollTo({ top: introTop(), behavior: 'instant' });
       hero.resetCamera();
+      hero.highlight(-1);
       peaksEl.classList.remove('is-leaving');
+      glacButtons.forEach((b) => b.classList.remove('is-open', 'is-hover'));
+      touchOpen = null;
       await wait(60);
       veil.style.transition = 'opacity 0.9s ease';
       veil.classList.remove('cover');
-      main.querySelectorAll('.intro .reveal').forEach((el) => el.classList.add('in'));
+      revealIntro();
     } else {
       main.classList.add('is-switching');
       await wait(reduce ? 0 : 250);
@@ -184,15 +273,15 @@ try {
     return null;
   }
 
-  // ---------- Sprache: Story neu bauen, Scrollposition halten (Höhen hängen nicht von der Sprache ab)
+  // ---------- Sprache: Story neu bauen, Scrollposition halten
   onLang(() => {
     const y = window.scrollY;
     render(slug);
     window.scrollTo({ top: y, behavior: 'instant' });
-    main.querySelectorAll('.intro .reveal, .intro .rise').forEach((el) => el.classList.add('in'));
+    revealIntro();
   });
 
-  // ---------- Live-Ticker: unten rechts, sobald der Nebel weg ist; nicht hinter dem Detail-Panel
+  // ---------- Ticker in der Kopfzeile: erst wenn der Hero verlassen ist; nicht hinter dem Detail-Panel
   const ticker = initTicker(document.querySelector('[data-ticker]'), {
     current: () => {
       if (!chosen) return null;
@@ -200,11 +289,9 @@ try {
       return { slug, name: NAME[slug], rate: sc.rate_m3_s, from: sc.rate_from, to: sc.rate_to };
     },
   });
-  const tickerStart = performance.now() + (reduce || fromUrl ? 0 : 2200);
-  const narrow = window.matchMedia('(max-width: 820px)');
+  ticker.dock(true);
   setInterval(() => {
-    ticker.dock(narrow.matches || window.scrollY > window.innerHeight * 0.85);
-    ticker.show(performance.now() > tickerStart && !detail.isOpen && !veil.classList.contains('cover'));
+    ticker.show(heroScroll().leave > 0.7 && !detail.isOpen && !veil.classList.contains('cover'));
   }, 200);
 
   // ---------- Start
@@ -213,7 +300,7 @@ try {
     const pt = parsePoint(url.searchParams.get('punkt'), fromUrl);
     const go = () => {
       window.scrollTo({ top: pt ? story.topOf(pt.view, 1) : introTop(), behavior: 'instant' });
-      main.querySelectorAll('.intro .reveal, .intro .rise').forEach((el) => el.classList.add('in'));
+      revealIntro();
       if (pt) setTimeout(() => detail.open(fromUrl, pt.view, pt.id, story.button(pt.view, pt.id)), 120);
       writeUrl();
     };

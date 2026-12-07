@@ -3162,5 +3162,21 @@
    "h_max_m": 3177.0,
    "h_year": 2025
   }
+ },
+ "v7": {
+  "length_cut": {
+   "year": 1919,
+   "cum_m": -56.0,
+   "first_from": "1893",
+   "last": 1942,
+   "last_m": -419.0
+  },
+  "status": {
+   "mb_last": 2025,
+   "mb_last_mm": -1803.0,
+   "length_last": 1942,
+   "length_last_dl": -250.0,
+   "volume_last": "2022"
+  }
  }
 }

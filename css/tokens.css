@@ -1,4 +1,4 @@
-/* Gletscherli V6: Werte nach dem Style Sheet «Berg Hero nach Tres Mares».
+/* tales V7 (Basis V6): Werte nach dem Style Sheet «Berg Hero nach Tres Mares».
    Ruhig, neblig, viel Luft. Fast monochrom, ein einziges Rot als Akzent. Eisblau nur für Flächen. */
 :root {
   color-scheme: light;
@@ -23,6 +23,14 @@
   --ice-4: #5e7a90;
   --water: #b9cedd;
   --water-2: #a3bccf;
+
+  /* V7: Ampel für die Klimaszenarien (Lebenserwartung), gedämpft, damit sie neben dem Rot ruhig bleiben.
+     Unterscheidbar auch ohne Farbe: Beschriftung an jeder Linie. */
+  --ssp-green: #2f8f5b;
+  --ssp-orange: #e08a1e;
+  --ssp-red: #e41613;
+  --sky-0: #c9d9e6;
+  --sky-1: #eef4f8;
 
   /* Namen aus V5 (Detail-Panel): alle vier im selben Ton, die Seite ist monochrom */
   --aletsch: var(--ink); --silvretta: var(--ink); --clariden: var(--ink); --pizol: var(--ink);

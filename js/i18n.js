@@ -8,7 +8,7 @@
 
 import { EN } from './en.js';
 
-const STORE = 'gletscherli-v6-lang';
+const STORE = 'tales-v7-lang';
 const LANGS = ['de', 'en'];
 
 function initialLang() {
