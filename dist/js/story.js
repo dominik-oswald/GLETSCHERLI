@@ -237,6 +237,10 @@ function sideDom(c, section, hooks) {
     if (w && w !== colW) { colW = w; stage.style.setProperty('--text-w', `${w}px`); fit(); }
   };
   new ResizeObserver(measureText).observe(textCol);
+  // V15 (Handy): Ist der Text höher als seine Zeile, scrollt er dort (CSS). Unten blendet er aus, solange noch etwas kommt.
+  const markMore = () => textCol.classList.toggle('is-more', textCol.scrollHeight - textCol.clientHeight - textCol.scrollTop > 4);
+  textCol.addEventListener('scroll', markMore, { passive: true });
+  new ResizeObserver(markMore).observe(ol);
   if (c.guide) textCol.append(guideEl(c, hooks));
   const fig = h('figure', { class: 'fig' });
   // V8: ohne caption (Zunge) keine Zeile über dem Diagramm
@@ -257,6 +261,8 @@ function sideDom(c, section, hooks) {
     if (i === cur) return;
     const instant = same(lis[cur], lis[i]);
     cur = i;
+    if (!instant && textCol.scrollTop) textCol.scrollTop = 0;   // V15 (Handy): neuer Schritt beginnt oben
+    requestAnimationFrame(markMore);
     if (instant) {
       const li = lis[i];
       li.classList.add('instant');

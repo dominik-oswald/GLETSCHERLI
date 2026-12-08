@@ -165,6 +165,26 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
     svgText(svg, { class: 'map-attr', x: W - 8, y: H - 8, 'text-anchor': 'end' }, '© swisstopo');
   }
 
+  /**
+   * V15 (Handy): «Zieh mich, um zu drehen» lief rechts aus der Karte. Passt der Hinweis nicht auf seine Seite, kommt er
+   * auf die andere Seite, eine Zeile unter die Jahreszahl; zum Schluss wird er ganz in die Karte geschoben.
+   */
+  function fitHint(hx, hy, xe, ye, dir) {
+    const tw = rt.hint.getComputedTextLength?.() || 0;
+    if (!tw || !W) return;
+    const m = 8;
+    const left = (x, anchor) => (anchor === 'start' ? x : anchor === 'end' ? x - tw : x - tw / 2);
+    let anchor = rt.hint.getAttribute('text-anchor'), x = hx, y = hy;
+    const fits = (x0) => x0 >= m && x0 + tw <= W - m;
+    if (!fits(left(x, anchor)) && anchor !== 'middle') {
+      anchor = anchor === 'start' ? 'end' : 'start';
+      x = xe - dir * 20; y = ye + 26;
+    }
+    const l = Math.min(Math.max(left(x, anchor), m), W - m - tw);
+    rt.hint.setAttribute('text-anchor', 'start');
+    rt.hint.setAttribute('x', l.toFixed(1)); rt.hint.setAttribute('y', y.toFixed(1));
+  }
+
   function scaleBar() {
     const mpp = metersPerPx(midLat, z) / k;
     const target = Math.min(140, W * 0.25) * mpp;
@@ -239,6 +259,7 @@ export function createMap(box, { key, tiles, focus, outline = null, places = [],
     const hx = xe + side * nx * 20, hy = ye + side * ny * 20 + 4;
     rt.hint.setAttribute('x', hx.toFixed(1)); rt.hint.setAttribute('y', hy.toFixed(1));
     rt.hint.setAttribute('text-anchor', Math.abs(side * nx) < 0.3 ? 'middle' : side * nx > 0 ? 'start' : 'end');
+    fitHint(hx, hy, xe, ye, side * nx);
     rt.g.style.opacity = sM > 0 || yearText ? 1 : 0;
   }
 

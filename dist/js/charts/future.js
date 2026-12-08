@@ -90,7 +90,10 @@ function lifeExpectancy({ data, slug, ariaFor, onHotspot }) {
     svgText(svg, { class: 'ax-label', x: PAD.l - 10, y: y(0) + 4, 'text-anchor': 'end' }, '0 %');
     // Schwelle «praktisch verschwunden»
     svgEl('line', { class: 'thr-line', x1: PAD.l, x2: W - PAD.r, y1: y(thr), y2: y(thr) }, svg);
-    els.thrText = svgText(svg, { class: 'thr-text', x: PAD.l + 6, y: y(thr) - 6 }, L(`${thr} %: praktisch verschwunden`, `${thr} %: practically gone`));
+    // V15 (Handy): im schmalen Diagramm kürzer, sonst läuft der Text in die Linien
+    els.thrText = svgText(svg, { class: 'thr-text', x: PAD.l + 6, y: y(thr) - 6 }, W < 560
+      ? L(`${thr} %: verschwunden`, `${thr} %: gone`)
+      : L(`${thr} %: praktisch verschwunden`, `${thr} %: practically gone`));
     els.series = [green, orange, red].map((s) => {
       const gS = svgEl('g', { class: 'ssp', style: `--c:${s.color}` }, svg);
       return {
@@ -138,8 +141,12 @@ function lifeExpectancy({ data, slug, ariaFor, onHotspot }) {
     for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 16) { labs[i].y = labs[i - 1].y + 16; labs[i].S.label.setAttribute('y', labs[i].y); }
     els.thrText.style.opacity = curI >= 1 ? 1 : 0;
     // Punkte: als Legende unten links (dort ist das Diagramm immer leer: alle Linien beginnen bei 100 %), erst im letzten Schritt
+    // V15 (Handy): im schmalen Diagramm laufen dort die Linien, die Schwelle und «† ~2080» durch. Dann stehen die
+    // Punkte oben rechts (die Linien sind dort längst unter 60 %), Beschriftung links vom Punkt.
+    const narrow = F.W() < 560;
     [green, orange, red].forEach((s, i) => {
-      hsb.place(s.key, PAD.l + 14, y(42) + i * 30, 'right');
+      if (narrow) hsb.place(s.key, F.W() - 14, y(100) + i * 26, 'left');
+      else hsb.place(s.key, PAD.l + 14, y(42) + i * 30, 'right');
       hsb.show(s.key, curI >= 4);
     });
     hsb.tidy();
